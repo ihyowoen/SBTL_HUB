@@ -15,6 +15,7 @@ No external web search or article-body fetch. No `fact_sources`, source quotes, 
 - current canonical full comparison metadata;
 - raw/discovery metadata and source-candidate URLs;
 - terminal accounting ledger.
+- For Revolution: the pinned raw export, complete 0.0C expanded ledger and exact frozen JSONL, plus passing identity-only receipt. Each original article, document-only record and independently discovered row is separately accounted. Preserve original source packet/URL provenance; use no legacy status as a shortcut or exclusion. Missing or mixed body text is a specific evidence recovery question; document-only rows with unresolved originals are not rejected on absence of text.
 
 ## 2. Four independent judgments — hard rule
 For every candidate emit separately:
@@ -209,7 +210,7 @@ Emit:
 }
 ```
 
-`story_count`, the emitted disposition pools, `summary` counts, and `decision_ledger` must reconcile exactly. Every supplied story must have one canonical disposition/ledger outcome. `required_docs_check` records the active V4 authority/dependency set actually required by the run; it must not resurrect superseded prompt/addendum bodies as active authority.
+`story_count`, the emitted disposition pools, `summary` counts, and `decision_ledger` must reconcile exactly. Every supplied story must have one canonical disposition/ledger outcome. For Revolution, `story_count` here is the expanded frozen row count, not the raw article count. Preserve the separate article/document/discovery denominators and the exact original `raw_locator` for each original row. In `decision_ledger`, `story_id` is the frozen candidate identity; `source_origin`, `raw_locator`, `judgment_status` and `ledger_decision` bind each terminal judgment. Discovered rows must not claim a collector raw locator; if a frozen-row reference is supplied, bind `formal_input_row` (one-based) and `source_row_sha256` (exact JSONL row bytes without line ending). Legacy `upstream_labels`, `original_status_counts`, `dropped_treasure_hunt` and related V3 aliases remain compatibility records only, never a separate triage gate, sample-based replacement for individual judgment or authorization to omit original rows. `required_docs_check` records the active V4 authority/dependency set actually required by the run; it must not resurrect superseded prompt/addendum bodies as active authority.
 
 #### Strict-item compatibility aliases
 Every `strict_passed_spec[]` item must additionally carry these compatibility fields with V4-consistent semantics:
@@ -226,4 +227,6 @@ Every `strict_passed_spec[]` item must additionally carry these compatibility fi
 These compatibility fields may mirror V4 judgments, but they may not contradict them. `selection_policy_version` and `selection_route` remain authoritative V4 policy identity; the V3-named fields exist only so the current machine checker can preserve historical source/lineage/completeness protections. A contradiction between V4 and compatibility aliases is BLOCKED.
 
 ## 15. Stage exit
+For Revolution, export the complete native `decision_ledger` as JSONL without changing any row. Verify equality to the native ledger, then run `python validation_scripts/revolution_intake_check.py RAW --expected-raw-sha256 SHA --coverage COVERAGE --frozen FROZEN --decisions DECISIONS --out RECEIPT`. Require exact source/candidate identity reconciliation and preserve the receipt hashes. Keep existing V4 and V3 compatibility validators and independent editorial judgment; an identity-only PASS does not confer Stage A approval or authorize Stage B by itself.
+
 Account for every input event. Emit strict specs, partitioned review/watch/support/reject pools, duplicate/reinforcement/update dispositions, summary counts, selection-route counts, score-band counts, anchor/lens coverage, high-value review IDs, follow-up IDs, and zero-coverage domains. Record current prompt path/SHA provenance. A missing or malformed Related pre-pass, denominator attestation, score-cap metadata, V4→V3 compatibility envelope, or integrated news-value core blocks Stage B recommendation.

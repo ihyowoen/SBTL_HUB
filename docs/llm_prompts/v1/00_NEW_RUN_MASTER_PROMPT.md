@@ -77,7 +77,7 @@ Inventory every `docs/**` path. Fully read every active canonical/validator/appl
 
 ## 4. Raw input audit
 
-For a Revolution collection run, identify the actual export, cutoff, article IDs and source-packet references from that run. Record the mapping from the supplied fields to the audit inputs. Reconcile article IDs and document-only records separately. Track missing or mismatched source text against its original ID for recovery. Carry the entire reconciled article population into editorial consideration.
+For SBTL_HUB Revolution, this is the permanent intake contract for every new run, not a Run4 exception. Identify the actual export, cutoff, article IDs, source-packet references and collector release/custody receipt. A collector HOLD, missing release receipt or unverified copy is not a normal production handoff; isolated compatibility tests may proceed without authorizing production. Use the original all-status export, not a curated, filtered, legacy Treasure or newsletter projection. Legacy status fields, when present in the supplied schema, are compatibility provenance only and must not determine eligibility or exclude an article. Audit the article array, document-only array and later discoveries separately; preserve raw IDs, indices, URLs and recovery tasks. Run `python validation_scripts/revolution_intake_check.py RAW --expected-raw-sha256 SHA --out RECEIPT` against the actual export and an independently recorded custody SHA-256. `PASS_IDENTITY_ONLY` establishes byte/identity checks only; no editorial, collector-release or publication gate is implied. Unsupported schemas require an explicit tested mapping, not guessed field aliases. Missing/mismatched source text is a recovery task, not an automatic exclusion.
 
 When resuming the same run, reconcile the latest verified ledger, input hashes, governing baseline and reviewed draft versions. Reuse completed work whose dependencies still match. Route a changed input, claim or draft to its affected checks. A checkpoint is a recovery point: after saving, continue the next eligible item. While independent review is pending, complete other available research, revisions and writing. Hand off the exact draft version with claim-level source locations, prior-card comparison, changes, unresolved questions and validator results. Maintain independent review without requiring the user to relay routine handoffs where a shared queue is available.
 
@@ -89,7 +89,7 @@ Upstream labels are not final card decisions.
 
 ## 5. 0.0C coverage discovery
 
-Before Stage A, independently search required regions/topics, current canonical follow-ups, corrections/reversals, reinforcement opportunities, and rescue-worthy filtered/held items. Discovery results are source candidates, not final evidence.
+Before Stage A, independently search required regions/topics, current canonical follow-ups, corrections/reversals, reinforcement opportunities, and source-recovery/document-hold cases. Discovery results are source candidates, not final evidence. All original articles remain eligible for individual editorial judgment regardless of legacy labels; discovery does not substitute for reviewing the original population. Re-run the Revolution intake checker with `--coverage COVERAGE --frozen FROZEN` before Stage A and with `--decisions DECISIONS` before Stage B; bind these receipts to the exact files. Retain all existing native stage and semantic validators.
 
 Every original and discovered item receives a terminal discovery disposition.
 

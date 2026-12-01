@@ -448,7 +448,93 @@ def checker_validated_stage_a_decisions(source):
                 governed[identity]=(pool,basis)
     return governed
 
-def governed_stage_a_decisions(run,ledger):
+def validate_reinforcement_dispositions(source, dispositions, operations, baseline_cards, check_ref=repo_json):
+    """Account for every governed reinforcement without promoting duplicates to strict inserts.
+
+    This is an accounting/target-binding gate, not approval of a new update
+    route or independent proof of factual correctness. All ordinary operation
+    validators still apply after it passes.
+    """
+    if not isinstance(dispositions,list):
+        raise Blocked("0.7C reinforcement_dispositions must be an array")
+    existing={}
+    for row in source.get("existing_reinforcement",[]):
+        matches=row.get("baseline_match")
+        if not isinstance(matches,list) or any(not _nonempty_text(x) for x in matches):
+            raise Blocked("reinforcement Stage A baseline_match must be exact card ID array")
+        for identity in _stage_a_story_ids(row,"existing_reinforcement"):
+            if identity in existing: raise Blocked(f"duplicate reinforcement identity {identity}")
+            existing[identity]=set(matches)
+    baseline_ids=[card.get("id") for card in baseline_cards if isinstance(card,dict)]
+    if any(not _nonempty_text(x) for x in baseline_ids) or len(baseline_ids)!=len(set(baseline_ids)):
+        raise Blocked("baseline card IDs must be nonempty and unique")
+    baseline_ids=set(baseline_ids)
+    strict_specs={row.get("spec_id") for row in source.get("strict_passed_spec",[]) if isinstance(row,dict) and _nonempty_text(row.get("spec_id"))}
+    inserted_specs={op.get("card",{}).get("source_spec_id") for op in operations["insert"]}
+    update_ids={op.get("id") for op in operations["update"]}
+    recorded_updates=set()
+    reviewed=set()
+    for row in dispositions:
+        identity=row.get("candidate_identity") if isinstance(row,dict) else None
+        if not _nonempty_text(identity) or identity not in existing or identity in reviewed:
+            raise Blocked(f"0.7C reinforcement identity unknown or duplicated: {identity!r}")
+        reviewed.add(identity)
+        decisions=row.get("target_decisions")
+        if not isinstance(decisions,list) or not decisions:
+            raise Blocked(f"{identity}: nonempty target_decisions required")
+        covered_baseline=set()
+        seen_targets=set()
+        for decision in decisions:
+            if not isinstance(decision,dict):
+                raise Blocked(f"{identity}: invalid target decision")
+            kind=decision.get("target_kind")
+            target=decision.get("target_id")
+            action=decision.get("disposition")
+            if kind not in {"published_card","current_run_spec","unresolved_target"}:
+                raise Blocked(f"{identity}: invalid target_kind")
+            if kind=="unresolved_target":
+                if target is not None or action!="deferred":
+                    raise Blocked(f"{identity}: unresolved target can only be deferred with null target_id")
+            else:
+                if not _nonempty_text(target):
+                    raise Blocked(f"{identity}: exact target_id required")
+                if kind=="published_card":
+                    if target not in baseline_ids:
+                        raise Blocked(f"{identity}: published target not in locked canonical full: {target}")
+                    covered_baseline.add(target)
+                    if action not in {"already_reflected","support_only","comparison_only","deferred","published_update"}:
+                        raise Blocked(f"{identity}: invalid published-card disposition")
+                    if action=="published_update":
+                        if target not in update_ids:
+                            raise Blocked(f"{identity}: reviewed published_update missing exact operation target {target}")
+                        recorded_updates.add(target)
+                else:
+                    if target not in strict_specs or action not in {"current_run_reinforcement","support_only","comparison_only","deferred"}:
+                        raise Blocked(f"{identity}: invalid current-run representative or disposition")
+                    if action=="current_run_reinforcement" and target not in inserted_specs:
+                        raise Blocked(f"{identity}: current-run reinforcement lacks inserted representative {target}")
+            if (kind,target) in seen_targets:
+                raise Blocked(f"{identity}: duplicate target decision {(kind,target)}")
+            seen_targets.add((kind,target))
+            if not _nonempty_text(decision.get("reason")):
+                raise Blocked(f"{identity}: concrete disposition reason required")
+            refs=decision.get("checked_artifact_refs")
+            if not isinstance(refs,list) or not refs or any(not _nonempty_text(x) for x in refs) or len(refs)!=len(set(refs)):
+                raise Blocked(f"{identity}: checked_artifact_refs required")
+            for ref in refs: check_ref(ref)
+            if action=="deferred" and not _nonempty_text(decision.get("reopen_if")):
+                raise Blocked(f"{identity}: deferred target requires explicit reopening condition")
+        omitted=existing[identity]-covered_baseline
+        if omitted:
+            raise Blocked(f"{identity}: Stage A baseline comparison targets not accounted: {sorted(omitted)}")
+    if reviewed!=set(existing):
+        raise Blocked(f"0.7C reinforcement accounting missing {len(set(existing)-reviewed)} identities: {sorted(set(existing)-reviewed)[:5]}")
+    if recorded_updates!=update_ids:
+        raise Blocked(f"0.7C update target accounting mismatch: unreviewed={sorted(update_ids-recorded_updates)}")
+    return {"reinforcement_candidates":len(existing),"reviewed_candidates":len(reviewed),"published_update_targets":len(recorded_updates)}
+
+
+def governed_stage_a_decisions(run,ledger,reinforcement_dispositions=None):
     ref=ledger.get("governed_stage_a_ledger_ref") or ledger.get("prior_partial_ledger_ref")
     if not _nonempty_text(ref):
         raise Blocked("Stage A terminal identity ledger must reference its governed Stage A decision ledger")
@@ -474,7 +560,10 @@ def governed_stage_a_decisions(run,ledger):
             "passing terminal ledger requires governed Stage A decision ledger to pass the full Stage A checker: "
             + detail[:600]
         )
-    return checker_validated_stage_a_decisions(source)
+    governed=checker_validated_stage_a_decisions(source)
+    if reinforcement_dispositions is not None:
+        validate_reinforcement_dispositions(source,reinforcement_dispositions,run["operations"],baseline_canonical(run)["cards"])
+    return governed
 
 def validate_terminal_decision_binding(entries,governed):
     if not isinstance(entries,list):
@@ -521,7 +610,14 @@ def validate_completeness(run):
         raise Blocked("0.7C terminal identity ledger must be a passing Stage A ledger")
     if ledger.get("run_id")!=run.get("run_id"):
         raise Blocked("0.7C terminal identity ledger run_id mismatch")
-    governed=governed_stage_a_decisions(run,ledger)
+    # The stage-artifacts runtime gate requires this marker under the new
+    # locked 0.7C policy. Keep the historic contract untouched for old runs.
+    if a.get("six_round_contract")=="SIX_ROUND_OPERATION_BINDING_V1":
+        if not isinstance(a.get("reinforcement_dispositions"),list):
+            raise Blocked("0.7C reinforcement_dispositions required by six-round contract")
+        governed=governed_stage_a_decisions(run,ledger,a["reinforcement_dispositions"])
+    else:
+        governed=governed_stage_a_decisions(run,ledger)
 
     coverage=load(repo_json(run["coverage_discovery_ref"]))
     coverage_rows=coverage.get("source_universe_expansion_ledger")
@@ -3383,6 +3479,8 @@ def _materialized_operation_card(kind, op, expected, known, inserted, baseline_c
             raise Blocked(f"{label}.changes contains duplicate paths")
         for index,change in enumerate(changes):
             _apply_json_change(card,change,f"{label}.changes[{index}]")
+        if card==base:
+            raise Blocked(f"{label} update must produce a real change to its locked canonical target")
         return card
     if kind=="related_add":
         governed,_=endpoint_context(op,known,inserted,expected,label)

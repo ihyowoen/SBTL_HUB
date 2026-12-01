@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Check exact per-candidate research/writing/B/C custody, not editorial truth."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+FIELDS = ('title', 'sub', 'fact', 'gate', 'implication')
+MATERIAL_FIELDS = FIELDS + ('urls', 'fact_sources', 'date', 'related', 'cat', 'signal', 'related_evidence_review', 'source_discovery_ledger')
+B_CHECKS = {'stage_artifact_contract_check.py', 'stage_lineage_contract_check.py', 'stage_b_evidence_gate.py'}
+C_BUCKETS = ('accepted_fact_safe', 'revise_required', 'rejected', 'support_source_only', 'deferred_review_pool')
+
+
+def need(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def sha(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def read(p):
+    return json.loads(p.read_bytes())
+
+
+def canonical_sha(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+
+
+def audit(author, review=None, historical=False):
+    names = {'research': 'research.json', 'writing': 'writing.json', 'selection': 'selection_spec.json', 'B': 'stage_b.partition.json', 'checks': 'checks.json'}
+    docs = {k: read(author / n) for k, n in names.items()}
+    hashes = {k: sha(author / n) for k, n in names.items()}
+    r, w, s, b, checks = (docs[k] for k in ('research', 'writing', 'selection', 'B', 'checks'))
+    sid = s.get('spec_id')
+    need(bool(sid) and r.get('spec_id') == w.get('spec_id') == sid, 'research/writing/selection identity mismatch')
+    need(b.get('stage') == 'B' and b.get('strict_passed_spec') == [s], 'B selection differs from exact submitted spec')
+    drafts = b.get('draft_cards', [])
+    need(len(drafts) == 1 and drafts[0].get('source_spec_id') == sid, 'B draft identity mismatch')
+    draft = drafts[0]
+    need(all(k in w['draft'] and k in draft and w['draft'][k] == draft[k] for k in FIELDS), 'writing/B visible copy mismatch')
+    need(r.get('sources') == draft.get('fact_sources') and bool(r.get('sources')), 'research/B source catalogue mismatch')
+    sources = {x['source_id']: x for x in r['sources']}
+    need(len(sources) == len(r['sources']), 'duplicate source identity')
+    for k, key in [('research','research_sha256'), ('B','stage_b_sha256'), ('writing','writing_sha256')]:
+        for obj in (checks, w, b):
+            if key in obj:
+                need(obj[key] == hashes[k], f'{key} mismatch')
+    records = checks.get('validators', checks.get('checks'))
+    if isinstance(records, dict):
+        records = [dict(v, validator=k) for k, v in records.items()]
+    need(isinstance(records, list) and {x.get('validator') for x in records} == B_CHECKS and len(records) == len(B_CHECKS), 'B native receipts missing or duplicated')
+    for x in records:
+        need(x.get('subject_sha256') == hashes['B'] and type(x.get('exit_code', x.get('exit'))) is int and x.get('exit_code', x.get('exit')) == 0, 'B native receipt stale or failed')
+    gaps = []
+    if not r.get('researcher_id') or not w.get('writer_id'):
+        gaps.append('explicit researcher/writer role identities absent')
+    if any(checks.get(key) != hashes[k] for k,key in [('research','research_sha256'),('writing','writing_sha256'),('B','stage_b_sha256')]):
+        gaps.append('checks receipt does not bind all three exact artifacts')
+    if checks.get('selection_sha256') not in (hashes['selection'], canonical_sha(s)):
+        gaps.append('checks receipt lacks an exact selection binding')
+    if w.get('research_sha256') != hashes['research']:
+        gaps.append('writer has no direct exact research hash binding')
+    claims = w.get('claims', [])
+    if not claims:
+        gaps.append('no structured claim-span catalogue; field-level locators are not equivalent')
+    else:
+        if historical:
+            need(claims == r.get('claims'), 'historical research/writing claim catalogue mismatch')
+        else:
+            catalogue = r.get('claim_catalogue', [])
+            anchors = {x['claim_id']: x for x in catalogue}
+            need(anchors and len(anchors) == len(catalogue), 'research claim catalogue missing or duplicated')
+            for claim in catalogue:
+                need(claim.get('fact') and claim.get('scope') and claim.get('source_ids') and set(claim['source_ids']) <= sources.keys(), 'research fact/scope/source missing')
+            for claim in claims:
+                refs = claim.get('research_claim_ids', [])
+                need(refs and set(refs) <= anchors.keys(), 'writing claim not bound to research anchor')
+                need(set(claim['source_ids']) <= {s for ref in refs for s in anchors[ref]['source_ids']}, 'writing exceeds research source authority')
+        ids = set()
+        covered = {}
+        for c in claims:
+            cid = c['claim_id']; field = c['field']; v = w['draft']
+            need(cid not in ids, 'duplicate claim identity'); ids.add(cid)
+            for part in field.split('.'):
+                v = v[int(part)] if isinstance(v, list) else v[part]
+            need(isinstance(v, str) and type(c['start']) is int and type(c['end']) is int and 0 <= c['start'] < c['end'] <= len(v), 'invalid claim span')
+            need(v[c['start']:c['end']] == c['text'] and hashlib.sha256(c['text'].encode()).hexdigest() == c['text_sha256'], 'claim span/hash mismatch')
+            refs = c['source_ids']; locs = c['evidence_locators']
+            need(bool(refs) and len(set(refs)) == len(refs) and set(refs) == {x['source_id'] for x in locs} and set(refs) <= sources.keys(), 'claim source binding mismatch')
+            need(all(x.get('locator') and x.get('source_url') == sources[x['source_id']]['source_url'] for x in locs), 'claim locator missing or URL mismatch')
+            covered.setdefault(field, set()).update(range(c['start'], c['end']))
+        for field in FIELDS:
+            value = w['draft'][field]
+            leaves = [(field, value)] if isinstance(value, str) else [(f'{field}.{i}', x) for i,x in enumerate(value)]
+            for path, text in leaves:
+                need(isinstance(text, str) and all(i in covered.get(path, set()) for i,ch in enumerate(text) if not ch.isspace()), 'visible claim span coverage incomplete: ' + path)
+    recommendation = r.get('editorial_recommendation')
+    if not recommendation:
+        gaps.append('no explicit research recommendation and target kind')
+    else:
+        route = recommendation.get('route'); kind = recommendation.get('target_kind'); target = recommendation.get('target_id')
+        valid = {'new_card': 'none', 'distinct_follow_up': 'published_card_or_current_candidate', 'program_lineage': 'published_card_or_current_candidate', 'reinforce_current_candidate': 'current_candidate', 'update_published_card': 'published_card'}
+        need(route in valid and (kind == valid[route] or valid[route] == 'published_card_or_current_candidate' and kind in ('published_card','current_candidate')), 'invalid recommendation route/target kind')
+        need((kind == 'none' and target is None) or (kind != 'none' and isinstance(target, str) and target.strip()), 'missing or invalid recommendation target')
+        need(all(isinstance(recommendation.get(k),str) and recommendation[k].strip() for k in ('new_fact','reason','baseline_comparison_ref')), 'research recommendation incomplete')
+        need(w.get('editorial_recommendation') == recommendation, 'writer silently changed recommendation')
+        if route in ('reinforce_current_candidate', 'update_published_card'):
+            snapshot = author / 'comparison_card.json'
+            need(snapshot.is_file() and sha(snapshot) == recommendation.get('target_snapshot_sha256'), 'exact reinforcement target snapshot missing or mismatched')
+            before = read(snapshot)
+            target_key = 'id' if kind == 'published_card' else 'source_spec_id'
+            need(before.get(target_key) == target, 'reinforcement target identity mismatch')
+            delta = w.get('field_changes')
+            need(isinstance(delta,list) and delta and all(x.get('field') and 'before' in x and 'after' in x and x['before'] != x['after'] and x.get('source_ids') and set(x['source_ids']) <= sources.keys() for x in delta), 'reinforcement field delta/evidence absent')
+            expected = {k for k in MATERIAL_FIELDS if before.get(k) != draft.get(k)}
+            need(len(delta) == len(expected) and {x['field'] for x in delta} == expected, 'reinforcement material delta incomplete or overdeclared')
+            need(all(x['before'] == before.get(x['field']) and x['after'] == draft.get(x['field']) for x in delta), 'reinforcement before/after values mismatch')
+    outcome = 'C_PENDING'
+    if review:
+        c, decision, receipt = [read(review / name) for name in ('stage_c.partition.json','decision.json','native_receipt.json')]
+        need(c.get('stage') == 'C' and all(c.get(k) == b.get(k) and b.get(k) for k in ('run_id','base_main_commit_sha','base_full_blob_sha')), 'C run/baseline binding mismatch')
+        binding = {'stage_b_file_sha256':hashes['B'],'writing_file_sha256':hashes['writing'],'research_file_sha256':hashes['research']}
+        for obj in (c.get('input_artifact_refs',{}), receipt.get('input_binding',{})):
+            need(all(obj.get(k) == v for k,v in binding.items()), 'C input hash mismatch; review is stale')
+        need(decision.get('spec_id') == receipt.get('spec_id') == sid, 'C decision candidate mismatch')
+        cb = c.get('independent_decision_binding',{})
+        need(cb.get('decision',{}).get('sha256') == sha(review / 'decision.json') and receipt.get('C',{}).get('sha256') == sha(review/'stage_c.partition.json'), 'C decision/receipt file mismatch')
+        reviewer = decision.get('reviewer')
+        need(reviewer and reviewer == c.get('reviewer') == receipt.get('reviewer', reviewer) and reviewer not in (w.get('author_execution_id'), r.get('author_execution_id'), r.get('researcher_id'), w.get('writer_id')) and c.get('reviewer_separate_from_B_authors') is True, 'C reviewer identity/independence declaration mismatch')
+        outcome = decision.get('outcome')
+        need(outcome in C_BUCKETS and receipt.get('outcome') == outcome, 'C disposition mismatch')
+        rows = [(k,x) for k in C_BUCKETS for x in c.get(k,[])]
+        need(len(rows) == 1 and rows[0][0] == outcome and rows[0][1].get('source_spec_id') == sid, 'C candidate accounting mismatch')
+        need(all(rows[0][1].get(k) == draft.get(k) for k in MATERIAL_FIELDS), 'C altered reviewed visible copy or evidence')
+        for key, expected, subject in [('B_checks', B_CHECKS, hashes['B']), ('C_checks', B_CHECKS - {'stage_b_evidence_gate.py'}, sha(review/'stage_c.partition.json'))]:
+            entries = receipt.get(key, [])
+            need(len(entries) == len(expected) and {x.get('validator') for x in entries} == expected, 'independent native receipts missing or duplicated')
+            for x in entries:
+                need(x.get('subject_sha256') == subject and type(x.get('exit_code')) is int and x['exit_code'] == 0, 'independent native receipt stale or failed')
+                log = x.get('log', {})
+                path = review / Path(log['path']).name
+                need(path.is_file() and sha(path) == log.get('sha256'), 'independent native log hash mismatch')
+        pre = decision.get('source_first_precheck')
+        if pre:
+            path = review / Path(pre['path']).name
+            need(path.is_file() and sha(path) == pre.get('sha256'), 'source-first record hash mismatch')
+        else:
+            gaps.append('current C decision lacks a directly hash-bound source-first record')
+    if gaps and not historical:
+        raise ValueError('; '.join(gaps))
+    return {'status':'HISTORICAL_BINDING_ONLY' if historical else 'PASS_HANDOFF_BINDING_ONLY','spec_id':sid,'hashes':hashes,'source_count':len(sources),'claim_count':len(claims),'recorded_C_outcome':outcome,'open_requirements':gaps,'native_receipts_replayed_by_this_checker':False,'publication_authorized':False}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('author',type=Path)
+    p.add_argument('--review',type=Path)
+    p.add_argument('--historical-audit',action='store_true',help='read-only historical compatibility; never authorizes a new stage')
+    a = p.parse_args()
+    try:
+        report = audit(a.author,a.review,a.historical_audit)
+    except (ValueError,KeyError,TypeError,IndexError,OSError,AttributeError) as e:
+        print(json.dumps({'status':'BLOCKED','reason':str(e)},ensure_ascii=False));return 1
+    print(json.dumps(report,ensure_ascii=False,indent=2));return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

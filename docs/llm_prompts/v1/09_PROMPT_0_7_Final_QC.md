@@ -3,7 +3,7 @@
 **Status:** `ACTIVE_CANONICAL`  
 **Version:** `PROMPT_0_7_V4_20260829`
 
-Create `publish_ready` only after all earlier state contracts remain valid.
+Create `publish_ready` only after all earlier state contracts remain valid. Reconcile the exact current-run candidate identities, reviewed revisions and dispositions; do not treat a held or superseded revision as publish-ready. Record the actual QC outputs and bind the final publish-ready artifact to `run_id`, `base_main_commit_sha` and `base_full_blob_sha`.
 
 Verify full schema/visible fields; evidence/source-claim coverage and source synthesis; dates/date roles and ID compatibility; event identity/duplicate risk; integrated selection route/anchor classes/score logic/before-after chain; Related lineage/targets/chronology/self/duplicate checks; terminology/title-body consistency; unsupported inference; latest candidate version; and no hidden regression of existing canonical content.
 
@@ -17,7 +17,7 @@ Run the current merged baseline candidate artifact through the active validators
 python validation_scripts/evidence_qc_v8_check.py <MERGED_BASELINE_CANDIDATE_ARTIFACT> --new-id-file <CURRENT_RUN_ID_FILE>
 python validation_scripts/related_lifecycle_check.py <MERGED_BASELINE_CANDIDATE_ARTIFACT> --require-contract --allow-provisional-related --new-id-file <CURRENT_RUN_ID_FILE>
 python validation_scripts/date_role_freshness_check.py <MERGED_BASELINE_CANDIDATE_ARTIFACT> --require-date-role --new-id-file <CURRENT_RUN_ID_FILE>
-python validation_scripts/stage_artifact_contract_check.py 0.7 <MERGED_BASELINE_CANDIDATE_ARTIFACT>
+python validation_scripts/stage_artifact_contract_check.py 0.7 <MERGED_BASELINE_CANDIDATE_ARTIFACT> --formal-run-binding <LOCKED_RUN_BINDING_JSON>
 ```
 
 `CURRENT_RUN_ID_FILE` resolution is fail-closed: every scoped identifier must resolve to exactly one candidate by exact `id`, `card_id`, `draft_id`, or `source_spec_id`. Zero-match, multi-match, ambiguous, or partial matches block Final QC. Current-run candidate-to-candidate Related edges may remain provisional only when each target is uniquely resolvable in the current run; Prompt 0.8 must convert them to final production IDs before merge.

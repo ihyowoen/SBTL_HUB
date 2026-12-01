@@ -77,7 +77,7 @@ Inventory every `docs/**` path. Fully read every active canonical/validator/appl
 
 ## 4. Raw input audit
 
-For a Revolution collection run, identify the actual export, cutoff, article IDs and source-packet references from that run. Record the mapping from the supplied fields to the audit inputs. Reconcile article IDs and document-only records separately. Track missing or mismatched source text against its original ID for recovery. Collector triage, when present, is collection metadata. Its absence does not exclude a story; its presence does not supply an editorial decision. Carry the entire reconciled article population into editorial consideration.
+For a Revolution collection run, identify the actual export, cutoff, article IDs and source-packet references from that run. Record the mapping from the supplied fields to the audit inputs. Reconcile article IDs and document-only records separately. Track missing or mismatched source text against its original ID for recovery. Carry the entire reconciled article population into editorial consideration.
 
 When resuming the same run, reconcile the latest verified ledger, input hashes, governing baseline and reviewed draft versions. Reuse completed work whose dependencies still match. Route a changed input, claim or draft to its affected checks. A checkpoint is a recovery point: after saving, continue the next eligible item. While independent review is pending, complete other available research, revisions and writing. Hand off the exact draft version with claim-level source locations, prior-card comparison, changes, unresolved questions and validator results. Maintain independent review without requiring the user to relay routine handoffs where a shared queue is available.
 

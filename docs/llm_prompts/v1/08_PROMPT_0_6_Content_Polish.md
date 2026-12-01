@@ -63,6 +63,8 @@ A verified quote status certifies only literal source text in `source_quote`, `q
 
 ## Machine output contract
 
+The formal artifact declares stage=0.6, exact run_id, base_main_commit_sha and base_full_blob_sha. Run `python validation_scripts/stage_artifact_contract_check.py 0.6 <PROMPT_0_6_JSON> --formal-run-binding <LOCKED_RUN_BINDING_JSON>`. Preserve the exact incoming 0.5 identities and upstream evidence/visible copy, and record partition scope, passed and pending/held IDs. A zero-passing HOLD cannot become whole-run completion. Standalone machine passage does not replace the bound upstream and materialization checks. Existing V5 evidence and novelty restrictions remain unchanged.
+
 A passing Prompt 0.6 artifact emits the **single combined production bucket** `content_enriched_and_language_polished`. Do not emit `content_enriched` and `language_terminology_polished` as separate passing buckets.
 
 Each item in `content_enriched_and_language_polished[]` must preserve the required lineage/source/date fields and set both component attestations plus the enrichment audit:

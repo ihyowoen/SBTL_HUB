@@ -28,7 +28,7 @@ Do not represent a passed item only in separate `evidence_complete[]` and `sourc
 
 If a candidate does not satisfy both states, do not place it in the combined bucket. Instead augment, narrow, revise, hold, or route upstream with explicit reason.
 
-Prompt 0.5 must run the active stage-artifact contract against its final artifact before recommending 0.6. Preserve the integrated selection package, date role, lineage, source-claim map, source-audit result, freshness/Related backstop, and prompt provenance.
+Prompt 0.5 must run the active stage-artifact contract against its final artifact before recommending 0.6. Emit stage=0.5 and the exact run_id, base_main_commit_sha and base_full_blob_sha; use `python validation_scripts/stage_artifact_contract_check.py 0.5 <PROMPT_0_5_JSON> --formal-run-binding <LOCKED_RUN_BINDING_JSON>`. Preserve exact incoming 0.4 candidate/approved revision identities, partition scope, passed and pending/held accounting. A subset PASS does not certify the entire 0.5 universe. Preserve the integrated selection package, date role, lineage, source-claim map, source-audit result, freshness/Related backstop, and prompt provenance.
 
 ## Handoff when the locked downstream Prompt 0.6 is V5+
 

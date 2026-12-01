@@ -3,6 +3,8 @@
 **Status:** `ACTIVE_CANONICAL`  
 **Version:** `STAGE_B_V4_20260829`
 
+For every run, B (researcher) hands research.json and a claim-level source catalogue to C (writer). Record the source edition, exact passage, table or note, scope of access, contrary evidence and remaining questions. C uses this handoff to write Korean visible copy in writing.json; route unsupported new facts back to B. Submit stage_b.json with the exact draft revision and evidence references for independent review. The formal Stage B artifact covers both editorial responsibilities.
+
 Use only valid Stage A `strict_passed_spec[]` or explicitly promoted strict specs. Stage B verifies evidence, resolves date/source/Related questions, and drafts. It does not declare fact safety or publish readiness.
 
 Entry requires Stage A provenance/validity PASS, integrated selection fields, and `related_prepass`; review/watch/reject/support items are excluded unless formally promoted.

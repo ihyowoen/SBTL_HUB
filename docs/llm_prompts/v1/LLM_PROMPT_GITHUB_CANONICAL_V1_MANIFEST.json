@@ -52,6 +52,7 @@
       ".github/workflows/apply-card-run.yml"
     ],
     "validation_scripts": [
+      "validation_scripts/revolution_intake_check.py",
       "validation_scripts/date_role_alignment_check.py",
       "validation_scripts/story_id_lineage_check.py",
       "validation_scripts/related_lineage_check.py",

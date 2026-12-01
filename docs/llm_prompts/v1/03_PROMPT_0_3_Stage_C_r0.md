@@ -3,6 +3,8 @@
 **Status:** `ACTIVE_CANONICAL`  
 **Version:** `STAGE_C_V4_20260829`
 
+Assign this gate to a reviewer separate from the writer of the submitted revision. Read the original sources and record an initial assessment before comparing the authored copy. Bind the disposition to the exact draft hash and identify claims requiring correction. When text changes, review the affected claims on the new revision before carrying an approval forward. C (writer) in the editorial handoff names the author; formal Stage C here names the independent review gate.
+
 Independently validate Stage B drafts/evidence. Stage C creates `accepted_fact_safe`, not addable or publish-ready state.
 
 Challenge source direction/independence, claim-source and quote alignment, all numbers/dates/entities/counterparties, event stage/date role, stale republication/same-event duplication, selected news-value route/anchor evidence, policy/earnings/technology caveats, unsupported causality/strategic overreach, visible-field consistency, full-schema viability, and Related evidence.

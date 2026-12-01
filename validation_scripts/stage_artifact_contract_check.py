@@ -22,6 +22,9 @@ from validation_scripts.stage_a_v4_contract import validate_stage_a_v4_spec
 from validation_scripts.stage_a_v4_hardening import validate_stage_a_v4_hardening
 from validation_scripts import card_run_v4_binding_hardening as _content_binding
 from validation_scripts import content_enrichment_core as _content_core
+from validation_scripts import published_update_contract as _updates
+from validation_scripts.stage_b_evidence_gate import native_accounting_findings, native_update_declared
+from validation_scripts.editorial_handoff_check import native_c_alias_findings
 
 STAGE_TOP_LEVEL = {
     "A": [
@@ -95,7 +98,7 @@ DECLARED_STAGE_ALIASES = {
 }
 
 BUCKETS = {
-    "A": ["strict_passed_spec"],
+    "A": ["strict_passed_spec", "update_specs"],
     "B": ["draft_cards", "draft_card"],
     "C": ["accepted_fact_safe", "revise_required", "rejected"],
     "0.4": ["addable_merge_safe"],
@@ -159,6 +162,8 @@ ITEM_REQUIRED = {
 
 
 def item_marker(item):
+    if _updates.is_published_update(item):
+        return ("update_spec_id", str(item.get("update_spec_id")))
     identifier = item.get("id") or item.get("source_spec_id") or item.get("spec_id")
     if identifier:
         return ("id", str(identifier))
@@ -181,6 +186,9 @@ def collect_items(payload, stage):
     items = []
     for bucket in BUCKETS.get(stage, []):
         items.extend(_bucket_items(payload, bucket))
+    if stage == "C":
+        for bucket in ("support_source_only", "deferred_review_pool"):
+            items.extend(row for row in _bucket_items(payload, bucket) if _updates.is_published_update(row))
     return items
 
 
@@ -681,7 +689,7 @@ def _related_lineage_findings(item, scope):
 
 def _item_value_findings(stage, item, scope, locked_prompt_version=None):
     findings = []
-    if stage != "A" and not _non_empty_string(item.get("source_spec_id")):
+    if stage != "A" and not _updates.is_published_update(item) and not _non_empty_string(item.get("source_spec_id")):
         findings.append(_field_finding(scope, "source_spec_id", "non-empty string", item.get("source_spec_id"),
                                        "passing downstream item must preserve candidate identity"))
 
@@ -766,10 +774,43 @@ def _item_value_findings(stage, item, scope, locked_prompt_version=None):
     return findings
 
 
+def formal_run_binding_findings(payload, stage, binding):
+    """Optional early check against a separately locked formal run envelope."""
+    if not isinstance(binding, dict):
+        return [{"scope": "top_level", "field": "formal_run_binding", "message": "locked binding must be a JSON object"}]
+    findings = []
+    declared = payload.get("stage")
+    if not isinstance(declared, str) or declared.strip().lower() not in DECLARED_STAGE_ALIASES[stage]:
+        findings.append({"scope": "top_level", "field": "stage", "expected": stage, "actual": payload.get("stage"), "message": "formal stage must be explicit and exact"})
+    for key in ("run_id", "base_main_commit_sha", "base_full_blob_sha"):
+        expected = binding.get(key)
+        valid = isinstance(expected, str) and bool(expected.strip()) and expected == expected.strip()
+        if key != "run_id":
+            valid = valid and bool(re.fullmatch(r"[0-9a-f]{40}", expected))
+        if not valid or payload.get(key) != expected:
+            findings.append({"scope": "top_level", "field": key, "expected": expected, "actual": payload.get(key), "message": "missing/invalid or mismatched locked formal run binding"})
+    return findings
+
+
+def _route_top_level_fields(payload, stage):
+    """Require selection guards only for the route that they actually govern."""
+    fields = list(STAGE_TOP_LEVEL[stage])
+    items = collect_items(payload, stage)
+    has_updates = native_update_declared(payload) if stage == "B" else bool(payload.get("update_specs")) or any(_updates.is_published_update(row) for row in items)
+    has_new = bool(payload.get("strict_passed_spec")) or any(not _updates.is_published_update(row) for row in items)
+    if has_updates and stage in {"B", "C"}:
+        if not has_new:
+            omitted = {"strict_gate_metadata_preserved", "execution_anchor_metadata_preserved"} if stage == "B" else {"strict_gate_acceptance_guard_applied"}
+            fields = [field for field in fields if field not in omitted]
+        fields.append("update_spec_binding_preserved" if stage == "B" else "update_acceptance_guard_applied")
+    return fields
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=sorted(STAGE_TOP_LEVEL))
     parser.add_argument("input")
+    parser.add_argument("--formal-run-binding", help="separately locked run envelope JSON; required by new formal-run stage prompts")
     args = parser.parse_args()
 
     payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
@@ -778,6 +819,15 @@ def main() -> int:
         return 2
 
     findings = []
+    route_findings = native_accounting_findings(payload) if args.stage == "B" else native_c_alias_findings(payload) if args.stage == "C" else []
+    for message in route_findings:
+        findings.append({"scope": "top_level", "contract": "published_update_accounting", "message": message})
+    if args.formal_run_binding:
+        try:
+            binding = json.loads(Path(args.formal_run_binding).read_text(encoding="utf-8"))
+            findings.extend(formal_run_binding_findings(payload, args.stage, binding))
+        except (OSError, ValueError) as exc:
+            findings.append({"scope": "top_level", "field": "formal_run_binding", "message": str(exc)})
     declared_stage = payload.get("stage")
     if declared_stage is not None:
         if not isinstance(declared_stage, str) or declared_stage.strip().lower() not in DECLARED_STAGE_ALIASES[args.stage]:
@@ -793,9 +843,12 @@ def main() -> int:
         findings.append(_field_finding("top_level", "status", ["PASS", "GITHUB_MERGE_READY"], payload.get("status"),
                                        "0.8 merge-prep artifact must itself be passing"))
 
-    for field in STAGE_TOP_LEVEL[args.stage]:
+    for field in _route_top_level_fields(payload, args.stage):
         if field not in payload:
             findings.append({"scope": "top_level", "field": field})
+            continue
+        if field in {"update_spec_binding_preserved", "update_acceptance_guard_applied"} and payload[field] is not True:
+            findings.append(_field_finding("top_level", field, True, payload[field], "published update route binding must pass"))
             continue
         gate_finding = _top_level_gate_finding(args.stage, field, payload[field])
         if gate_finding:
@@ -821,6 +874,12 @@ def main() -> int:
             ))
 
     items = collect_items(payload, args.stage)
+    if args.stage == "A":
+        for message in _updates.validate_update_specs(dict(payload, stage="A")):
+            findings.append({"scope": "top_level", "contract": "published_update", "message": message})
+    elif args.stage == "B":
+        for message in _updates.validate_update_specs(payload):
+            findings.append({"scope": "top_level", "contract": "published_update", "message": message})
     marker_counts = {}
     for item in items:
         marker = item_marker(item)
@@ -848,11 +907,19 @@ def main() -> int:
 
     accepted_c_markers = {item_marker(item) for item in _bucket_items(payload, "accepted_fact_safe")}
     for index, item in enumerate(items):
-        item_id = item.get("id") or item.get("source_spec_id") or item.get("spec_id")
-        for field in ITEM_REQUIRED.get(args.stage, []):
+        native_update = _updates.is_published_update(item)
+        item_id = item.get("update_spec_id") if native_update else item.get("id") or item.get("source_spec_id") or item.get("spec_id")
+        required = ITEM_REQUIRED.get(args.stage, [])
+        if native_update:
+            required = [] if args.stage == "A" else [field for field in required if field != "source_spec_id"]
+            for message in _updates.update_identity_findings(item, str(item_id or "update row")):
+                findings.append({"scope": item_id, "contract": "published_update", "message": message})
+            if args.stage != "A" and not isinstance(item.get("card_after"), dict):
+                findings.append({"scope": item_id, "field": "card_after", "message": "published update requires the complete proposed canonical card"})
+        for field in required:
             if field not in item:
                 findings.append({"scope": item_id, "field": field})
-        if args.stage == "A":
+        if args.stage == "A" and not native_update:
             v4_messages: list[str] = []
             validate_stage_a_v4_spec(item, index, v4_messages, require_contract=True)
             validate_stage_a_v4_hardening(item, index, v4_messages, require_contract=True)
@@ -862,7 +929,8 @@ def main() -> int:
                     "contract": "stage_a_v4",
                     "message": message,
                 })
-        if args.stage == "0.4" and item.get("addability_outcome") not in PROMPT_04_OUTCOMES:
+        expected_outcomes = {"update_merge_safe"} if native_update else PROMPT_04_OUTCOMES
+        if args.stage == "0.4" and item.get("addability_outcome") not in expected_outcomes:
             findings.append({
                 "scope": item_id,
                 "field": "addability_outcome",

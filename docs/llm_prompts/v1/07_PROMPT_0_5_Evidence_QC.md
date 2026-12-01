@@ -3,9 +3,9 @@
 **Status:** `ACTIVE_CANONICAL`  
 **Version:** `PROMPT_0_5_V4_20260901`
 
-Use only 0.4 addable candidates. Recompute source audit from current `fact_sources`. Verify durable endpoints, owner independence, official-source search, discovery ledger, quotes, all visible claims/numbers/dates/entities, source synthesis, and bounded single-source exceptions.
+Use only 0.4 addable candidates, including native published updates with `update_merge_safe`. Recompute source audit from current `fact_sources`. Verify durable endpoints, owner independence, official-source search, discovery ledger, quotes, all visible claims/numbers/dates/entities, source synthesis, and bounded single-source exceptions.
 
-Recheck selected route evidence and Related/date freshness. When stronger/earlier evidence changes event identity or shows prior canonical coverage, return upstream as duplicate/reinforcement/update rather than allowing strong evidence to launder a selection defect.
+Recheck selected new-card route evidence or the update's exact target/correction/contribution evidence, and Related/date freshness. For updates audit the whole resulting card, retained claims as well as new claims; preserve the baseline snapshot binding while updating `card_after` only through reviewed source-backed changes. When stronger/earlier evidence changes event identity or shows prior canonical coverage, return upstream as duplicate/reinforcement/update rather than allowing strong evidence to launder a selection defect.
 
 ## Required passing output bucket
 
@@ -15,7 +15,7 @@ A candidate that passes both evidence completeness and source-claim coverage mus
 
 Each item in that bucket must preserve:
 
-- `source_spec_id`;
+- `source_spec_id` for new cards, or the exact six-field published-update tuple and complete `card_after` under `CARD_INCREMENTAL_RUN_CONTRACT.md` §6.4;
 - `source_diversity_status`;
 - `source_discovery_ledger`;
 - `related_lineage`;
@@ -28,7 +28,7 @@ Do not represent a passed item only in separate `evidence_complete[]` and `sourc
 
 If a candidate does not satisfy both states, do not place it in the combined bucket. Instead augment, narrow, revise, hold, or route upstream with explicit reason.
 
-Prompt 0.5 must run the active stage-artifact contract against its final artifact before recommending 0.6. Preserve the integrated selection package, date role, lineage, source-claim map, source-audit result, freshness/Related backstop, and prompt provenance.
+Prompt 0.5 must run the active stage-artifact contract against its final artifact before recommending 0.6. Emit stage=0.5 and the exact run_id, base_main_commit_sha and base_full_blob_sha; use `python validation_scripts/stage_artifact_contract_check.py 0.5 <PROMPT_0_5_JSON> --formal-run-binding <LOCKED_RUN_BINDING_JSON>`. Preserve exact incoming 0.4 candidate/approved revision identities, partition scope, passed and pending/held accounting. A subset PASS does not certify the entire 0.5 universe. Preserve the integrated selection package, date role, lineage, source-claim map, source-audit result, freshness/Related backstop, and prompt provenance.
 
 ## Handoff when the locked downstream Prompt 0.6 is V5+
 

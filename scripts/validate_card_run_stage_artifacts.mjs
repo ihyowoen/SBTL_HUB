@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 
@@ -168,7 +169,111 @@ const validateRfc3339DateTime = (value) => {
   }
 };
 
-const validateCompletenessBinding = (run, root) => {
+const SIX_ROUND_CONTRACT = "SIX_ROUND_OPERATION_BINDING_V1";
+const SIX_ROUND_PROMPT = "docs/llm_prompts/v1/09A_PROMPT_0_7C_INDEPENDENT_COMPLETENESS_REVIEW.md";
+const ROUND_NAMES = [
+  "universe_accounting",
+  "baseline_duplicate_reinforcement_followup",
+  "event_stage_lineage",
+  "fact_claim_completeness",
+  "news_value_scoring_caps_urgency",
+  "exclusion_rescue_red_team",
+];
+
+// Activation is bound to the locked canonical policy, not a caller's assertion.
+// Historical runs before promotion of the contract retain their original gate.
+const requiresSixRounds = (run, root) => {
+  const sha = run.base_main_commit_sha;
+  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha)) {
+    fail("BLOCKED_COMPLETENESS_POLICY_UNRESOLVED", "0.7C locked policy requires exact baseline commit SHA");
+  }
+  const result = spawnSync("git", ["-C", resolve(root), "show", sha + ":" + SIX_ROUND_PROMPT], {
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (result.status !== 0 || typeof result.stdout !== "string" || !result.stdout.trim()) {
+    fail("BLOCKED_COMPLETENESS_POLICY_UNRESOLVED", "Cannot read 0.7C policy at locked baseline " + sha);
+  }
+  return result.stdout.includes(SIX_ROUND_CONTRACT);
+};
+
+const validateSixRounds = (payload, run, root, operationsSha) => {
+  const block = (detail) => fail("BLOCKED_COMPLETENESS_SIX_ROUNDS", detail);
+  const nonempty = (value) => typeof value === "string" && Boolean(value.trim());
+  if (payload.six_round_contract !== SIX_ROUND_CONTRACT) block("Missing or invalid six_round_contract");
+  if (payload.reviewer_independence !== "SEPARATE_PASS" ||
+      !nonempty(payload.reviewer_id) ||
+      !Array.isArray(payload.authoring_actor_ids) ||
+      !payload.authoring_actor_ids.length ||
+      payload.authoring_actor_ids.some(x => !nonempty(x) || x.trim() === payload.reviewer_id.trim()) ||
+      new Set(payload.authoring_actor_ids.map(x => x.trim())).size !== payload.authoring_actor_ids.length) {
+    block("Independent reviewer and distinct authoring actors must be recorded");
+  }
+  if (payload.status !== "PASS_WITH_DECLARED_RESIDUAL_RISK" ||
+      payload.completeness_status !== payload.status ||
+      payload.prompt_0_8_authorized !== true ||
+      !Array.isArray(payload.residual_risks) ||
+      !payload.residual_risks.length ||
+      payload.residual_risks.some(x => !nonempty(x))) {
+    block("Passing completeness envelope and declared residual risks required");
+  }
+  const rounds = payload.six_round_review;
+  if (!Array.isArray(rounds) || rounds.length !== ROUND_NAMES.length) block("Exactly six review rounds required");
+  const checkedHashes = new Map();
+  rounds.forEach((row, i) => {
+    if (!row || row.round !== i + 1 || row.name !== ROUND_NAMES[i] ||
+        row.status !== "PASS" || !nonempty(row.finding) ||
+        row.reviewed_operations_sha256 !== operationsSha) {
+      block("Missing, failed, misordered or stale review round " + (i + 1));
+    }
+    const refs = row.checked_artifact_refs;
+    if (!Array.isArray(refs) || !refs.length || refs.some(x => !nonempty(x)) ||
+        new Set(refs).size !== refs.length) block("Round " + (i + 1) + " must identify checked artifacts");
+    const hashes = row.checked_artifact_sha256;
+    if (!hashes || typeof hashes !== "object" || Array.isArray(hashes) ||
+        Object.keys(hashes).length !== refs.length ||
+        refs.some(ref => !Object.hasOwn(hashes, ref) || !/^[0-9a-f]{64}$/.test(hashes[ref]))) {
+      block("Round " + (i + 1) + " must bind each checked artifact to its exact byte hash");
+    }
+    for (const ref of refs) {
+      const absolute = resolveRepoJson(root, ref, "0.7C round " + (i + 1), "BLOCKED_COMPLETENESS_SIX_ROUNDS");
+      if (absolute === resolve(root, run.independent_completeness_ref)) block("0.7C may not hash itself as reviewed evidence");
+      if (!checkedHashes.has(absolute)) {
+        const checked = readJson(absolute, "0.7C checked artifact", "BLOCKED_COMPLETENESS_SIX_ROUNDS");
+        if (!checked || typeof checked !== "object") block("Checked artifact must contain JSON object or array");
+        checkedHashes.set(absolute, createHash("sha256").update(readFileSync(absolute)).digest("hex"));
+      }
+      if (hashes[ref] !== checkedHashes.get(absolute)) block("Reviewed artifact bytes changed: " + ref);
+    }
+  });
+  const roundTwoRefs = new Set(rounds[1].checked_artifact_refs);
+  if (!Array.isArray(payload.reinforcement_dispositions)) block("reinforcement_dispositions array required");
+  for (const row of payload.reinforcement_dispositions) {
+    if (!row || !Array.isArray(row.target_decisions) || !row.target_decisions.length) block("Invalid reinforcement target decisions");
+    for (const decision of row.target_decisions) {
+      if (!decision || !Array.isArray(decision.checked_artifact_refs) ||
+          !decision.checked_artifact_refs.length || decision.checked_artifact_refs.some(ref => !roundTwoRefs.has(ref))) {
+        block("Every reinforcement decision evidence ref must be bound in round 2");
+      }
+    }
+  }
+  const freeze = payload.operation_freeze;
+  const expected = {
+    insert_count: run.operations.insert.length,
+    update_count: run.operations.update.length,
+    related_add_count: run.operations.related_add.length,
+    expected_before: run.expected_before,
+    expected_after: run.expected_after,
+    reviewed_operations_sha256: operationsSha,
+  };
+  if (!freeze || freeze.status !== "PASS" || Object.entries(expected).some(([k,v]) => freeze[k] !== v)) {
+    block("Operation freeze counts, baseline counts or SHA disagree with exact card-run");
+  }
+  // This verifies recorded review structure and operation identity, not the
+  // truth of a human/model attestation or the quality of substantive findings.
+};
+
+const validateCompletenessBinding = (run, root, testRequiresSixRounds) => {
   const label = "Stage 0.7C independent completeness";
   const reference = run.independent_completeness_ref;
   const absolute = resolveRepoJson(
@@ -209,14 +314,24 @@ const validateCompletenessBinding = (run, root) => {
       `${label}.reviewed_operations_sha256가 현재 run operations와 불일치`,
     );
   }
+  // A native published update is always reviewed as an exact operation.  It
+  // cannot opt into the historical policy by pointing at an older baseline.
+  const nativeUpdate = (run.operations?.update || []).some(op =>
+    ["update_spec_id", "contributor_story_ids", "baseline_card_sha256", "editorial_handoff_ref"]
+      .some(key => Object.hasOwn(op, key)));
+  const strict = nativeUpdate || (testRequiresSixRounds ?? requiresSixRounds(run, root));
+  if (strict || payload.six_round_contract !== undefined) {
+    validateSixRounds(payload, run, root, expectedOperationsSha);
+  }
   return {
     reference,
     run_id: payload.run_id,
     reviewed_operations_sha256: expectedOperationsSha,
+    six_round_binding: strict || payload.six_round_contract !== undefined ? "PASS" : "HISTORICAL_CONTRACT",
   };
 };
 
-const validateRunReferences = (run, root = ".") => {
+const validateRunReferences = (run, root = ".", testRequiresSixRounds) => {
   if (!run || typeof run !== "object" || Array.isArray(run)) {
     fail("INVALID_RUN", "card-run 최상위 객체 필요");
   }
@@ -224,7 +339,10 @@ const validateRunReferences = (run, root = ".") => {
     fail("INVALID_RUN", "operations 객체 필요");
   }
   validateRfc3339DateTime(run.output_updated);
-  const completeness = validateCompletenessBinding(run, root);
+  for (const kind of ["insert", "update", "related_add"]) {
+    if (!Array.isArray(run.operations[kind])) fail("INVALID_RUN", `operations.${kind} 배열 필요`);
+  }
+  const completeness = validateCompletenessBinding(run, root, testRequiresSixRounds);
 
   const validated = [];
   for (const kind of ["insert", "update", "related_add"]) {
@@ -296,8 +414,8 @@ const runSelfTest = () => {
       return run;
     };
 
-    validateRunReferences(makeRun(pass), root);
-    validateRunReferences(makeRun(accepted), root);
+    validateRunReferences(makeRun(pass), root, false);
+    validateRunReferences(makeRun(accepted), root, false);
 
     for (const [reference, expected] of [
       [hold, "BLOCKED_STAGE_ARTIFACT_NOT_PASSING"],
@@ -306,7 +424,7 @@ const runSelfTest = () => {
     ]) {
       let caught = null;
       try {
-        validateRunReferences(makeRun(reference), root);
+        validateRunReferences(makeRun(reference), root, false);
       } catch (error) {
         caught = error;
       }
@@ -320,7 +438,7 @@ const runSelfTest = () => {
       run.output_updated = invalidDate;
       let caught = null;
       try {
-        validateRunReferences(run, root);
+        validateRunReferences(run, root, false);
       } catch (error) {
         caught = error;
       }
@@ -337,7 +455,7 @@ const runSelfTest = () => {
       writeFileSync(path, `${JSON.stringify(artifact, null, 2)}\n`);
       let caught = null;
       try {
-        validateRunReferences(run, root);
+        validateRunReferences(run, root, false);
       } catch (error) {
         caught = error;
       }
@@ -354,13 +472,69 @@ const runSelfTest = () => {
       writeFileSync(path, `${JSON.stringify(artifact, null, 2)}\n`);
       let caught = null;
       try {
-        validateRunReferences(run, root);
+        validateRunReferences(run, root, false);
       } catch (error) {
         caught = error;
       }
       if (!(caught instanceof ValidationError) || caught.code !== "BLOCKED_COMPLETENESS_OPERATIONS_MISMATCH") {
         throw new Error(`stale completeness operations: expected operations mismatch, got ${caught?.code || "PASS"}`);
       }
+    }
+
+    {
+      const run = makeRun(pass);
+      run.expected_before = 10;
+      run.expected_after = 11;
+      const path = join(root, run.independent_completeness_ref);
+      const artifact = readJson(path, "test six rounds");
+      const hash = operationsSha256(run.operations);
+      Object.assign(artifact, {
+        six_round_contract: SIX_ROUND_CONTRACT,
+        completeness_status: artifact.status,
+        prompt_0_8_authorized: true,
+        residual_risks: ["Global discovery is bounded"],
+        reviewer_independence: "SEPARATE_PASS",
+        reviewer_id: "reviewer-C",
+        authoring_actor_ids: ["writer-B"],
+        six_round_review: ROUND_NAMES.map((name, i) => ({
+          round: i + 1, name, status: "PASS", finding: "test finding",
+          reviewed_operations_sha256: hash, checked_artifact_refs: [pass],
+          checked_artifact_sha256: {[pass]:createHash("sha256").update(readFileSync(join(root,pass))).digest("hex")},
+        })),
+        reinforcement_dispositions: [],
+        operation_freeze: {status:"PASS", insert_count:1, update_count:0,
+          related_add_count:0, expected_before:10, expected_after:11, reviewed_operations_sha256:hash},
+      });
+      const save = value => writeFileSync(path, JSON.stringify(value));
+      save(artifact);
+      validateRunReferences(run, root, true);
+      const cases = [
+        p => { delete p.six_round_contract; },
+        p => { p.six_round_review = []; },
+        p => { p.six_round_review.pop(); },
+        p => { p.six_round_review[2].round = 2; },
+        p => { p.six_round_review[3].status = "HOLD"; },
+        p => { p.six_round_review[4].reviewed_operations_sha256 = "0".repeat(64); },
+        p => { p.six_round_review[0].checked_artifact_refs = []; },
+        p => { p.six_round_review[1].checked_artifact_refs = ["artifacts/absent.json"]; p.six_round_review[1].checked_artifact_sha256 = {"artifacts/absent.json":"0".repeat(64)}; },
+        p => { p.six_round_review[0].checked_artifact_sha256[pass] = "0".repeat(64); },
+        p => { delete p.reinforcement_dispositions; },
+        p => { p.reinforcement_dispositions = [{target_decisions:[{checked_artifact_refs:[accepted]}]}]; },
+        p => { p.operation_freeze.update_count = 1; },
+        p => { p.reviewer_id = "writer-B"; },
+        p => { p.residual_risks = []; },
+      ];
+      for (const mutate of cases) {
+        const invalid = structuredClone(artifact);
+        mutate(invalid);
+        save(invalid);
+        let caught;
+        try { validateRunReferences(run, root, true); } catch (error) { caught = error; }
+        if (!(caught instanceof ValidationError) || caught.code !== "BLOCKED_COMPLETENESS_SIX_ROUNDS") {
+          throw new Error("six-round regression expected BLOCKED_COMPLETENESS_SIX_ROUNDS, got " + (caught?.code || "PASS"));
+        }
+      }
+      console.log("PASS: six-round operation binding — 1 positive, 14 negative cases");
     }
 
     console.log(

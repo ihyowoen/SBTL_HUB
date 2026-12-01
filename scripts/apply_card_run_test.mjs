@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const sourceScript = join(dirname(fileURLToPath(import.meta.url)), "apply_card_run.mjs");
+const updateContract = join(dirname(fileURLToPath(import.meta.url)), "../validation_scripts/published_update_contract.py");
 const temp = mkdtempSync(join(tmpdir(), "card-run-engine-"));
 const run = (command, args, options = {}) => spawnSync(command, args, {
   cwd: temp,
@@ -31,7 +32,9 @@ mkdirSync(join(temp, "data"), { recursive: true });
 mkdirSync(join(temp, "public/data"), { recursive: true });
 mkdirSync(join(temp, "runs/2026-08-02"), { recursive: true });
 mkdirSync(join(temp, "scripts"), { recursive: true });
+mkdirSync(join(temp, "validation_scripts"), { recursive: true });
 cpSync(sourceScript, join(temp, "scripts/apply_card_run.mjs"));
+cpSync(updateContract, join(temp, "validation_scripts/published_update_contract.py"));
 
 const baseline = {
   schema: "cards_full_test",
@@ -255,6 +258,39 @@ identityMutation.operations.update[0].changes = [
   { op: "add", path: "/source_spec_id", value: "FORGED_SPEC" }
 ];
 mustFail(invoke(identityMutation), "IMMUTABLE_SOURCE_SPEC_ID", "source identity mutation forbidden");
+
+// The current update proposal has its own identity while the legacy target's
+// absent source_spec_id stays absent. These are engine tests, not editorial
+// review approvals; the authoritative handoff gate runs separately.
+writeArtifact("artifacts/update-handoff.json", { author_dir: "artifacts/author", review_dir: "artifacts/review" });
+const beforeCardHash = run("python3", ["validation_scripts/published_update_contract.py", "--hash-card"], {
+  input: JSON.stringify(baseline.cards[1]),
+});
+mustPass(beforeCardHash, "canonical update target hash");
+const nativeUpdate = structuredClone(validRun);
+Object.assign(nativeUpdate.operations.update[0], {
+  update_spec_id: "UPDATE_CURRENT", contributor_story_ids: ["story-1", "story-2"],
+  baseline_card_sha256: beforeCardHash.stdout.trim(), editorial_handoff_ref: "artifacts/update-handoff.json",
+});
+mustPass(invoke(nativeUpdate, ["--check"]), "native update metadata accepts real materialization");
+mustPass(invoke(nativeUpdate, ["--apply", "--skip-lean"]), "native update is idempotent");
+if (!readFileSync(fullPath).equals(appliedBytes)) throw new Error("native update changed expected bytes or legacy provenance");
+
+const wrongSnapshot = structuredClone(nativeUpdate);
+wrongSnapshot.operations.update[0].baseline_card_sha256 = "0".repeat(64);
+mustFail(invoke(wrongSnapshot), "BLOCKED_UPDATE_BASELINE_MISMATCH", "stale target snapshot");
+const noChange = structuredClone(nativeUpdate);
+noChange.operations.update[0].changes[0].value = baseline.cards[1].title;
+mustFail(invoke(noChange), "BLOCKED_UPDATE_NO_CHANGE", "native no-op update");
+const reusedContributor = structuredClone(nativeUpdate);
+reusedContributor.operations.update[0].contributor_story_ids = ["story-1", "story-1"];
+mustFail(invoke(reusedContributor), "INVALID_UPDATE", "native duplicate contributor");
+const missingNativeIdentity = structuredClone(nativeUpdate);
+delete missingNativeIdentity.operations.update[0].update_spec_id;
+mustFail(invoke(missingNativeIdentity), "INVALID_UPDATE", "partial native metadata does not downgrade to legacy");
+const inventedOrigin = structuredClone(nativeUpdate);
+inventedOrigin.operations.update[0].source_spec_id = "INVENTED_ORIGINAL_SPEC";
+mustFail(invoke(inventedOrigin), "IMMUTABLE_SOURCE_SPEC_ID", "legacy target origin cannot be invented");
 
 const missingTarget = structuredClone(validRun);
 missingTarget.operations.related_add[0].target_id = "MISSING";

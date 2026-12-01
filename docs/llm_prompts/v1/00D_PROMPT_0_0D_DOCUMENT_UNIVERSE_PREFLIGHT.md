@@ -27,6 +27,7 @@ Establish the complete active rule universe before discovery or selection. Inven
 8. Verify Stage A declares `selection_policy_version = EMBEDDED_NEWS_VALUE_SELECTION_V4` and contains both news-value selection and Related pre-pass.
 9. Verify the current manual-direct-add governance path is registered if available.
 10. Detect missing dependencies, duplicate active authorities, unresolved conflicts, or unregistered active-looking files.
+11. For Revolution production, verify the active machine and upload manifests include `validation_scripts/revolution_intake_check.py`, and that the exact source and active regression tests are available in the execution environment. Record the checker blob/SHA-256 and actual run receipt in the subsequent Raw Input Audit. Missing executable or unverified custody blocks the affected intake gate; a historical PASS or the checker name alone is not evidence. The raw/coverage/A identity checker does not replace 0.0D governance validation.
 
 ## Hard prohibitions
 - Do not use remembered document lists as authority.

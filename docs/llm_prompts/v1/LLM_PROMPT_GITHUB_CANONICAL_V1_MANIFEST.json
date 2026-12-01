@@ -49,9 +49,16 @@
       "scripts/lean_cards.mjs",
       ".github/workflows/lean-cards.yml",
       ".github/workflows/workflow-contract-validation.yml",
-      ".github/workflows/apply-card-run.yml"
+      ".github/workflows/apply-card-run.yml",
+      "schemas/card-run.v1.schema.json",
+      "scripts/apply_card_run.mjs",
+      "scripts/apply_card_run_test.mjs",
+      "scripts/validate_card_run_v4_hardening.mjs",
+      "scripts/validate_prompt_0_8_semantic_gate.mjs"
     ],
     "validation_scripts": [
+      "validation_scripts/editorial_handoff_check.py",
+      "validation_scripts/revolution_intake_check.py",
       "validation_scripts/date_role_alignment_check.py",
       "validation_scripts/story_id_lineage_check.py",
       "validation_scripts/related_lineage_check.py",
@@ -82,7 +89,12 @@
       "validation_scripts/v3_contract.py",
       "validation_scripts/v3_contract_review4871719239_base.py",
       "validation_scripts/v3_stage_contract_flow_check.py",
-      "validation_scripts/v3_stage_contracts.py"
+      "validation_scripts/v3_stage_contracts.py",
+      "validation_scripts/published_update_contract.py",
+      "validation_scripts/card_run_v4_binding_hardening.py",
+      "validation_scripts/stage_b_evidence_gate.py",
+      "validation_scripts/tests/test_published_update_stages.py",
+      "validation_scripts/tests/test_published_update_pipeline.py"
     ]
   },
   "canonical_baseline": {

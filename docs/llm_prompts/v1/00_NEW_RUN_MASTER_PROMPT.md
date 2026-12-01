@@ -52,7 +52,7 @@ For a **formal card run**, every ordinary candidate artifact emitted by Stage A,
 
 The three run/baseline values must exactly equal the subsequent `card-run.json`. `stage` is explicit and authoritative; bucket-name inference is not a production substitute. `0.2R`/`0.3R` never substitute for re-established B/C outputs. If any ordinary stage artifact lacks or mismatches these bindings, stop and regenerate/revalidate the affected stage chain before 0.8.
 
-This envelope is the shared producer contract for the seven ordinary stage prompts and is machine-enforced by the formal card-run hardeners.
+This envelope is the shared producer contract for the seven ordinary stage prompts and is machine-enforced by the formal card-run hardeners. Freeze a separate run-binding JSON with these three exact run/baseline fields when locking the run. For formal stage-artifact checks, pass `--formal-run-binding LOCKED_RUN_BINDING.json` to the native checker so a missing/mismatched run or baseline is caught at stage exit rather than first appearing at 0.8. Never construct the expected binding from the stage artifact being checked. Partial candidate batches explicitly declare their scope and pending/held identities; a local checker pass does not authorize the whole stage.
 
 ## 2. Baseline lock
 
@@ -77,13 +77,19 @@ Inventory every `docs/**` path. Fully read every active canonical/validator/appl
 
 ## 4. Raw input audit
 
+For SBTL_HUB Revolution, this is the permanent intake contract for every new run, not a Run4 exception. Identify the actual export, cutoff, article IDs, source-packet references and collector release/custody receipt. A collector HOLD, missing release receipt or unverified copy is not a normal production handoff; isolated compatibility tests may proceed without authorizing production. Use the original all-status export, not a curated, filtered, legacy Treasure or newsletter projection. Legacy status fields, when present in the supplied schema, are compatibility provenance only and must not determine eligibility or exclude an article. Audit the article array, document-only array and later discoveries separately; preserve raw IDs, indices, URLs and recovery tasks. Run `python validation_scripts/revolution_intake_check.py RAW --expected-raw-sha256 SHA --out RECEIPT` against the actual export and an independently recorded custody SHA-256. `PASS_IDENTITY_ONLY` establishes byte/identity checks only; no editorial, collector-release or publication gate is implied. Unsupported schemas require an explicit tested mapping, not guessed field aliases. Missing/mismatched source text is a recovery task, not an automatic exclusion.
+
+When resuming the same run, reconcile the latest verified ledger, input hashes, governing baseline and reviewed draft versions. Reuse completed work whose dependencies still match. Route a changed input, claim or draft to its affected checks. A checkpoint is a recovery point: after saving, continue the next eligible item. While independent review is pending, complete other available research, revisions and writing. Hand off the exact draft version with claim-level source locations, prior-card comparison, changes, unresolved questions and validator results. Maintain independent review without requiring the user to relay routine handoffs where a shared queue is available.
+
+Record a disposition for every selected candidate. Apply supported corrections and additions to the existing representative card. For candidates still below the publication standard after source recovery and revision, record the evidence sought, remaining question and reopening condition. Use the accepted changes for release under the existing downstream gates. Track upload-ready files separately from production verification at 0.9.
+
 Audit schema/run metadata, story counts/statuses, usable text/source packets, date/region/source distribution, future/stale dates, exact/canonical URL duplicates, headline similarity, syndicated/cross-language same-event reporting, publication/event-date mismatch, source/body mismatch, malformed grouping, and cross-run story-ID collision risk.
 
 Upstream labels are not final card decisions.
 
 ## 5. 0.0C coverage discovery
 
-Before Stage A, independently search required regions/topics, current canonical follow-ups, corrections/reversals, reinforcement opportunities, and rescue-worthy filtered/held items. Discovery results are source candidates, not final evidence.
+Before Stage A, independently search required regions/topics, current canonical follow-ups, corrections/reversals, reinforcement opportunities, and source-recovery/document-hold cases. Discovery results are source candidates, not final evidence. All original articles remain eligible for individual editorial judgment regardless of legacy labels; discovery does not substitute for reviewing the original population. Re-run the Revolution intake checker with `--coverage COVERAGE --frozen FROZEN` before Stage A and with `--decisions DECISIONS` before Stage B; bind these receipts to the exact files. Retain all existing native stage and semantic validators.
 
 Every original and discovered item receives a terminal discovery disposition.
 

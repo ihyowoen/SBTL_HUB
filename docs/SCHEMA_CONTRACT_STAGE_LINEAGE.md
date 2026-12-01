@@ -43,7 +43,7 @@ Current V3 machine validators may require legacy alias fields such as `structura
 
 ## 4. Stage B lineage
 
-Stage B preserves Stage A selection package and emits:
+Stage B preserves the applicable Stage A selection package: `strict_passed_spec[]` for independently cardable new cards, or `update_specs[]` for published-card corrections/reinforcements under `CARD_INCREMENTAL_RUN_CONTRACT.md` §6.4. Preserve the separate counts and exact contributor/target binding; neither queue may impersonate the other. Stage B emits:
 
 - Stage A validity/provenance guard;
 - evidence/source package references;
@@ -53,11 +53,11 @@ Stage B preserves Stage A selection package and emits:
 - draft or draft-blocked disposition;
 - unresolved evidence/date/lineage questions.
 
-Stage B stops before drafting if required Stage A lineage is absent.
+Stage B stops before drafting if required route-specific Stage A lineage is absent. For updates preserve the six-field update tuple and complete `card_after` through every ordinary stage, including explicit null original provenance for legacy targets. Full evidence and independent review checks apply to both queues.
 
 ## 5. Stage C lineage
 
-Every outcome preserves source/spec identity and Stage A/B packages. Accepted new cards additionally emit:
+Every outcome preserves its route-specific identity and Stage A/B packages. Update outcomes bind exact `update_spec_id`, target, contributors, baseline snapshot and full reviewed `card_after`; Stage C cannot silently change that B revision. Accepted new cards additionally emit:
 
 - `accepted_fact_safe` state;
 - selected-route evidence validation;
@@ -80,11 +80,11 @@ Same-event duplicate/reinforcement/unresolved relation cannot be lineage-locked 
 - addability disposition;
 - update/reinforcement routing when applicable.
 
-0.4 does not synthesize missing Stage A/B/C lineage.
+0.4 does not synthesize missing Stage A/B/C lineage. A valid published update uses the ordinary `addable_merge_safe[]` bucket with `addability_outcome="update_merge_safe"`; its immutable update tuple substitutes for a new-card source selection identity, and all evidence/date/Related guards still apply.
 
 ## 7. Prompt 0.5–0.7
 
-These stages preserve selection/date/Related lineage unless explicitly returning upstream. Evidence/source changes that alter event identity must trigger upstream revalidation.
+These stages preserve route-specific selection/update/date/Related lineage unless explicitly returning upstream. Evidence/source changes that alter event identity must trigger upstream revalidation.
 
 0.7 records the final publish-ready state only for the latest valid candidate version and current-run scope.
 
@@ -94,7 +94,7 @@ Independent completeness output references the publish-ready set, exclusion/revi
 
 ## 9. Prompt 0.8
 
-0.8 records final production-ID assignment/resolution, declared operations, field-level updates, Related ID resolution, exact baseline lock, apply report, full/lean hashes, validator results, and merge-ready state.
+0.8 records final production-ID assignment/resolution, declared operations, field-level updates, Related ID resolution, exact baseline lock, apply report, full/lean hashes, validator results, and merge-ready state. For native updates `card_after` equals the entire final materialized target including separately governed Related patches. The original ID/provenance and current update identity remain distinct, and every update target receives full current-run QC.
 
 ## 10. Direct add
 

@@ -7,7 +7,7 @@ Use only evidence-complete/source-claim-covered candidates. Improve title, sub, 
 
 Check amount/capacity/timing/location/counterparty/stage/policy scope/effective dates, what changed versus prior state, and direct/indirect/conditional/background/no-direct SBTL relevance without manufacturing a pouch-film link.
 
-Do not create facts, upgrade stage, change Related edges, change representative date without evidence route, or convert targets into outcomes. Preserve selection-route package, `related_lineage`, date role, source audit, fact sources, and claim coverage.
+Do not create facts, upgrade stage, change Related edges, change representative date without evidence route, or convert targets into outcomes. Preserve the applicable selection-route or published-update package, `related_lineage`, date role, source audit, fact sources, and claim coverage.
 
 ## Deep Summary rule
 
@@ -61,11 +61,17 @@ Title-only or terminology-only edits do not satisfy the content-enrichment delta
 
 A verified quote status certifies only literal source text in `source_quote`, `quote`, `source_excerpt`, or `excerpt` (a non-empty string or list of non-empty strings). `claim`, `source_claim`, `claim_text`, `visible_claim`, and free-form `evidence_text` are editorial metadata, not independent grounding evidence. They remain preserved in the bound package but must not contribute numeric, state, identity, or density signals. A claim-only package is unusable even with positive fetch metadata or a verified-looking `claim_status`; adding an unverified editorial claim must not invalidate an otherwise usable literal quote. Reusing an excerpt still requires the existing quote-status, fetch, authority, exclusion, field-support, and materialized-package checks; these fields do not independently prove a live source was fetched or authenticated.
 
+## Published-card update scope
+
+Native updates follow `CARD_INCREMENTAL_RUN_CONTRACT.md` §6.4 and the same V5 content/evidence rules above. Preserve their six-field identity tuple and complete `card_after`; repeated visible/evidence/date/lineage fields must agree. The effective 0.6 content baseline is still the nearest accepted upstream copy, not automatically the older published card. A correction already approved at B/C is therefore not required to be corrected a second time. A source-only update may use the existing fully evidenced no-change rule when the visible copy already satisfies it. The actual operation must still change the locked published target and materialize exactly the audited copy/evidence; `no_change_required` cannot authorize a no-op operation.
+
 ## Machine output contract
+
+The formal artifact declares stage=0.6, exact run_id, base_main_commit_sha and base_full_blob_sha. Run `python validation_scripts/stage_artifact_contract_check.py 0.6 <PROMPT_0_6_JSON> --formal-run-binding <LOCKED_RUN_BINDING_JSON>`. Preserve the exact incoming 0.5 identities and upstream evidence/visible copy, and record partition scope, passed and pending/held IDs. A zero-passing HOLD cannot become whole-run completion. Standalone machine passage does not replace the bound upstream and materialization checks. Existing V5 evidence and novelty restrictions remain unchanged.
 
 A passing Prompt 0.6 artifact emits the **single combined production bucket** `content_enriched_and_language_polished`. Do not emit `content_enriched` and `language_terminology_polished` as separate passing buckets.
 
-Each item in `content_enriched_and_language_polished[]` must preserve the required lineage/source/date fields and set both component attestations plus the enrichment audit:
+For a native update, replace the example's new-card `source_spec_id` with the complete six-field update tuple and `card_after`; do not overwrite the target's original provenance. Each item in `content_enriched_and_language_polished[]` must preserve the required lineage/source/date fields and set both component attestations plus the enrichment audit:
 
 ```json
 {

@@ -3,9 +3,9 @@
 **Status:** `ACTIVE_CANONICAL`  
 **Version:** `PROMPT_0_8_V4_20260902_R2`
 
-Require formal 0.7 publish-ready and 0.7C authorization. Re-lock exact current main/canonical blob before operations. If baseline moved, rerun required 0.4+ checks.
+Require formal 0.7 publish-ready and 0.7C authorization. Where the locked 0.7C policy requires `SIX_ROUND_OPERATION_BINDING_V1`, run `node scripts/validate_card_run_stage_artifacts.mjs --run <CARD_RUN_JSON>` against all six recorded, passing round receipts and the exact operation freeze before declaring merge-ready. A changed operation invalidates the old review hash; return to independent 0.7C rather than copying or regenerating an attestation. Re-lock exact current main/canonical blob before operations. If baseline moved, rerun required 0.4+ checks.
 
-Allowed ordinary operations: `insert`, `update`, `related_add`. No ordinary `delete` or `related_remove`.
+Allowed ordinary operations: `insert`, `update`, `related_add`. No ordinary `delete` or `related_remove`. For an already-published target, preserve its canonical card ID and original source_spec_id; identify the new contributing story and its review separately. The existing formal update path is not authorization to promote a duplicate/reinforcement into strict new-card selection. If the applicable A→0.7 validators cannot represent the update without misclassification, record the candidate as an unresolved update and block that formal operation; never substitute manual direct-add or invent passing lineage. This restriction is a fail-closed boundary until the separate update route is validated.
 
 Resolve all provisional current-batch relation identifiers to final production IDs and preserve a resolution ledger. Fail dangling, self, duplicate, ambiguous, unexplained, or unresolved relations.
 

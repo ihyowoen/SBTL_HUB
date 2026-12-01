@@ -219,6 +219,7 @@ const validateSixRounds = (payload, run, root, operationsSha) => {
   }
   const rounds = payload.six_round_review;
   if (!Array.isArray(rounds) || rounds.length !== ROUND_NAMES.length) block("Exactly six review rounds required");
+  const checkedHashes = new Map();
   rounds.forEach((row, i) => {
     if (!row || row.round !== i + 1 || row.name !== ROUND_NAMES[i] ||
         row.status !== "PASS" || !nonempty(row.finding) ||
@@ -228,12 +229,34 @@ const validateSixRounds = (payload, run, root, operationsSha) => {
     const refs = row.checked_artifact_refs;
     if (!Array.isArray(refs) || !refs.length || refs.some(x => !nonempty(x)) ||
         new Set(refs).size !== refs.length) block("Round " + (i + 1) + " must identify checked artifacts");
+    const hashes = row.checked_artifact_sha256;
+    if (!hashes || typeof hashes !== "object" || Array.isArray(hashes) ||
+        Object.keys(hashes).length !== refs.length ||
+        refs.some(ref => !Object.hasOwn(hashes, ref) || !/^[0-9a-f]{64}$/.test(hashes[ref]))) {
+      block("Round " + (i + 1) + " must bind each checked artifact to its exact byte hash");
+    }
     for (const ref of refs) {
       const absolute = resolveRepoJson(root, ref, "0.7C round " + (i + 1), "BLOCKED_COMPLETENESS_SIX_ROUNDS");
-      const checked = readJson(absolute, "0.7C checked artifact", "BLOCKED_COMPLETENESS_SIX_ROUNDS");
-      if (!checked || typeof checked !== "object") block("Checked artifact must contain JSON object or array");
+      if (absolute === resolve(root, run.independent_completeness_ref)) block("0.7C may not hash itself as reviewed evidence");
+      if (!checkedHashes.has(absolute)) {
+        const checked = readJson(absolute, "0.7C checked artifact", "BLOCKED_COMPLETENESS_SIX_ROUNDS");
+        if (!checked || typeof checked !== "object") block("Checked artifact must contain JSON object or array");
+        checkedHashes.set(absolute, createHash("sha256").update(readFileSync(absolute)).digest("hex"));
+      }
+      if (hashes[ref] !== checkedHashes.get(absolute)) block("Reviewed artifact bytes changed: " + ref);
     }
   });
+  const roundTwoRefs = new Set(rounds[1].checked_artifact_refs);
+  if (!Array.isArray(payload.reinforcement_dispositions)) block("reinforcement_dispositions array required");
+  for (const row of payload.reinforcement_dispositions) {
+    if (!row || !Array.isArray(row.target_decisions) || !row.target_decisions.length) block("Invalid reinforcement target decisions");
+    for (const decision of row.target_decisions) {
+      if (!decision || !Array.isArray(decision.checked_artifact_refs) ||
+          !decision.checked_artifact_refs.length || decision.checked_artifact_refs.some(ref => !roundTwoRefs.has(ref))) {
+        block("Every reinforcement decision evidence ref must be bound in round 2");
+      }
+    }
+  }
   const freeze = payload.operation_freeze;
   const expected = {
     insert_count: run.operations.insert.length,
@@ -471,7 +494,9 @@ const runSelfTest = () => {
         six_round_review: ROUND_NAMES.map((name, i) => ({
           round: i + 1, name, status: "PASS", finding: "test finding",
           reviewed_operations_sha256: hash, checked_artifact_refs: [pass],
+          checked_artifact_sha256: {[pass]:createHash("sha256").update(readFileSync(join(root,pass))).digest("hex")},
         })),
+        reinforcement_dispositions: [],
         operation_freeze: {status:"PASS", insert_count:1, update_count:0,
           related_add_count:0, expected_before:10, expected_after:11, reviewed_operations_sha256:hash},
       });
@@ -486,7 +511,10 @@ const runSelfTest = () => {
         p => { p.six_round_review[3].status = "HOLD"; },
         p => { p.six_round_review[4].reviewed_operations_sha256 = "0".repeat(64); },
         p => { p.six_round_review[0].checked_artifact_refs = []; },
-        p => { p.six_round_review[1].checked_artifact_refs = ["artifacts/absent.json"]; },
+        p => { p.six_round_review[1].checked_artifact_refs = ["artifacts/absent.json"]; p.six_round_review[1].checked_artifact_sha256 = {"artifacts/absent.json":"0".repeat(64)}; },
+        p => { p.six_round_review[0].checked_artifact_sha256[pass] = "0".repeat(64); },
+        p => { delete p.reinforcement_dispositions; },
+        p => { p.reinforcement_dispositions = [{target_decisions:[{checked_artifact_refs:[accepted]}]}]; },
         p => { p.operation_freeze.update_count = 1; },
         p => { p.reviewer_id = "writer-B"; },
         p => { p.residual_risks = []; },
@@ -501,7 +529,7 @@ const runSelfTest = () => {
           throw new Error("six-round regression expected BLOCKED_COMPLETENESS_SIX_ROUNDS, got " + (caught?.code || "PASS"));
         }
       }
-      console.log("PASS: six-round operation binding — 1 positive, 11 negative cases");
+      console.log("PASS: six-round operation binding — 1 positive, 14 negative cases");
     }
 
     console.log(

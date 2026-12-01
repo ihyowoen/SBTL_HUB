@@ -10,13 +10,14 @@ if str(ROOT) not in sys.path:
 from validation_scripts import content_enrichment_core as _content_core
 from validation_scripts import content_semantic_atoms as _semantic_atoms
 from validation_scripts import content_claim_relations as _claim_relations
+from validation_scripts import published_update_contract as _updates
 REGISTRY = ROOT / "docs/llm_prompts/v1/GOVERNANCE_LIFECYCLE_REGISTRY.json"
 COVERAGE_AXES_PATH = Path(os.environ.get(
     "WORKFLOW_V4_COVERAGE_AXES_PATH",
     str(ROOT / "schemas/workflow-v4-coverage-axes.json"),
 )).resolve()
 ALIASES = {"a":"A","stage_a":"A","0.1":"A","b":"B","stage_b":"B","0.2":"B","c":"C","stage_c":"C","0.3":"C","0.4":"0.4","0.5":"0.5","0.6":"0.6","0.7":"0.7"}
-BUCKETS = {"A":["strict_passed_spec"],"B":["draft_cards","draft_card"],"C":["accepted_fact_safe"],"0.4":["addable_merge_safe"],"0.5":["evidence_complete_and_source_claim_covered"],"0.6":["content_enriched_and_language_polished"],"0.7":["publish_ready"]}
+BUCKETS = {"A":["strict_passed_spec","update_specs"],"B":["draft_cards","draft_card"],"C":["accepted_fact_safe"],"0.4":["addable_merge_safe"],"0.5":["evidence_complete_and_source_claim_covered"],"0.6":["content_enriched_and_language_polished"],"0.7":["publish_ready"]}
 STAGES = tuple(BUCKETS)
 ALLOWED_RELATED_ADD_TYPES = {"distinct_follow_up", "program_lineage"}
 ALLOWED_STAGE_A_TERMINAL_DISPOSITIONS = {
@@ -451,9 +452,9 @@ def checker_validated_stage_a_decisions(source):
 def validate_reinforcement_dispositions(source, dispositions, operations, baseline_cards, check_ref=repo_json):
     """Account for every governed reinforcement without promoting duplicates to strict inserts.
 
-    This is an accounting/target-binding gate, not approval of a new update
-    route or independent proof of factual correctness. All ordinary operation
-    validators still apply after it passes.
+    Native updates additionally bind every contributing story to its exact
+    update proposal and target. This is accounting, not editorial approval;
+    all evidence, custody and materialization gates still apply afterwards.
     """
     if not isinstance(dispositions,list):
         raise Blocked("0.7C reinforcement_dispositions must be an array")
@@ -472,6 +473,8 @@ def validate_reinforcement_dispositions(source, dispositions, operations, baseli
     strict_specs={row.get("spec_id") for row in source.get("strict_passed_spec",[]) if isinstance(row,dict) and _nonempty_text(row.get("spec_id"))}
     inserted_specs={op.get("card",{}).get("source_spec_id") for op in operations["insert"]}
     update_ids={op.get("id") for op in operations["update"]}
+    native_updates={op.get("id"):op for op in operations["update"] if _updates.is_update_operation(op)}
+    reviewed_contributors={cid:set() for cid in native_updates}
     recorded_updates=set()
     reviewed=set()
     for row in dispositions:
@@ -508,6 +511,14 @@ def validate_reinforcement_dispositions(source, dispositions, operations, baseli
                         if target not in update_ids:
                             raise Blocked(f"{identity}: reviewed published_update missing exact operation target {target}")
                         recorded_updates.add(target)
+                        if target in native_updates:
+                            operation=native_updates[target]
+                            if decision.get("update_spec_id")!=operation.get("update_spec_id"):
+                                raise Blocked(f"{identity}: published_update decision must bind exact update_spec_id")
+                            contributors=operation.get("contributor_story_ids")
+                            if not isinstance(contributors,list) or identity not in contributors:
+                                raise Blocked(f"{identity}: published_update is not a declared operation contributor")
+                            reviewed_contributors[target].add(identity)
                 else:
                     if target not in strict_specs or action not in {"current_run_reinforcement","support_only","comparison_only","deferred"}:
                         raise Blocked(f"{identity}: invalid current-run representative or disposition")
@@ -531,6 +542,10 @@ def validate_reinforcement_dispositions(source, dispositions, operations, baseli
         raise Blocked(f"0.7C reinforcement accounting missing {len(set(existing)-reviewed)} identities: {sorted(set(existing)-reviewed)[:5]}")
     if recorded_updates!=update_ids:
         raise Blocked(f"0.7C update target accounting mismatch: unreviewed={sorted(update_ids-recorded_updates)}")
+    for cid,operation in native_updates.items():
+        contributors=operation.get("contributor_story_ids")
+        if not isinstance(contributors,list) or set(contributors)!=reviewed_contributors[cid]:
+            raise Blocked(f"0.7C update contributor accounting mismatch for {cid}")
     return {"reinforcement_candidates":len(existing),"reviewed_candidates":len(reviewed),"published_update_targets":len(recorded_updates)}
 
 
@@ -679,7 +694,7 @@ def stage_rows(payload,s):
     return rows
 
 def row_spec_id(row,s):
-    x=row.get("spec_id") if s=="A" else row.get("source_spec_id")
+    x=row.get("update_spec_id") if _updates.is_published_update(row) else (row.get("spec_id") if s=="A" else row.get("source_spec_id"))
     return x.strip() if isinstance(x,str) and x.strip() else None
 
 def matching_rows(payload,s,expected): return [row for row in stage_rows(payload,s) if row_spec_id(row,s)==expected]
@@ -746,6 +761,13 @@ def op_spec(kind,op,known,inserted,label):
         cid=op.get("id"); old=known.get(cid); declared=op.get("source_spec_id")
         declared=declared.strip() if isinstance(declared,str) and declared.strip() else None
         if old and declared and old!=declared: raise Blocked(f"{label}.source_spec_id conflicts with declared-baseline identity")
+        if _updates.is_update_operation(op):
+            if not old and declared:
+                raise Blocked(f"{label}.source_spec_id cannot invent legacy target provenance")
+            proposal=op.get("update_spec_id")
+            if not _nonempty_text(proposal) or proposal!=proposal.strip() or proposal==old:
+                raise Blocked(f"{label}.update_spec_id must be a distinct exact current proposal identity")
+            return proposal
         if old: return old
         if not declared: raise Blocked(f"{label}.source_spec_id required for legacy card without baseline source_spec_id")
         return declared
@@ -3479,7 +3501,7 @@ def _materialized_operation_card(kind, op, expected, known, inserted, baseline_c
             raise Blocked(f"{label}.changes contains duplicate paths")
         for index,change in enumerate(changes):
             _apply_json_change(card,change,f"{label}.changes[{index}]")
-        if card==base:
+        if _updates.json_equal(card,base):
             raise Blocked(f"{label} update must produce a real change to its locked canonical target")
         return card
     if kind=="related_add":
@@ -3621,6 +3643,158 @@ def validate_source_diversity_chain(rows_by_stage,label):
         detail=", ".join(f"{stage}={status}" for stage,status in observed.items())
         raise Blocked(f"{label} source_diversity_status drifts across the bound stage chain: {detail}")
 
+def _requires_native_updates(run):
+    """Historical manifests keep their locked policy; new baselines use the native route."""
+    return _updates.CONTRACT in _git(["show", f"{run.get('base_main_commit_sha')}:{_updates.POLICY_PATH}"])
+
+
+def _native_update_authority(run, governed, baseline_cards):
+    completeness=load(repo_json(run.get("independent_completeness_ref")))
+    if completeness.get("six_round_contract")!="SIX_ROUND_OPERATION_BINDING_V1":
+        raise Blocked("native published updates require exact six-round completeness review")
+    ledger=load(repo_json(completeness.get("terminal_identity_ledger_ref")))
+    source_ref=ledger.get("governed_stage_a_ledger_ref") or ledger.get("prior_partial_ledger_ref")
+    source=load(repo_json(source_ref))
+    if checker_validated_stage_a_decisions(source)!=governed:
+        raise Blocked("native update Stage A source differs from validated terminal authority")
+    specs=source.get("update_specs")
+    if not isinstance(specs,list) or not specs:
+        raise Blocked("native update requires governed Stage A update_specs")
+    findings=_updates.validate_update_specs(source)
+    if findings:
+        raise Blocked("; ".join(findings))
+    validate_reinforcement_dispositions(
+        source,completeness.get("reinforcement_dispositions"),run["operations"],
+        list(baseline_cards.values()),
+    )
+    return {row["update_spec_id"]:row for row in specs}
+
+
+def _update_handoff_directory(ref, label):
+    if not isinstance(ref,str) or not ref or Path(ref).is_absolute() or ".." in Path(ref).parts:
+        raise Blocked(f"{label}: exact repository-relative directory required")
+    path=(ROOT/ref).resolve()
+    if ROOT not in path.parents or not path.is_dir():
+        raise Blocked(f"{label}: handoff directory must exist inside repository")
+    return path
+
+
+def _validate_update_handoff(op, rows_by_stage, stage_payloads, baseline_card, authoritative_spec, label, run):
+    from validation_scripts.editorial_handoff_check import audit
+
+    descriptor=load(repo_json(op.get("editorial_handoff_ref")))
+    if descriptor.get("schema")!="published_update_handoff_v1":
+        raise Blocked(f"{label}: editorial handoff descriptor schema required")
+    author=_update_handoff_directory(descriptor.get("author_dir"),label+" author")
+    review=_update_handoff_directory(descriptor.get("review_dir"),label+" review")
+    required=[(author,("selection_spec.json","research.json","writing.json","stage_b.partition.json","checks.json","comparison_card.json")),
+              (review,("stage_c.partition.json","decision.json","native_receipt.json"))]
+    review_refs={repo_json(ref).relative_to(ROOT).as_posix()
+                 for ref in [*op.get("stage_artifacts",[]),op["editorial_handoff_ref"]]}
+    for folder,names in required:
+        for name in names:
+            path=(folder/name).resolve()
+            if ROOT not in path.parents or not path.is_file():
+                raise Blocked(f"{label}: missing or external handoff artifact {name}")
+            review_refs.add(path.relative_to(ROOT).as_posix())
+    if not _updates.json_equal(load(author/"comparison_card.json"),baseline_card):
+        raise Blocked(f"{label}: handoff comparison_card differs from exact locked baseline")
+    if not _updates.json_equal(load(author/"selection_spec.json"),authoritative_spec):
+        raise Blocked(f"{label}: handoff selection differs from governed update proposal")
+    for stage_name,path in (("B",author/"stage_b.partition.json"),("C",review/"stage_c.partition.json")):
+        observed=stage_payloads.get(stage_name,[])
+        if len(observed)!=1 or observed[0][0].resolve()!=path.resolve():
+            raise Blocked(f"{label}: stage {stage_name} must reference the exact audited handoff artifact")
+    try:
+        result=audit(author,review)
+    except (ValueError,KeyError,TypeError,IndexError,OSError,AttributeError) as exc:
+        raise Blocked(f"{label}: editorial handoff blocked: {exc}") from exc
+    if result.get("recorded_C_outcome")!="accepted_fact_safe":
+        raise Blocked(f"{label}: update requires independently accepted current B/C handoff")
+    # The operation digest binds paths, not their bytes. Every author/review
+    # artifact and stage exit must also be in the six-round review's hash scope.
+    # This prevents replacing a same-path stage package after completeness review.
+    completeness=load(repo_json(run["independent_completeness_ref"]))
+    reviewed_hashes={}
+    rounds=completeness.get("six_round_review")
+    if not isinstance(rounds,list) or len(rounds)!=6:
+        raise Blocked(f"{label}: six exact completeness rounds required")
+    for item in rounds:
+        hashes=item.get("checked_artifact_sha256") if isinstance(item,dict) else None
+        refs=item.get("checked_artifact_refs") if isinstance(item,dict) else None
+        if not isinstance(hashes,dict) or not isinstance(refs,list) or set(hashes)!=set(refs):
+            raise Blocked(f"{label}: completeness review artifact hashes must cover exact declared refs")
+        for ref,digest in hashes.items():
+            absolute=repo_json(ref)
+            if hashlib.sha256(absolute.read_bytes()).hexdigest()!=digest:
+                raise Blocked(f"{label}: completeness reviewed artifact bytes changed: {ref}")
+            reviewed_hashes[absolute.relative_to(ROOT).as_posix()]=digest
+    if not review_refs.issubset(reviewed_hashes):
+        raise Blocked(f"{label}: completeness update review omitted exact artifacts: {sorted(review_refs-set(reviewed_hashes))}")
+    author_ids=set()
+    for name in ("research.json","writing.json"):
+        document=load(author/name)
+        for key in ("researcher_id","writer_id","author_execution_id"):
+            if _nonempty_text(document.get(key)):
+                author_ids.add(document[key])
+    recorded_authors=completeness.get("authoring_actor_ids")
+    if not isinstance(recorded_authors,list) or not author_ids.issubset(set(recorded_authors)) or completeness.get("reviewer_id") in author_ids:
+        raise Blocked(f"{label}: completeness reviewer/author identities do not cover the actual B authors")
+    # Receipt binding is not proof that a validator ran. Replay the ordinary
+    # native B/C checks on these exact bytes as part of the formal operation.
+    checks=[
+        ("stage_artifact_contract_check.py",["B",str(author/"stage_b.partition.json")]),
+        ("stage_lineage_contract_check.py",["stage_b",str(author/"stage_b.partition.json")]),
+        ("stage_b_evidence_gate.py",[str(author/"stage_b.partition.json")]),
+        ("stage_artifact_contract_check.py",["C",str(review/"stage_c.partition.json")]),
+        ("stage_lineage_contract_check.py",["stage_c",str(review/"stage_c.partition.json")]),
+    ]
+    for script,args in checks:
+        proc=subprocess.run([sys.executable,str(ROOT/"validation_scripts"/script),*args],text=True,capture_output=True)
+        if proc.returncode:
+            detail=(proc.stderr or proc.stdout).strip().replace("\n"," ")
+            raise Blocked(f"{label}: current native {script} failed: {detail[:1200]}")
+
+
+def _validate_native_update_chain(op, rows_by_stage, stage_payloads, baseline_card,
+                                  operation_card, authority, governed, label, run):
+    expected=_updates.identity_from_operation(op,baseline_card)
+    findings=_updates.update_identity_findings(expected,label)
+    if findings:
+        raise Blocked("; ".join(findings))
+    if op.get("baseline_card_sha256")!=_updates.canonical_card_sha256(baseline_card):
+        raise Blocked(f"{label}: baseline_card_sha256 does not match exact locked target")
+    spec=authority.get(op["update_spec_id"])
+    if not isinstance(spec,dict) or not _updates.identity_matches(spec,expected):
+        raise Blocked(f"{label}: update proposal differs from governed Stage A target/contributors/baseline")
+    for identity in op["contributor_story_ids"]:
+        if governed.get(identity,(None,None))[0]!="existing_reinforcement":
+            raise Blocked(f"{label}: contributor {identity} is not a checker-validated reinforcement")
+    for s in STAGES:
+        rows=rows_by_stage.get(s,[])
+        if len(rows)!=1:
+            raise Blocked(f"{label}: native update stage {s} requires exactly one bound row")
+        row=rows[0]
+        findings=_updates.update_identity_findings(row,f"{label} stage {s}")
+        if findings:
+            raise Blocked("; ".join(findings))
+        if not _updates.identity_matches(row,expected):
+            raise Blocked(f"{label}: stage {s} update target/contributor/baseline binding drift")
+        if s=="A":
+            if not _updates.json_equal(row,spec):
+                raise Blocked(f"{label}: Stage A operation proposal differs from terminal authority")
+        elif not isinstance(row.get("card_after"),dict):
+            raise Blocked(f"{label}: stage {s} complete card_after required")
+    if rows_by_stage["0.4"][0].get("addability_outcome")!="update_merge_safe":
+        raise Blocked(f"{label}: Stage 0.4 update_merge_safe outcome required")
+    if not _updates.json_equal(rows_by_stage["0.4"][0]["card_after"],rows_by_stage["C"][0]["card_after"]):
+        raise Blocked(f"{label}: Stage 0.4 changed the independently reviewed card")
+    for s in ("0.6","0.7"):
+        if not _updates.json_equal(rows_by_stage[s][0]["card_after"],operation_card):
+            raise Blocked(f"{label}: stage {s} card_after differs from the complete materialized update")
+    _validate_update_handoff(op,rows_by_stage,stage_payloads,baseline_card,spec,label,run)
+
+
 def _validate_unique_update_targets(update_ops):
     if not isinstance(update_ops,list):
         raise Blocked("operations.update must be array")
@@ -3649,6 +3823,15 @@ def validate_operations(run,governed):
     updated_cards={}
     update_ops=run.get("operations",{}).get("update",[])
     _validate_unique_update_targets(update_ops)
+    native_ops=[op for op in update_ops if _updates.is_update_operation(op)]
+    if update_ops and _requires_native_updates(run) and len(native_ops)!=len(update_ops):
+        raise Blocked("locked published-update policy requires native update proposal binding; strict selection cannot substitute")
+    native_ids=[op.get("update_spec_id") for op in native_ops]
+    if any(not _nonempty_text(sid) for sid in native_ids) or len(native_ids)!=len(set(native_ids)):
+        raise Blocked("native update proposal IDs must be nonempty and unique")
+    if set(native_ids)&(set(known.values())|set(inserted.values())):
+        raise Blocked("native update proposal identity must not reuse original or inserted source_spec_id")
+    update_authority=_native_update_authority(run,governed,baseline_cards) if native_ops else {}
     for i,update_op in enumerate(update_ops):
         if not isinstance(update_op,dict): raise Blocked(f"update[{i}] must be object")
         cid=update_op.get("id")
@@ -3662,23 +3845,29 @@ def validate_operations(run,governed):
         if not isinstance(ops,list): raise Blocked(f"operations.{kind} must be array")
         for i,op in enumerate(ops):
             if not isinstance(op,dict): raise Blocked(f"{kind}[{i}] must be object")
-            label=f"{kind}[{i}]"; expected=op_spec(kind,op,known,inserted,label); matched=set(); rows_by_stage={}
+            label=f"{kind}[{i}]"; expected=op_spec(kind,op,known,inserted,label); matched=set(); rows_by_stage={}; stage_payloads={}
+            native_update=kind=="update" and _updates.is_update_operation(op)
             refs=op.get("stage_artifacts")
             if not isinstance(refs,list) or not refs: raise Blocked(f"{label}.stage_artifacts required")
             for j,ref in enumerate(refs):
-                p=load(repo_json(ref)); artifact_label=f"{label}.stage_artifacts[{j}]"; s=stage(p,artifact_label)
+                artifact_path=repo_json(ref); p=load(artifact_path); artifact_label=f"{label}.stage_artifacts[{j}]"; s=stage(p,artifact_label)
                 validate_stage_binding(p,run,artifact_label)
-                rows=matching_rows(p,s,expected)
+                rows=[row for row in matching_rows(p,s,expected) if _updates.is_published_update(row)==native_update]
                 if rows:
                     matched.add(s); rows_by_stage.setdefault(s,[]).extend(rows)
+                    stage_payloads.setdefault(s,[]).append((artifact_path,p))
             missing=[s for s in STAGES if s not in matched]
             if missing: raise Blocked(f"{label} missing current-run candidate binding at stages {missing}")
-            validate_governed_stage_a_operation(rows_by_stage,expected,strict_specs,label)
+            operation_card=_materialized_operation_card(kind,op,expected,known,inserted,baseline_cards,insert_cards,updated_cards,label)
+            if native_update:
+                _validate_native_update_chain(op,rows_by_stage,stage_payloads,baseline_cards[op["id"]],
+                                              operation_card,update_authority,governed,label,run)
+            else:
+                validate_governed_stage_a_operation(rows_by_stage,expected,strict_specs,label)
             validate_source_diversity_chain(rows_by_stage,label)
             if not locked_prompt_version.startswith("PROMPT_0_6_V4_"):
                 for row_index,row_05 in enumerate(rows_by_stage.get("0.5",[])):
                     validate_v5_stage_05_handoff_row(row_05,f"{label} stage 0.5 row {row_index}")
-            operation_card=_materialized_operation_card(kind,op,expected,known,inserted,baseline_cards,insert_cards,updated_cards,label)
             validate_content_enrichment_delta(
                 rows_by_stage,label,operation_card=operation_card,
                 locked_prompt_version=locked_prompt_version,

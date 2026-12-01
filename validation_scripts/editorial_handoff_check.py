@@ -3,12 +3,42 @@
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
+
+_ROOT = str(Path(__file__).resolve().parent.parent)
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+from validation_scripts import published_update_contract as _updates
+from validation_scripts.stage_b_evidence_gate import native_accounting_findings
 
 FIELDS = ('title', 'sub', 'fact', 'gate', 'implication')
 MATERIAL_FIELDS = FIELDS + ('urls', 'fact_sources', 'date', 'related', 'cat', 'signal', 'related_evidence_review', 'source_discovery_ledger')
 B_CHECKS = {'stage_artifact_contract_check.py', 'stage_lineage_contract_check.py', 'stage_b_evidence_gate.py'}
-C_BUCKETS = ('accepted_fact_safe', 'revise_required', 'rejected', 'support_source_only', 'deferred_review_pool')
+C_CANONICAL_BUCKETS = ('accepted_fact_safe', 'revise_required', 'rejected', 'support_source_only', 'deferred_review_pool')
+C_LEGACY_BUCKETS = ('accepted_fact_safe_with_warnings', 'review_pool_deferred')
+C_BUCKETS = C_CANONICAL_BUCKETS + C_LEGACY_BUCKETS
+
+
+def native_c_alias_findings(payload):
+    native = 'update_acceptance_guard_applied' in payload or any(
+        _updates.is_published_update(row)
+        for key in C_BUCKETS for row in (payload.get(key, []) if isinstance(payload.get(key, []), list) else [payload.get(key)]))
+    if not native:
+        return []
+    errors = []
+    for key in C_LEGACY_BUCKETS:
+        if payload.get(key) not in (None, [], {}):
+            errors.append(f'native published update requires canonical C dispositions; populated alias {key} is not allowed')
+    for key in C_CANONICAL_BUCKETS:
+        if key in payload and (not isinstance(payload[key], list) or any(not isinstance(row, dict) for row in payload[key])):
+            errors.append(f'native C {key} must be an array of objects')
+    ids = [row.get('update_spec_id') for key in C_CANONICAL_BUCKETS
+           for row in (payload.get(key, []) if isinstance(payload.get(key, []), list) else [])
+           if _updates.is_published_update(row)]
+    if any(not isinstance(identity, str) or not identity for identity in ids) or len(ids) != len(set(ids)):
+        errors.append('native C update identity must occur exactly once across every disposition')
+    return errors
 
 
 def need(ok, reason):
@@ -28,19 +58,42 @@ def canonical_sha(obj):
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
 
+def same_json(left, right):
+    """JSON value equality distinguishes booleans from numeric metadata."""
+    return _updates.json_equal(left, right)
+
+
 def audit(author, review=None, historical=False):
     names = {'research': 'research.json', 'writing': 'writing.json', 'selection': 'selection_spec.json', 'B': 'stage_b.partition.json', 'checks': 'checks.json'}
     docs = {k: read(author / n) for k, n in names.items()}
     hashes = {k: sha(author / n) for k, n in names.items()}
     r, w, s, b, checks = (docs[k] for k in ('research', 'writing', 'selection', 'B', 'checks'))
-    sid = s.get('spec_id')
-    need(bool(sid) and r.get('spec_id') == w.get('spec_id') == sid, 'research/writing/selection identity mismatch')
-    need(b.get('stage') == 'B' and b.get('strict_passed_spec') == [s], 'B selection differs from exact submitted spec')
+    native_update = _updates.is_published_update(s)
+    identity_key = 'update_spec_id' if native_update else 'spec_id'
+    sid = s.get(identity_key)
+    need(bool(sid) and r.get(identity_key) == w.get(identity_key) == sid, 'research/writing/selection identity mismatch')
+    if native_update:
+        need(not historical, 'native update handoff cannot use historical audit as authority')
+        accounting = native_accounting_findings(b)
+        need(not accounting, '; '.join(accounting))
+        need(b.get('stage') == 'B' and b.get('update_specs') == [s] and b.get('strict_passed_spec', []) == [], 'B update selection differs from exact submitted spec')
+        for label, obj in [('selection', s), ('research', r), ('writing', w)]:
+            findings = _updates.update_identity_findings(obj, label)
+            need(not findings, '; '.join(findings))
+            need(_updates.identity_matches(obj, s), label + ' update binding differs from selection')
+    else:
+        need(b.get('stage') == 'B' and b.get('strict_passed_spec') == [s], 'B selection differs from exact submitted spec')
     drafts = b.get('draft_cards', [])
-    need(len(drafts) == 1 and drafts[0].get('source_spec_id') == sid, 'B draft identity mismatch')
+    draft_key = 'update_spec_id' if native_update else 'source_spec_id'
+    need(len(drafts) == 1 and drafts[0].get(draft_key) == sid, 'B draft identity mismatch')
     draft = drafts[0]
+    if native_update:
+        findings = _updates.update_identity_findings(draft, 'B draft')
+        need(not findings, '; '.join(findings))
+        need(_updates.identity_matches(draft, s), 'B update binding differs from selection')
+        need(isinstance(w.get('card_after'), dict) and same_json(w['card_after'], draft.get('card_after')), 'writing/B full card_after mismatch')
     need(all(k in w['draft'] and k in draft and w['draft'][k] == draft[k] for k in FIELDS), 'writing/B visible copy mismatch')
-    need(r.get('sources') == draft.get('fact_sources') and bool(r.get('sources')), 'research/B source catalogue mismatch')
+    need((same_json(r.get('sources'), draft.get('fact_sources')) if native_update else r.get('sources') == draft.get('fact_sources')) and bool(r.get('sources')), 'research/B source catalogue mismatch')
     sources = {x['source_id']: x for x in r['sources']}
     need(len(sources) == len(r['sources']), 'duplicate source identity')
     for k, key in [('research','research_sha256'), ('B','stage_b_sha256'), ('writing','writing_sha256')]:
@@ -106,6 +159,8 @@ def audit(author, review=None, historical=False):
         need((kind == 'none' and target is None) or (kind != 'none' and isinstance(target, str) and target.strip()), 'missing or invalid recommendation target')
         need(all(isinstance(recommendation.get(k),str) and recommendation[k].strip() for k in ('new_fact','reason','baseline_comparison_ref')), 'research recommendation incomplete')
         need(w.get('editorial_recommendation') == recommendation, 'writer silently changed recommendation')
+        if native_update:
+            need(route == 'update_published_card' and kind == 'published_card' and target == s.get('target_card_id'), 'update recommendation differs from selected published target')
         if route in ('reinforce_current_candidate', 'update_published_card'):
             snapshot = author / 'comparison_card.json'
             need(snapshot.is_file() and sha(snapshot) == recommendation.get('target_snapshot_sha256'), 'exact reinforcement target snapshot missing or mismatched')
@@ -113,18 +168,30 @@ def audit(author, review=None, historical=False):
             target_key = 'id' if kind == 'published_card' else 'source_spec_id'
             need(before.get(target_key) == target, 'reinforcement target identity mismatch')
             delta = w.get('field_changes')
-            need(isinstance(delta,list) and delta and all(x.get('field') and 'before' in x and 'after' in x and x['before'] != x['after'] and x.get('source_ids') and set(x['source_ids']) <= sources.keys() for x in delta), 'reinforcement field delta/evidence absent')
-            expected = {k for k in MATERIAL_FIELDS if before.get(k) != draft.get(k)}
+            need(isinstance(delta,list) and delta and all(x.get('field') and 'before' in x and 'after' in x and ((not same_json(x['before'], x['after']) if native_update else x['before'] != x['after']) or native_update and x.get('before_present') != x.get('after_present')) and x.get('source_ids') and set(x['source_ids']) <= sources.keys() for x in delta), 'reinforcement field delta/evidence absent')
+            after = draft['card_after'] if native_update else draft
+            if native_update:
+                need(_updates.canonical_card_sha256(before) == s.get('baseline_card_sha256'), 'update baseline card hash mismatch')
+                for field in ('id', 'source_spec_id'):
+                    need((field in before) == (field in after) and before.get(field) == after.get(field), 'update cannot mutate canonical identity/provenance')
+                need(before.get('source_spec_id') == s.get('target_source_spec_id'), 'update original source identity mismatch')
+                expected = {k for k in before.keys() | after.keys() if (k in before) != (k in after) or not same_json(before.get(k), after.get(k))}
+                need(all(type(x.get('before_present')) is bool and type(x.get('after_present')) is bool and x['before_present'] == (x['field'] in before) and x['after_present'] == (x['field'] in after) for x in delta), 'update delta must bind exact field presence')
+            else:
+                expected = {k for k in MATERIAL_FIELDS if before.get(k) != draft.get(k)}
             need(len(delta) == len(expected) and {x['field'] for x in delta} == expected, 'reinforcement material delta incomplete or overdeclared')
-            need(all(x['before'] == before.get(x['field']) and x['after'] == draft.get(x['field']) for x in delta), 'reinforcement before/after values mismatch')
+            need(all((same_json(x['before'], before.get(x['field'])) and same_json(x['after'], after.get(x['field']))) if native_update else (x['before'] == before.get(x['field']) and x['after'] == after.get(x['field'])) for x in delta), 'reinforcement before/after values mismatch')
     outcome = 'C_PENDING'
     if review:
         c, decision, receipt = [read(review / name) for name in ('stage_c.partition.json','decision.json','native_receipt.json')]
+        if native_update:
+            aliases = native_c_alias_findings(c)
+            need(not aliases, '; '.join(aliases))
         need(c.get('stage') == 'C' and all(c.get(k) == b.get(k) and b.get(k) for k in ('run_id','base_main_commit_sha','base_full_blob_sha')), 'C run/baseline binding mismatch')
         binding = {'stage_b_file_sha256':hashes['B'],'writing_file_sha256':hashes['writing'],'research_file_sha256':hashes['research']}
         for obj in (c.get('input_artifact_refs',{}), receipt.get('input_binding',{})):
             need(all(obj.get(k) == v for k,v in binding.items()), 'C input hash mismatch; review is stale')
-        need(decision.get('spec_id') == receipt.get('spec_id') == sid, 'C decision candidate mismatch')
+        need(decision.get(identity_key) == receipt.get(identity_key) == sid, 'C decision candidate mismatch')
         cb = c.get('independent_decision_binding',{})
         need(cb.get('decision',{}).get('sha256') == sha(review / 'decision.json') and receipt.get('C',{}).get('sha256') == sha(review/'stage_c.partition.json'), 'C decision/receipt file mismatch')
         reviewer = decision.get('reviewer')
@@ -132,8 +199,13 @@ def audit(author, review=None, historical=False):
         outcome = decision.get('outcome')
         need(outcome in C_BUCKETS and receipt.get('outcome') == outcome, 'C disposition mismatch')
         rows = [(k,x) for k in C_BUCKETS for x in c.get(k,[])]
-        need(len(rows) == 1 and rows[0][0] == outcome and rows[0][1].get('source_spec_id') == sid, 'C candidate accounting mismatch')
+        need(len(rows) == 1 and rows[0][0] == outcome and rows[0][1].get(draft_key) == sid, 'C candidate accounting mismatch')
         need(all(rows[0][1].get(k) == draft.get(k) for k in MATERIAL_FIELDS), 'C altered reviewed visible copy or evidence')
+        if native_update:
+            reviewed = rows[0][1]
+            findings = _updates.update_identity_findings(reviewed, 'C reviewed update')
+            need(not findings, '; '.join(findings))
+            need(_updates.identity_matches(reviewed, draft) and same_json(reviewed.get('card_after'), draft.get('card_after')), 'C altered full reviewed update or target/contributor binding')
         for key, expected, subject in [('B_checks', B_CHECKS, hashes['B']), ('C_checks', B_CHECKS - {'stage_b_evidence_gate.py'}, sha(review/'stage_c.partition.json'))]:
             entries = receipt.get(key, [])
             need(len(entries) == len(expected) and {x.get('validator') for x in entries} == expected, 'independent native receipts missing or duplicated')

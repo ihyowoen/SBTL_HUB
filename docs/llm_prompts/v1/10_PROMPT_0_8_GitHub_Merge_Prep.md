@@ -3,9 +3,9 @@
 **Status:** `ACTIVE_CANONICAL`  
 **Version:** `PROMPT_0_8_V4_20260902_R2`
 
-Require formal 0.7 publish-ready and 0.7C authorization. Where the locked 0.7C policy requires `SIX_ROUND_OPERATION_BINDING_V1`, run `node scripts/validate_card_run_stage_artifacts.mjs --run <CARD_RUN_JSON>` against all six recorded, passing round receipts and the exact operation freeze before declaring merge-ready. A changed operation invalidates the old review hash; return to independent 0.7C rather than copying or regenerating an attestation. Re-lock exact current main/canonical blob before operations. If baseline moved, rerun required 0.4+ checks.
+Require formal 0.7 publish-ready and 0.7C authorization. For every native published-card update, or where the locked 0.7C policy requires `SIX_ROUND_OPERATION_BINDING_V1`, run `node scripts/validate_card_run_stage_artifacts.mjs --run <CARD_RUN_JSON>` against all six recorded, passing round receipts and the exact operation freeze before declaring merge-ready. A changed operation invalidates the old review hash; return to independent 0.7C rather than copying or regenerating an attestation. Re-lock exact current main/canonical blob before operations. If baseline moved, rerun required 0.4+ checks.
 
-Allowed ordinary operations: `insert`, `update`, `related_add`. No ordinary `delete` or `related_remove`. For an already-published target, preserve its canonical card ID and original source_spec_id; identify the new contributing story and its review separately. The existing formal update path is not authorization to promote a duplicate/reinforcement into strict new-card selection. If the applicable A→0.7 validators cannot represent the update without misclassification, record the candidate as an unresolved update and block that formal operation; never substitute manual direct-add or invent passing lineage. This restriction is a fail-closed boundary until the separate update route is validated.
+Allowed ordinary operations: `insert`, `update`, `related_add`. No ordinary `delete` or `related_remove`. For an already-published target, use `PUBLISHED_CARD_UPDATE_V1` from `CARD_INCREMENTAL_RUN_CONTRACT.md` §6.4: preserve its canonical ID and original source_spec_id (including absence), bind the current update_spec_id, contributors, complete baseline card hash and exact editorial_handoff_ref, and validate the native A→0.7 chain. The current update proposal never becomes a fake strict new-card selection. Missing native evidence or a stale review blocks this operation.
 
 Resolve all provisional current-batch relation identifiers to final production IDs and preserve a resolution ledger. Fail dangling, self, duplicate, ambiguous, unexplained, or unresolved relations.
 
@@ -51,6 +51,8 @@ Prompt 0.8 must **not** use `--allow-provisional-related`: provisional Related t
 ## Machine-bound Prompt 0.8 artifact
 
 The formal card-run `audit_refs[]` must contain **exactly one** JSON artifact with `stage: "0.8"`. That artifact is the machine-consumed proof that post-resolution semantic validation and merge preparation passed for this exact run/baseline. It must bind to the same `run_id`, `base_main_commit_sha`, and `base_full_blob_sha` as the card-run and must include the final passing `github_merge_ready[]` item set exactly equal to `ID_LEDGER.operation_ids[]`.
+
+The example below shows a new-card row. For a native published update, use the six-field update tuple, the existing target `id`, all applicable ordinary semantic fields and complete `card_after`. Preserve original `source_spec_id` only when it exists. `card_after` must equal the entire final materialized canonical target, including separately approved Related patches; an ID-only receipt or unchanged update is insufficient.
 
 Minimum passing envelope:
 

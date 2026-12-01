@@ -61,6 +61,8 @@ stage_a_selected_strict
 → production_verified
 ```
 
+Published-card updates enter the same research/review/QC ladder from governed Stage A `update_specs[]` under `CARD_INCREMENTAL_RUN_CONTRACT.md` §6.4. Their current proposal identity and immutable published target remain separate; they do not claim `stage_a_selected_strict` new-card status.
+
 These states must not be collapsed. In particular:
 
 - `accepted_fact_safe` is not `addable_merge_safe`.
@@ -121,7 +123,7 @@ Prompt 0.4 does not create lineage for the first time. It asks whether an alread
 Selector-only. No external body fetch, no `fact_sources`, no source quotes, no card copy, no fact-safe or publish-ready decision.
 
 ### 0.2 Stage B
-Fetches and verifies evidence, resolves Stage A relation questions, establishes date roles, and drafts only strict Stage A candidates. Evidence gaps may block a draft.
+Fetches and verifies evidence, resolves Stage A relation questions, establishes date roles, and drafts validated Stage A strict new-card candidates or separately governed published-card `update_specs[]`. Evidence gaps block either route; their input/output counts and identity bindings stay separate.
 
 ### 0.2R Stage B Controlled Revise
 Repairs a bounded B-owned defect such as quote/source repair, date evidence repair, evidence augmentation, or evidence-bounded draft narrowing. After repair, Stage B exit validity is re-established before Stage C. A selection, staleness, duplicate, or material event-identity defect is not a 0.2R wording fix and returns upstream.

@@ -26,6 +26,7 @@ import {
 import { createHash } from "node:crypto";
 import { dirname, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const FAIL = (code, message) => {
   console.error(`FAIL [${code}]: ${message}`);
@@ -117,6 +118,19 @@ const canonical = (value) => JSON.stringify(value);
 const deepClone = (value) => structuredClone(value);
 const deepEqual = (left, right) => canonical(left) === canonical(right);
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+// One canonical encoder owns cross-language number/key/Unicode serialization.
+// This is deliberately the same helper used by the authoritative Python gate.
+const updateCardHash = (card) => {
+  const helper = fileURLToPath(new URL("../validation_scripts/published_update_contract.py", import.meta.url));
+  const result = spawnSync("python3", [helper, "--hash-card"], {
+    input: JSON.stringify(card), encoding: "utf8", maxBuffer: 8 * 1024 * 1024,
+  });
+  const digest = (result.stdout || "").trim();
+  if (result.status !== 0 || !/^[0-9a-f]{64}$/.test(digest)) {
+    FAIL("BLOCKED_UPDATE_CARD_HASH", `canonical target hash failed: ${(result.stderr || result.error?.message || digest).trim()}`);
+  }
+  return digest;
+};
 const unique = (values) => new Set(values).size === values.length;
 
 
@@ -277,6 +291,9 @@ const validateGovernanceReferences = (run) => {
         validateStageArtifact(reference, `${kind}[${index}].stage_artifacts[${refIndex}]`));
       operation.evidence_refs.forEach((reference, refIndex) =>
         validateEvidenceReference(reference, `${kind}[${index}].evidence_refs[${refIndex}]`));
+      if (kind === "update" && operation.editorial_handoff_ref !== undefined) {
+        loadReferencedJson(operation.editorial_handoff_ref, `${kind}[${index}].editorial_handoff_ref`);
+      }
     });
   }
 };
@@ -504,13 +521,31 @@ const validateInsert = (operation) => {
 
 const validateUpdate = (operation) => {
   assertObject(operation, "update operation");
-  const allowedKeys = new Set(["id", "source_spec_id", "changes", "reason", "stage_artifacts", "evidence_refs"]);
+  const allowedKeys = new Set([
+    "id", "source_spec_id", "changes", "reason", "stage_artifacts", "evidence_refs",
+    "update_spec_id", "contributor_story_ids", "baseline_card_sha256", "editorial_handoff_ref",
+  ]);
   const extras = Object.keys(operation).filter((key) => !allowedKeys.has(key));
   if (extras.length) FAIL("INVALID_UPDATE", `지원하지 않는 update 필드: ${extras.join(", ")}`);
   if (typeof operation.id !== "string" || !operation.id.trim()) FAIL("INVALID_UPDATE", "update.id 누락");
   if (operation.source_spec_id !== undefined
     && (typeof operation.source_spec_id !== "string" || !operation.source_spec_id.trim())) {
     FAIL("INVALID_UPDATE", `${operation.id}: source_spec_id는 비어 있지 않은 binding metadata여야 함`);
+  }
+  if (["update_spec_id", "contributor_story_ids", "baseline_card_sha256", "editorial_handoff_ref"].some((key) => Object.hasOwn(operation, key))) {
+    if (typeof operation.update_spec_id !== "string" || !operation.update_spec_id.trim() || operation.update_spec_id !== operation.update_spec_id.trim()) {
+      FAIL("INVALID_UPDATE", `${operation.id}: current update_spec_id required`);
+    }
+    assertStringArray(operation.contributor_story_ids, `${operation.id}.contributor_story_ids`);
+    if (!unique(operation.contributor_story_ids) || operation.contributor_story_ids.some((id) => id !== id.trim())) {
+      FAIL("INVALID_UPDATE", `${operation.id}: contributor_story_ids must be unique exact identities`);
+    }
+    if (typeof operation.baseline_card_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(operation.baseline_card_sha256)) {
+      FAIL("INVALID_UPDATE", `${operation.id}: complete baseline_card_sha256 required`);
+    }
+    if (typeof operation.editorial_handoff_ref !== "string" || !operation.editorial_handoff_ref.trim() || !operation.editorial_handoff_ref.endsWith(".json")) {
+      FAIL("INVALID_UPDATE", `${operation.id}: editorial_handoff_ref JSON path required`);
+    }
   }
   if (!Array.isArray(operation.changes) || !operation.changes.length) FAIL("INVALID_UPDATE", `${operation.id}: changes가 비어 있음`);
   if (typeof operation.reason !== "string" || !operation.reason.trim()) FAIL("INVALID_UPDATE", `${operation.id}: reason 누락`);
@@ -661,7 +696,19 @@ const buildExpected = (baseDoc, run) => {
   const cardsById = new Map(result.cards.map((card) => [card.id, card]));
   for (const operation of updateOps) {
     const card = cardsById.get(operation.id);
+    const beforeHash = operation.update_spec_id ? updateCardHash(card) : null;
+    if (operation.update_spec_id) {
+      if (beforeHash !== operation.baseline_card_sha256) {
+        FAIL("BLOCKED_UPDATE_BASELINE_MISMATCH", `${operation.id}: target baseline card differs from reviewed snapshot`);
+      }
+      if (operation.source_spec_id !== undefined && operation.source_spec_id !== card.source_spec_id) {
+        FAIL("IMMUTABLE_SOURCE_SPEC_ID", `${operation.id}: source_spec_id must preserve original target provenance, including its absence`);
+      }
+    }
     for (const change of operation.changes) applyUpdateChange(card, change);
+    if (operation.update_spec_id && updateCardHash(card) === beforeHash) {
+      FAIL("BLOCKED_UPDATE_NO_CHANGE", `${operation.id}: update has no materialized difference`);
+    }
   }
   for (const operation of insertOps) {
     const card = deepClone(operation.card);

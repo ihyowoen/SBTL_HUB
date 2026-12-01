@@ -348,19 +348,56 @@ const normalizeStage = (payload) => {
   ]);
   return explicit.get(raw) || null;
 };
-const stageItems = (payload, stage) => {
+const stageItems = (payload, stage, updateRoute = false) => {
   const items = [];
-  for (const bucket of STAGE_BUCKETS[stage] || []) {
+  const buckets = stage === "A" && updateRoute ? ["update_specs"] : STAGE_BUCKETS[stage] || [];
+  for (const bucket of buckets) {
     const value = payload?.[bucket];
     if (Array.isArray(value)) items.push(...value.filter(isObject));
     else if (isObject(value)) items.push(value);
   }
-  return items;
+  return items.filter((item) => updateRoute
+    ? item.operation_type === "update_published_card"
+    : item.operation_type !== "update_published_card" && !Object.hasOwn(item, "update_spec_id"));
 };
-const stageCandidateIds = (payload, stage) => new Set(stageItems(payload, stage)
-  .map((item) => stage === "A" ? item.spec_id : item.source_spec_id)
+const stageCandidateIds = (payload, stage, updateRoute = false) => new Set(stageItems(payload, stage, updateRoute)
+  .map((item) => updateRoute ? item.update_spec_id : stage === "A" ? item.spec_id : item.source_spec_id)
   .filter(nonEmptyText)
   .map((value) => value.trim()));
+
+const validateUpdateIdentity = (operation, label) => {
+  if (!nonEmptyText(operation.update_spec_id) || operation.update_spec_id !== operation.update_spec_id.trim()) {
+    fail("BLOCKED_OPERATION_IDENTITY", `${label}.update_spec_id must be a non-empty exact identity`);
+  }
+  const contributors = operation.contributor_story_ids;
+  if (!Array.isArray(contributors) || !contributors.length ||
+      contributors.some((id) => !nonEmptyText(id) || id !== id.trim()) ||
+      new Set(contributors).size !== contributors.length ||
+      typeof operation.baseline_card_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(operation.baseline_card_sha256)) {
+    fail("BLOCKED_OPERATION_IDENTITY", `${label} must bind unique contributor_story_ids and complete baseline_card_sha256`);
+  }
+  if (!nonEmptyText(operation.editorial_handoff_ref) || !operation.editorial_handoff_ref.endsWith(".json")) {
+    fail("BLOCKED_OPERATION_IDENTITY", `${label}.editorial_handoff_ref must identify the bound B/C author/reviewer package`);
+  }
+};
+
+const validateUpdateStageRows = (payload, stage, operation, canonicalSpecMap, label) => {
+  const rows = stageItems(payload, stage, true).filter((row) => row.update_spec_id === operation.update_spec_id);
+  const targetSpec = canonicalSpecMap.get(operation.id) || null;
+  for (const row of rows) {
+    const contributors = row.contributor_story_ids;
+    if (row.target_card_id !== operation.id || !Object.hasOwn(row, "target_source_spec_id") ||
+        row.target_source_spec_id !== targetSpec ||
+        (Object.hasOwn(row, "source_spec_id") && row.source_spec_id !== targetSpec) ||
+        row.baseline_card_sha256 !== operation.baseline_card_sha256 ||
+        !Array.isArray(contributors) || contributors.some((id) => !nonEmptyText(id)) ||
+        new Set(contributors).size !== contributors.length ||
+        JSON.stringify([...contributors].sort()) !== JSON.stringify([...operation.contributor_story_ids].sort())) {
+      fail("BLOCKED_OPERATION_STAGE_IDENTITY_MISMATCH", `${label}: ${stage} update proposal changed target, provenance, contributors or baseline snapshot`);
+    }
+  }
+  return rows.length;
+};
 
 function runPythonChecker(checker, args, label) {
   const result = spawnSync("python3", [resolve(checker), ...args], { encoding: "utf8" });
@@ -415,6 +452,11 @@ function operationSpecId(kind, operation, canonicalSpecMap, insertedSpecMap, lab
     const canonicalSpec = canonicalSpecMap.get(id) || insertedSpecMap.get(id) || null;
     const declaredSpec = declaredOperationSpec(operation, label);
     if (canonicalSpec && declaredSpec && canonicalSpec !== declaredSpec) fail("BLOCKED_OPERATION_IDENTITY", `${label}.source_spec_id contradicts canonical card ${id}`);
+    if (["update_spec_id", "contributor_story_ids", "baseline_card_sha256", "editorial_handoff_ref"].some((key) => Object.hasOwn(operation, key))) {
+      validateUpdateIdentity(operation, label);
+      if (declaredSpec && declaredSpec !== canonicalSpec) fail("BLOCKED_OPERATION_IDENTITY", `${label}.source_spec_id must preserve original target provenance, including its absence`);
+      return operation.update_spec_id;
+    }
     const specId = declaredSpec || canonicalSpec;
     if (!specId) fail("BLOCKED_OPERATION_IDENTITY", `${label} legacy card ${id} requires operation.source_spec_id to bind the A→0.7 chain`);
     return specId;
@@ -471,6 +513,7 @@ function validateRun(run, root = ".") {
 
   let validatedStageArtifacts = 0;
   let operationCount = 0;
+  const updateSpecIds = new Set();
   for (const kind of ["insert", "update", "related_add"]) {
     const operations = run.operations?.[kind];
     if (!Array.isArray(operations)) fail("BLOCKED_V4_HARDENING_INVALID", `operations.${kind} array required`);
@@ -479,6 +522,13 @@ function validateRun(run, root = ".") {
       const operationLabel = `${kind}[${operationIndex}]`;
       if (!Array.isArray(operation?.stage_artifacts) || operation.stage_artifacts.length === 0) fail("BLOCKED_V4_HARDENING_INVALID", `${operationLabel}.stage_artifacts required`);
       const expectedSpecId = operationSpecId(kind, operation, canonicalSpecMap, insertedSpecMap, operationLabel);
+      const updateRoute = kind === "update" && Object.hasOwn(operation, "update_spec_id");
+      if (updateRoute) {
+        if (updateSpecIds.has(expectedSpecId) || insertedSpecIds.has(expectedSpecId) || workingTreeSpecCardIds.has(expectedSpecId)) {
+          fail("BLOCKED_OPERATION_IDENTITY", `${operationLabel}.update_spec_id must be unique and distinct from original/new-card source identities`);
+        }
+        updateSpecIds.add(expectedSpecId);
+      }
       const matchedStages = new Map(REQUIRED_OPERATION_STAGES.map((stage) => [stage, 0]));
       const presentStages = new Set();
       for (const [referenceIndex, reference] of operation.stage_artifacts.entries()) {
@@ -492,12 +542,14 @@ function validateRun(run, root = ".") {
         presentStages.add(stage);
         validateStageArtifact(path, payload, stage, run, label);
         validatedStageArtifacts += 1;
-        if (stageCandidateIds(payload, stage).has(expectedSpecId)) matchedStages.set(stage, matchedStages.get(stage) + 1);
+        if (updateRoute) {
+          matchedStages.set(stage, matchedStages.get(stage) + validateUpdateStageRows(payload, stage, operation, canonicalSpecMap, label));
+        } else if (stageCandidateIds(payload, stage).has(expectedSpecId)) matchedStages.set(stage, matchedStages.get(stage) + 1);
       }
       const missingStages = REQUIRED_OPERATION_STAGES.filter((stage) => !presentStages.has(stage));
       if (missingStages.length) fail("BLOCKED_OPERATION_STAGE_CHAIN_MISSING", `${operationLabel} missing mandatory stage artifacts: ${missingStages.join(", ")}`);
-      const identityMismatches = REQUIRED_OPERATION_STAGES.filter((stage) => matchedStages.get(stage) === 0);
-      if (identityMismatches.length) fail("BLOCKED_OPERATION_STAGE_IDENTITY_MISMATCH", `${operationLabel} stage chain is not bound to source_spec_id=${expectedSpecId} at: ${identityMismatches.join(", ")}`);
+      const identityMismatches = REQUIRED_OPERATION_STAGES.filter((stage) => updateRoute ? matchedStages.get(stage) !== 1 : matchedStages.get(stage) === 0);
+      if (identityMismatches.length) fail("BLOCKED_OPERATION_STAGE_IDENTITY_MISMATCH", `${operationLabel} stage chain is not uniquely bound to ${updateRoute ? "update_spec_id" : "source_spec_id"}=${expectedSpecId} at: ${identityMismatches.join(", ")}`);
     }
   }
   return { stage_artifacts_validated: validatedStageArtifacts, operations_with_complete_stage_chain: operationCount };
@@ -610,6 +662,44 @@ function selfTest() {
     try { validateRun(duplicateSpecRun, root); }
     catch (error) { duplicateSpecBlocked = error instanceof ValidationError && error.code === "BLOCKED_OPERATION_IDENTITY"; }
     if (!duplicateSpecBlocked) throw new Error("self-test failed to reject duplicate insert source_spec_id");
+
+    const updateOperation = {
+      id: "EXISTING", source_spec_id: "ORIGINAL", update_spec_id: "UPDATE_CURRENT",
+      contributor_story_ids: ["story-a", "story-b"], baseline_card_sha256: "d".repeat(64),
+      editorial_handoff_ref: "artifacts/handoff.json", changes: [],
+    };
+    const origins = new Map([["EXISTING", "ORIGINAL"]]);
+    if (operationSpecId("update", updateOperation, origins, new Map(), "test") !== "UPDATE_CURRENT") {
+      throw new Error("native update must bind the current proposal, not original source_spec_id");
+    }
+    const updateRow = {
+      operation_type: "update_published_card", update_spec_id: "UPDATE_CURRENT",
+      target_card_id: "EXISTING", target_source_spec_id: "ORIGINAL",
+      contributor_story_ids: ["story-a", "story-b"], baseline_card_sha256: "d".repeat(64),
+    };
+    const aUpdate = { strict_passed_spec: [{ spec_id: "NEW_SPEC" }], update_specs: [updateRow] };
+    if (validateUpdateStageRows(aUpdate, "A", updateOperation, origins, "test") !== 1 ||
+        stageCandidateIds(aUpdate, "A").has("UPDATE_CURRENT") ||
+        stageCandidateIds({ draft_cards: [{ ...updateRow, source_spec_id: "ORIGINAL" }] }, "B").has("ORIGINAL")) {
+      throw new Error("update evidence must not masquerade as new-card strict evidence");
+    }
+    for (const [field, value] of [
+      ["target_card_id", "WRONG_TARGET"], ["target_source_spec_id", null],
+      ["contributor_story_ids", ["story-a"]], ["baseline_card_sha256", "e".repeat(64)],
+    ]) {
+      let caught = null;
+      try { validateUpdateStageRows({ update_specs: [{ ...updateRow, [field]: value }] }, "A", updateOperation, origins, "test"); }
+      catch (error) { caught = error; }
+      if (!(caught instanceof ValidationError) || caught.code !== "BLOCKED_OPERATION_STAGE_IDENTITY_MISMATCH") {
+        throw new Error(`native update ${field} mutation was not blocked`);
+      }
+    }
+    const legacyUpdate = { ...updateOperation };
+    delete legacyUpdate.source_spec_id;
+    if (operationSpecId("update", legacyUpdate, new Map(), new Map(), "test") !== "UPDATE_CURRENT" ||
+        validateUpdateStageRows({ update_specs: [{ ...updateRow, target_source_spec_id: null }] }, "A", legacyUpdate, new Map(), "test") !== 1) {
+      throw new Error("native legacy update must preserve explicit absence of original source identity");
+    }
 
     const badCompleteness = readJson(join(root, completenessRef), "completeness");
     badCompleteness.residual_risks = [];

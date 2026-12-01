@@ -116,6 +116,26 @@ Tag applicable lenses: AI/data-centre power/ESS; US/EU/CN policy; critical mater
 ## 12. Review-pool partition
 Non-strict items are explicitly partitioned into `candidate_review_pool` with subtype `general_candidate|structural_signal_review|earnings_deep_dive`, `watchlist_context_pool`, `reject_or_support_only_pool`, plus separate duplicate/reinforcement/update outcomes where supported. Each review item records reason, promotion precondition, bounded review question, and recommended action. Only 0.1P may promote a review item. For `existing_reinforcement[]`, preserve the exact governed story identity (and grouped/source story identities), `baseline_match[]` as an explicit array of exact existing canonical IDs, and the separate comparison/reinforcement/correction reasoning. A known current-run representative is not a published card: identify its governed spec separately. An empty baseline-match array means there is no confirmed published target, not permission to invent one. Every such identity and each matched published target must be explicitly reconciled in the final 0.7C reinforcement disposition ledger. This does not authorize entry into strict new-card selection or bypass the formal update chain.
 
+### 12.1 Published-card update research queue
+
+For a governed `existing_reinforcement` contributor with a confirmed published `baseline_match[]` target, use `update_specs[]` under `CARD_INCREMENTAL_RUN_CONTRACT.md` §6.4. Emit the six immutable update identity fields, exact whole-target `baseline_card_sha256`, concrete reason, `update_actions[]` (`add_source`, `correct_fact`, `expand_context`) and `evidence_needed_for_stage_b`. Combine contributing stories for the same target into one proposal. The contributor remains in its original reinforcement disposition; `update_specs[]` is a research queue reference and does not increase `story_count` or duplicate the terminal ledger. This queue may legitimately be nonempty while `strict_passed_spec[]` is empty. Record `summary.update_spec_count` as the exact proposal count, keep `summary.ledger_matches_story_count=true` only after full candidate reconciliation, and preserve every ordinary top-level Stage A PASS gate.
+
+For a nonempty update research queue, emit this structured recommendation (use `Stage A strict_passed_spec[] and update_specs[] only` for the input universe when strict new-card specs also exist):
+
+```json
+{
+  "recommended_next_call": "Stage B update research",
+  "recommended_prompt_id": "Prompt 0.2",
+  "recommended_input_universe": "Stage A update_specs[] only",
+  "reason": "<specific governed update research work>",
+  "blocked_items_summary": []
+}
+```
+
+Preserve pending review/treasure follow-up fields and concrete reasons when those queues remain open; sending updates to B never marks the other queues exhausted. `source_prompt_version` must match this active Stage A prompt. The validator's private frozen-V3 compatibility projection does not change the emitted decisions, counts or recommendation.
+
+Do not invent strict selection gates, new-event novelty or original target source IDs for an update. Stage A still performs whole-universe/baseline comparison, preserves every contributor, and issues bounded research questions; the update proceeds through full B research/writing, independent C, evidence/content/final QC and exact-operation review before publication. Unknown targets or no unique contribution retain explicit deferred/support/already-reflected outcomes.
+
 ## 13. Strict eligibility
 Strict requires lane fit, at least one valid anchor class, incremental information, decision value, plausible source direction/path, freshness, acceptable duplicate/follow-up treatment, independent cardability/full-schema viability, a **PASS** Related pre-pass, item-specific Stage B evidence targets, and machine-valid score-cap metadata.
 
@@ -204,6 +224,7 @@ Emit:
   "review_pool_resolution_ledger": [],
   "rejected": [],
   "existing_reinforcement": [],
+  "update_specs": [],
   "support_source_only": [],
   "dropped_treasure_hunt_result": [],
   "decision_ledger": []
@@ -229,4 +250,4 @@ These compatibility fields may mirror V4 judgments, but they may not contradict 
 ## 15. Stage exit
 For Revolution, export the complete native `decision_ledger` as JSONL without changing any row. Verify equality to the native ledger, then run `python validation_scripts/revolution_intake_check.py RAW --expected-raw-sha256 SHA --coverage COVERAGE --frozen FROZEN --decisions DECISIONS --out RECEIPT`. Require exact source/candidate identity reconciliation and preserve the receipt hashes. Keep existing V4 and V3 compatibility validators and independent editorial judgment; an identity-only PASS does not confer Stage A approval or authorize Stage B by itself.
 
-Account for every input event. Emit strict specs, partitioned review/watch/support/reject pools, duplicate/reinforcement/update dispositions, summary counts, selection-route counts, score-band counts, anchor/lens coverage, high-value review IDs, follow-up IDs, and zero-coverage domains. Record current prompt path/SHA provenance. A missing or malformed Related pre-pass, denominator attestation, score-cap metadata, V4→V3 compatibility envelope, or integrated news-value core blocks Stage B recommendation.
+Account for every input event. Emit strict specs, partitioned review/watch/support/reject pools, duplicate/reinforcement/update dispositions, summary counts, selection-route counts, score-band counts, anchor/lens coverage, high-value review IDs, follow-up IDs, and zero-coverage domains. Record current prompt path/SHA provenance. A missing or malformed Related pre-pass, denominator attestation, score-cap metadata, V4→V3 compatibility envelope, or integrated news-value core blocks the affected new-card Stage B recommendation. A malformed update identity, ungoverned contributor, unconfirmed target or missing research question blocks the update research queue; both routes require the complete valid Stage A artifact.

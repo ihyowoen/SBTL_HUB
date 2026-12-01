@@ -1,7 +1,7 @@
 # Card Incremental Run Contract V2
 
 **Status:** `ACTIVE_CANONICAL`  
-**Version:** `CARD_INCREMENTAL_RUN_V2_20260902_R3`
+**Version:** `CARD_INCREMENTAL_RUN_V2_20261202_R4`
 
 ## 1. Scope
 
@@ -61,9 +61,9 @@ For each operation:
 - every A/B/C/0.4/0.5/0.6/0.7 artifact must carry exact `run_id`, `base_main_commit_sha`, and `base_full_blob_sha` equal to the card run; stale artifacts from another run/baseline are invalid even if their candidate ID matches;
 - Stage A must pass both the V4 Stage A contract and the authoritative lineage/compatibility gate;
 - B/C/0.4/0.5/0.6/0.7 artifacts must pass their stage-output machine contract, including required **values**, not merely the presence of field names;
-- all seven stage outputs must contain the operation's same `source_spec_id` (`spec_id` at Stage A, `source_spec_id` downstream);
+- all seven stage outputs must contain the same route-specific identity: new-card/Related `source_spec_id` (`spec_id` at Stage A), or the current published-card `update_spec_id` defined in §6.4;
 - an insert binds to required `card.source_spec_id`;
-- an update normally binds to the existing canonical card's `source_spec_id`. If a legacy canonical card predates that field, the operation must declare `source_spec_id`; if both canonical and operation values exist they must match exactly. `source_spec_id` is binding metadata and may not itself be mutated by an update;
+- a current published-card update binds to its own `update_spec_id`, exact target, contributor set and baseline snapshot under §6.4; the target's original `source_spec_id` remains immutable provenance and is never invented for a legacy card. Historical locked policies without the §6.4 marker retain their earlier identity contract; they cannot authorize a new-policy update;
 - a Related addition normally binds to a governed endpoint `source_spec_id`. If neither legacy endpoint carries one, the operation must declare both `source_spec_id` and `identity_card_id`, where `identity_card_id` equals `source_id` or `target_id`; the declared candidate identity must then be present in every A→0.7 artifact. If an endpoint identity exists, any declared `source_spec_id` must match one of the governed endpoints;
 - the Related operation's target/type/reason and declared semantic metadata must agree with the same candidate's Related decisions preserved through the stage chain.
 
@@ -117,6 +117,45 @@ The runtime logic is implemented in executable helpers rather than untested inli
 - `scripts/validate_card_run_audits_dispatch.mjs` — dispatches the single `stage: "0.8"` artifact away from true `card_run_audit_v1` references and validates the latter using a repository-relative ephemeral run;
 - both helpers provide `--self-test` and are exercised by durable semantic regression tests.
 
+### 6.4 Native published-card update contract
+
+Contract marker: `PUBLISHED_CARD_UPDATE_V1`. A formal run whose locked `docs/CARD_INCREMENTAL_RUN_CONTRACT.md` contains this marker must use the native route for every `operations.update[]` entry. A caller cannot disable the contract by omitting metadata. Historical replay retains its locked policy; this does not transfer historical approval to current work.
+
+Stage A retains each contributor in `existing_reinforcement[]` and emits a separate `update_specs[]` research queue. This is a reference to the governed source identities, not a second disposition or a fake `strict_passed_spec`. Each contributor must already match the exact published target in `baseline_match[]`; unresolved targets remain deferred. Combine multiple contributing stories for one published target into one update proposal. Require a concrete reason, nonempty `update_actions[]` from `add_source|correct_fact|expand_context`, and item-specific `evidence_needed_for_stage_b`. Stage A authorizes research only.
+
+Every update selection and downstream B/C/0.4/0.5/0.6/0.7/0.8 row carries this immutable tuple:
+
+| Field | Meaning |
+|---|---|
+| `operation_type` | Exactly `update_published_card` |
+| `update_spec_id` | Unique current proposal identity, distinct from original/new-card selection IDs |
+| `target_card_id` | Exact existing production ID |
+| `target_source_spec_id` | Original target `source_spec_id`, or explicit `null` when absent |
+| `contributor_story_ids[]` | Nonempty unique exact governed reinforcement story IDs |
+| `baseline_card_sha256` | Hash of the entire locked baseline target object |
+
+If a row also carries `source_spec_id`, it must equal original target provenance. The full card must preserve whether that field was present; an absent original identity remains absent. Do not substitute `update_spec_id` into the target's provenance.
+
+The canonical card digest is UTF-8 compact JSON with recursively sorted object keys, array order preserved, literal Unicode, integral floats normalized to integers and non-finite values rejected. Use the single implementation `python validation_scripts/published_update_contract.py --hash-card < comparison_card.json`. This object hash differs from a file's raw-byte SHA-256; preserve both when the handoff requires both.
+
+B accounts for `strict_passed_spec[]` and `update_specs[]` separately. The update output stays in the ordinary `draft_cards`/blocked accounting. C uses the ordinary independent `accepted_fact_safe`/revise/reject/support/defer outcomes. B/C must verify full sources, claim spans, date/Related interpretation, target comparison and all changed fields. New-card independent-cardability/novelty metadata applies to new-card selection; update review instead proves a justified correction or unique evidence/context contribution to the represented event. Evidence quality, source diversity, fact safety, writing, independent review, V5 enrichment and final QC remain required.
+
+Every submitted native update B–0.8 row includes complete `card_after`, not a partial patch. Semantic visible/evidence/date/lineage fields repeated at row level must equal `card_after`. Current-stage flags belong to the stage row: historical `state` or approval flags inside a baseline card are not current B/C approval. B-2 `writing.json` carries this same full proposed card. `field_changes[]` accounts for every changed top-level field with actual before/after values, `before_present`, `after_present` and supporting source IDs, including metadata and removals. C must review that exact full B card; it cannot silently edit it while retaining the B approval tuple.
+
+`operations.update[]` contains existing `id`, `changes`, `reason`, `stage_artifacts`, `evidence_refs`, plus all of `update_spec_id`, `contributor_story_ids`, `baseline_card_sha256`, `editorial_handoff_ref`. The optional operation `source_spec_id` is only original target provenance. The handoff reference names a repository JSON object:
+
+```json
+{"schema":"published_update_handoff_v1","author_dir":"runs/<run>/updates/<update>/author","review_dir":"runs/<run>/updates/<update>/review"}
+```
+
+Those directories contain the exact Stage B author and Stage C independent review package required by the named prompts. The binding gate validates the complete handoff, exact native B/C file identities and recorded source-first review, and reruns the native B/C checks. A supplementary `PASS_HANDOFF_BINDING_ONLY` alone cannot authorize publication.
+
+0.4 retains the single `addable_merge_safe[]` bucket and uses `addability_outcome: "update_merge_safe"` for a valid current-baseline update. The same downstream passing buckets apply. At 0.6/0.7, `card_after` must equal the actual operation materialized against the locked target before separate Related patches. At 0.8 it must equal the final canonical card after all separately governed `related_add` patches. The update operation cannot mutate `id`, `source_spec_id`, `related`, `related_ids` or `related_lineage`; legacy relation-container migration remains separately governed.
+
+0.7C reconciles every contributor/target decision. Each native `published_update` target decision identifies its exact `update_spec_id`, and the contributor membership must equal the operation and Stage A proposal. Every native update requires `SIX_ROUND_OPERATION_BINDING_V1` even when its baseline predates the native-route marker. All six rounds review the exact operations and byte-bound stage/handoff evidence. The union of six-round checked references includes every operation stage artifact, `editorial_handoff_ref`, all six author JSON files (`selection_spec.json`, `research.json`, `writing.json`, `stage_b.partition.json`, `checks.json`, `comparison_card.json`), and the three review JSON files (`stage_c.partition.json`, `decision.json`, `native_receipt.json`). The completeness author identities include the actual researcher/writer/author execution identities from the handoff, and its reviewer is separate from all authors. Source-first records and native logs remain bound through the exact handoff receipts. A no-op is not an update: use evidence-backed `already_reflected`/`support_only`/comparison/defer accounting with reasons and reopen conditions where needed. The allowed no-change exception at 0.6 means no additional visible-copy change from upstream; it never exempts an operation from making a real baseline-to-result change.
+
+Missing evidence, stale B/C or baseline, changed contributors/target, undeclared materialized fields, stale 0.7C operations, or unequal final `card_after` block publication. Corrections that change event identity return upstream for classification and independent review; they cannot borrow an earlier same-event approval. All materially updated target IDs remain in the full evidence/date/Related 0.8 QC scope.
+
 ## 7. Baseline moved
 
 If current main/full differs from the declared baseline, stop with `BLOCKED_BASELINE_MOVED_REBASE_REQUIRED`. Revalidate duplicate/update/follow-up/Related/addability against the new baseline before applying.
@@ -135,7 +174,7 @@ Default formal run: one governed card-run manifest plus the committed canonical 
 
 ## 10. Apply order
 
-`re-lock baseline → validate registry-bound 0.0D → validate mandatory-axis 0.0C → validate current-run/baseline-bound candidate A→0.7 chains → validate 0.7C → validate operations → apply inserts → apply updates → resolve/apply Related additions → construct JSON strict-ID ledger + operation identity set → run post-resolution 0.8 semantic gate → validate declared diff → write/verify full → generate/verify lean → PR review → merge → 0.9`.
+`re-lock baseline → validate registry-bound 0.0D → validate mandatory-axis 0.0C → validate current-run/baseline-bound candidate A→0.7 chains → validate 0.7C → validate operations → apply updates → apply inserts → resolve/apply Related additions → construct JSON strict-ID ledger + operation identity set → run post-resolution 0.8 semantic gate → validate declared diff → write/verify full → generate/verify lean → PR review → merge → 0.9`.
 
 ## 11. Manual direct-add boundary
 

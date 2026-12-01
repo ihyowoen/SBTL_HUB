@@ -25,6 +25,11 @@ on:
       - "scripts/manual_direct_add_v1_history.mjs"
       - "scripts/workflow_v4_coverage_axes.mjs"
       - "validation_scripts/card_run_v4_binding_hardening.py"
+      - "validation_scripts/published_update_contract.py"
+      - "validation_scripts/editorial_handoff_check.py"
+      - "validation_scripts/stage_b_evidence_gate.py"
+      - "validation_scripts/tests/test_published_update_stages.py"
+      - "validation_scripts/tests/test_published_update_pipeline.py"
       - "validation_scripts/stage_artifact_contract_check.py"
       - "validation_scripts/stage_a_v4_contract.py"
       - "validation_scripts/stage_a_v4_hardening.py"
@@ -90,6 +95,11 @@ jobs:
           node --check scripts/workflow_v4_coverage_axes.mjs
           python3 -m py_compile \
             validation_scripts/card_run_v4_binding_hardening.py \
+            validation_scripts/published_update_contract.py \
+            validation_scripts/editorial_handoff_check.py \
+            validation_scripts/stage_b_evidence_gate.py \
+            validation_scripts/tests/test_published_update_stages.py \
+            validation_scripts/tests/test_published_update_pipeline.py \
             validation_scripts/stage_artifact_contract_check.py \
             validation_scripts/stage_a_v4_contract.py \
             validation_scripts/stage_a_v4_hardening.py \
@@ -121,6 +131,8 @@ jobs:
           node scripts/validate_manual_direct_add_v4_hardening.mjs --self-test
           node scripts/manual_direct_add_v1_history.mjs --self-test
           python3 validation_scripts/tests/test_prompt_0_8_runtime_gate.py
+          python3 -m unittest validation_scripts.tests.test_published_update_stages
+          python3 -m unittest validation_scripts.tests.test_published_update_pipeline
 
   verify-submitted-run:
     needs: validate-engine

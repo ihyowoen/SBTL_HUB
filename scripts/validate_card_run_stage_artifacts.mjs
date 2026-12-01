@@ -314,7 +314,12 @@ const validateCompletenessBinding = (run, root, testRequiresSixRounds) => {
       `${label}.reviewed_operations_sha256가 현재 run operations와 불일치`,
     );
   }
-  const strict = testRequiresSixRounds ?? requiresSixRounds(run, root);
+  // A native published update is always reviewed as an exact operation.  It
+  // cannot opt into the historical policy by pointing at an older baseline.
+  const nativeUpdate = (run.operations?.update || []).some(op =>
+    ["update_spec_id", "contributor_story_ids", "baseline_card_sha256", "editorial_handoff_ref"]
+      .some(key => Object.hasOwn(op, key)));
+  const strict = nativeUpdate || (testRequiresSixRounds ?? requiresSixRounds(run, root));
   if (strict || payload.six_round_contract !== undefined) {
     validateSixRounds(payload, run, root, expectedOperationsSha);
   }

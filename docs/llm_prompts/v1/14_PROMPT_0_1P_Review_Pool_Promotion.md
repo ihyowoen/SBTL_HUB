@@ -21,7 +21,7 @@ Each promoted item must contain the complete current Stage A V4 schema and must 
 
 The surrounding artifact must be Stage-A-compatible and include the ordinary Stage A top-level PASS gates required before Stage B. Promotion provenance may be recorded separately, but `promoted_strict_passed_spec` must not be used as the only passing bucket and must never be treated as authorization to skip the Stage A machine gate.
 
-Non-promoted items remain in review/watch/support/reject with an evidence-backed reason. Only items present in validated `strict_passed_spec[]` may enter Stage B. Do not bypass duplicate, cardability, freshness, Related, or news-value gates.
+Non-promoted items remain in review/watch/support/reject with an evidence-backed reason. Only items present in validated `strict_passed_spec[]` may enter the Stage B new-card queue. Published-card reinforcement uses the independently governed `update_specs[]` research route under `CARD_INCREMENTAL_RUN_CONTRACT.md` §6.4, not strict promotion. Do not bypass duplicate, cardability, freshness, Related, or news-value gates.
 
 Before Stage B, run both active Stage A checks:
 

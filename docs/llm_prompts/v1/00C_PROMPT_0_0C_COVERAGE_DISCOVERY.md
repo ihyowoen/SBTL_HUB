@@ -9,6 +9,8 @@ Challenge the supplied raw universe before Stage A. Find missing material events
 ## Entry gate
 Require 0.0D PASS and exact current baseline lock. Bind this artifact to the exact 0.0D manifest and canonical full blob used by the run.
 
+For Revolution, require the actual raw export and its pinned SHA-256 plus the intake identity receipt from `validation_scripts/revolution_intake_check.py`. An upstream HOLD cannot authorize production. Do not filter by legacy status or equate missing text with editorial rejection.
+
 ## Search universe
 Review supplied raw input, current canonical full, trackers/watchlists/review pools/holds, material existing-card lineages, official sources, and reputable independent reporting.
 
@@ -61,12 +63,14 @@ Every row that represents an original or discovered candidate must carry a stabl
 
 The ledgers have distinct roles:
 
-- `original_input_ledger[]`: every supplied input item exactly once.
+- `original_input_ledger[]`: every supplied input item exactly once. For Revolution all-status V3 preserve `story_id` (original ID), `candidate_id` (stable editorial identity), `row_type` (`STORY` or `DOCUMENT_LINK`) and `raw_locator` with `raw_array`, zero-based `raw_index` and `original_story_id`. Keep article and document-only counts separate. A missing or mismatched body remains linked to its original identity for recovery. Independent discoveries have distinct candidate IDs and no fabricated raw locator.
 - candidate buckets (`discovered_missing_candidates`, `baseline_follow_up_candidates`, `existing_card_reinforcements`, `existing_card_update_candidates`, `correction_or_reversal_candidates`, `treasure_rescue_candidates`, `must_report_candidate_ledger`) retain their governed candidate identity.
 - `source_universe_expansion_ledger[]`: the complete expanded event universe, including every original-input candidate and every discovered candidate retained for terminal accounting.
 - `terminal_discovery_disposition_ledger[]`: exactly one terminal row for every `source_universe_expansion_ledger` candidate, with non-empty `disposition`.
 
 On PASS, every candidate in the original/candidate ledgers must be present in `source_universe_expansion_ledger`, and the set of candidate identities in `terminal_discovery_disposition_ledger` must equal the expanded-universe identity set exactly. Duplicate identities, missing terminal rows, terminal rows for unknown candidates, missing mandatory coverage axes, or non-terminal matrix rows are BLOCKED.
+
+For Revolution, freeze the complete `source_universe_expansion_ledger` as JSONL with the same row contents, preserving each original locator, primary URL and original source URL set; preserve independent discoveries as separate rows. Run `python validation_scripts/revolution_intake_check.py RAW --expected-raw-sha256 SHA --coverage COVERAGE --frozen FROZEN --out RECEIPT`. Any identity failure blocks Stage A. Record the exact artifact hashes and separate counts; a successful identity receipt does not replace the existing coverage, source-recovery or governance gates.
 
 ## Required output
 ```json

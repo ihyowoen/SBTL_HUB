@@ -766,10 +766,28 @@ def _item_value_findings(stage, item, scope, locked_prompt_version=None):
     return findings
 
 
+def formal_run_binding_findings(payload, stage, binding):
+    """Optional early check against a separately locked formal run envelope."""
+    if not isinstance(binding, dict):
+        return [{"scope": "top_level", "field": "formal_run_binding", "message": "locked binding must be a JSON object"}]
+    findings = []
+    if payload.get("stage") != stage:
+        findings.append({"scope": "top_level", "field": "stage", "expected": stage, "actual": payload.get("stage"), "message": "formal stage must be explicit and exact"})
+    for key in ("run_id", "base_main_commit_sha", "base_full_blob_sha"):
+        expected = binding.get(key)
+        valid = isinstance(expected, str) and bool(expected.strip()) and expected == expected.strip()
+        if key != "run_id":
+            valid = valid and bool(re.fullmatch(r"[0-9a-f]{40}", expected))
+        if not valid or payload.get(key) != expected:
+            findings.append({"scope": "top_level", "field": key, "expected": expected, "actual": payload.get(key), "message": "missing/invalid or mismatched locked formal run binding"})
+    return findings
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=sorted(STAGE_TOP_LEVEL))
     parser.add_argument("input")
+    parser.add_argument("--formal-run-binding", help="separately locked run envelope JSON; required by new formal-run stage prompts")
     args = parser.parse_args()
 
     payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
@@ -778,6 +796,12 @@ def main() -> int:
         return 2
 
     findings = []
+    if args.formal_run_binding:
+        try:
+            binding = json.loads(Path(args.formal_run_binding).read_text(encoding="utf-8"))
+            findings.extend(formal_run_binding_findings(payload, args.stage, binding))
+        except (OSError, ValueError) as exc:
+            findings.append({"scope": "top_level", "field": "formal_run_binding", "message": str(exc)})
     declared_stage = payload.get("stage")
     if declared_stage is not None:
         if not isinstance(declared_stage, str) or declared_stage.strip().lower() not in DECLARED_STAGE_ALIASES[args.stage]:

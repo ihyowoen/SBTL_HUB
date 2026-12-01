@@ -1,129 +1,138 @@
-name: G5.14 frozen MaStR bounded checkpoint census
+name: G5.14 R32 final checkpoint independent SQL audit
 on:
   push:
     branches: [research/g514-mastr-census-20261123]
     paths:
       - .github/workflows/g514-mastr-original-census.yml
-  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: g514-mastr-official-audit
   cancel-in-progress: false
 jobs:
-  census:
+  audit:
     if: github.ref == 'refs/heads/research/g514-mastr-census-20261123' && github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: python -m pip install lxml==5.4.0
-      - name: Recover pinned original receipt without contacting BNetzA
-        run: |
-          mkdir -p g514_evidence
-          base64 -d research/g514_resume_tools/R23_PINNED_INVENTORY_ARCHIVE.zip.b64 > g514_evidence/R23_SOURCE.zip
-          echo '5d613791ccd32f8f7cd427ed7b8f4d813fb56f6efd266657a2d92ed9e347c299  g514_evidence/R23_SOURCE.zip' | sha256sum -c -
-          python - <<'PY'
-          import zipfile, pathlib, hashlib
-          with zipfile.ZipFile('g514_evidence/R23_SOURCE.zip') as z:
-              assert z.testzip() is None
-              b=z.read('g514_output/official_source_inventory.json')
-          assert hashlib.sha256(b).hexdigest()=='804ef23894cbc829a31a51e435d7e730861a9c9f1e03639a950d3c15d631915b'
-          pathlib.Path('g514_evidence/inventory.json').write_bytes(b)
-          PY
-      - name: Reject any already-preserved successor to this exact predecessor
-        uses: actions/cache/restore@v4
-        id: successor
+      - uses: actions/cache/restore@v4
         with:
           path: g514_state
           key: g514-20261001-r26-successor-46087800522-1
-          lookup-only: true
-      - name: Fail closed if successor already exists
-        run: test '${{ steps.successor.outputs.cache-hit }}' != 'true'
-      - name: Restore exact previous state (no restart on miss)
-        uses: actions/cache/restore@v4
-        id: previous
-        with:
-          path: g514_state
-          key: g514-20261001-r26-successor-45917023923-1
           fail-on-cache-miss: true
-      - name: Verify restored predecessor identity and committed members
+      - name: Read-only independent SQL and exact record exceptions
         run: |
-          python - <<'PY'
-          import json, sqlite3, pathlib
+          mkdir -p g514_r32
+          cat > g514_r32/R32_INDEPENDENT_SQL.py <<'PY'
+          import sqlite3, pathlib, json, hashlib, csv
+          from decimal import Decimal as D
           p=pathlib.Path('g514_state')
-          r=json.loads((p/'RUN_RECEIPT.json').read_text())
-          assert r['fixture'] is False and not r['full_complete']
-          assert r['completed_members']=={'catalog':1,'sse':29,'see':10}
-          assert r['identity']['etag']=='"e83d3f664451dd1:0"'
-          assert r['identity']['checkpoint_code_sha256']=='ca574c9c13b6a411fb7f14ef83af086ba3f0aab7861e2630f648ed57e57953b5'
-          assert r['identity']['parser_sha256']=='32d263b354b115aeed39e8777fae8d5d8b9c325492a4f871e204978041e9ad73'
-          with sqlite3.connect('file:g514_state/checkpoint.sqlite?mode=ro', uri=True) as db:
-              assert dict(db.execute('select kind,count(*) from r26_members group by kind'))=={'catalog':1,'sse':29,'see':10}
-              assert db.execute('select count(*) from sse').fetchone()[0]==2836466
-              assert db.execute('select count(*) from r26_catalog').fetchone()[0]==1737
-              assert db.execute('select count(*) from see').fetchone()[0]==1000000
-              assert db.execute('select count(*) from see_link').fetchone()[0]==2836536
-              assert json.loads(db.execute("select value from r26_meta where key='identity'").fetchone()[0])==r['identity']
-          pathlib.Path('g514_evidence/restored_predecessor.json').write_text(json.dumps(r,indent=2))
+          o=pathlib.Path('g514_r32'); o.mkdir(exist_ok=True)
+          def sha(path):
+              h=hashlib.sha256()
+              with path.open('rb') as f:
+                  for b in iter(lambda:f.read(8*1024*1024),b''): h.update(b)
+              return h.hexdigest()
+          receipt=json.loads((p/'RUN_RECEIPT.json').read_text())
+          result=json.loads((p/'RESULT.json').read_text())
+          assert sha(p/'RESULT.json')=='0790d460018c211b660721d8391e9c556ece07d835b1973f3d848358373dffdb'
+          assert receipt['fixture'] is False and receipt['full_complete']
+          assert receipt['completed_members']=={'catalog':1,'sse':29,'see':29}
+          assert receipt['identity']==result['source_identity']
+          assert receipt['identity']['etag']=='"e83d3f664451dd1:0"'
+          dbfile=p/'checkpoint.sqlite'
+          before=sha(dbfile)
+          db=sqlite3.connect('file:g514_state/checkpoint.sqlite?mode=ro',uri=True)
+          assert db.execute('PRAGMA quick_check').fetchall()==[('ok',)]
+          assert json.loads(db.execute("select value from r26_meta where key='identity'").fetchone()[0])==receipt['identity']
+          counts={t:db.execute('select count(*) from '+t).fetchone()[0] for t in ('sse','see','see_link','r26_catalog')}
+          assert counts=={'sse':2836466,'see':2836545,'see_link':2836536,'r26_catalog':1737}
+          assert dict(db.execute('select kind,count(*) from r26_members group by kind'))=={'catalog':1,'sse':29,'see':29}
+          assert db.execute("select count(*) from see where coalesce(spe_id,'')!=''").fetchone()[0]==0
+          assert db.execute('select count(*) from (select see_id from see_link group by see_id having count(distinct sse_id)>1)').fetchone()[0]==0
+          orphan={}
+          for label,q in {
+           'see_without_reverse':"select e.id,e.country_code,e.status,e.technology_code,e.cod,e.gross_kw from see e where not exists(select 1 from see_link l where l.see_id=e.id)",
+           'reverse_without_see':"select l.sse_id,l.see_id from see_link l where not exists(select 1 from see e where e.id=l.see_id)",
+           'reverse_without_sse':"select l.sse_id,l.see_id from see_link l where not exists(select 1 from sse s where s.id=l.sse_id)",
+           'sse_without_reverse':"select s.id,s.usable_kwh,s.status from sse s where not exists(select 1 from see_link l where l.sse_id=s.id)"
+          }.items():
+              rows=db.execute(q).fetchall()
+              orphan[label]=len(rows)
+              with (o/(label+'.csv')).open('w',newline='') as f: csv.writer(f).writerows(rows)
+          def dec(x):
+              try:
+                  d=D(str(x).strip().replace(',','.'))
+                  return d if d.is_finite() else None
+              except Exception: return None
+          class SumD:
+              def __init__(self): self.v=D(0)
+              def step(self,x):
+                  d=dec(x)
+                  if d is not None: self.v+=d
+              def finalize(self): return str(self.v)
+          db.create_aggregate('sum_decimal',1,SumD)
+          db.create_function('valid_positive',1,lambda x:int(dec(x) is not None and dec(x)>0))
+          # Independent SQL: group first by storage ID; unlike R23 streaming loop.
+          query="""SELECT s.id,s.usable_kwh,count(*) AS units,sum_decimal(e.gross_kw) AS kw,
+          sum(CASE WHEN valid_positive(e.gross_kw)=0 THEN 1 ELSE 0 END) AS bad
+          FROM sse s JOIN see_link l ON s.id=l.sse_id JOIN see e ON e.id=l.see_id
+          WHERE s.status='35' AND e.status='35' AND e.country_code='84' AND e.technology_code='524'
+          AND e.cod<>'' AND e.cod<='2026-09-30' GROUP BY s.id,s.usable_kwh"""
+          def acc(): return {'sse_installations':0,'see_units':0,'capacity_kWh':D(0),'gross_kW':D(0)}
+          def add(a,cap,kw,n):
+              a['sse_installations']+=1; a['see_units']+=n
+              a['capacity_kWh']+=cap;a['gross_kW']+=kw
+          groups={k:acc() for k in ('all','large_strictly_over_1MWh','small_or_medium_le_1MWh')}
+          sensitivity={k:acc() for k in ('large_duration_gt_4h','large_duration_gt_8h','large_duration_gt_12h','large_duration_lt_0p1h','large_duration_0p1_to_12h','all_duration_outside_0p1_to_12h','exactly_1MWh')}
+          rejected={'nonpositive_or_missing_usable_kwh':0,'gross_kw_invalid':0}
+          with (o/'large_840_records.csv').open('w',newline='') as f, (o/'excluded_eligible.csv').open('w',newline='') as g:
+              w=csv.writer(f); w.writerow(['sse_id','usable_kWh','gross_kW','see_units','duration_hours'])
+              ex=csv.writer(g);ex.writerow(['sse_id','usable_kWh','gross_kW','see_units','reason'])
+              for sid,c,n,k,bad in db.execute(query):
+                  cap=dec(c); kw=dec(k)
+                  if cap is None or cap<=0:
+                      rejected['nonpositive_or_missing_usable_kwh']+=1;ex.writerow([sid,c,k,n,'invalid capacity']);continue
+                  if bad or kw is None or kw<=0:
+                      rejected['gross_kw_invalid']+=1;ex.writerow([sid,c,k,n,'invalid power']);continue
+                  large=cap>1000
+                  add(groups['all'],cap,kw,n)
+                  add(groups['large_strictly_over_1MWh' if large else 'small_or_medium_le_1MWh'],cap,kw,n)
+                  if cap==1000:add(sensitivity['exactly_1MWh'],cap,kw,n)
+                  if cap<kw*D('0.1') or cap>kw*12:add(sensitivity['all_duration_outside_0p1_to_12h'],cap,kw,n)
+                  if large:
+                      w.writerow([sid,str(cap),str(kw),n,str(cap/kw)])
+                      for hours in (4,8,12):
+                          if cap>kw*hours:add(sensitivity[f'large_duration_gt_{hours}h'],cap,kw,n)
+                      if cap<kw*D('0.1'):add(sensitivity['large_duration_lt_0p1h'],cap,kw,n)
+                      if kw*D('0.1')<=cap<=kw*12:add(sensitivity['large_duration_0p1_to_12h'],cap,kw,n)
+          def output(a):return {'sse_installations':a['sse_installations'],'see_units':a['see_units'],'capacity_GWh':str(a['capacity_kWh']/D(1000000)),'gross_output_GW':str(a['gross_kW']/D(1000000))}
+          agg={k:output(v) for k,v in groups.items()}
+          for k,v in agg.items():
+              for field,val in v.items():assert D(str(val))==D(str(result['aggregates'][k][field])),(k,field,val,result['aggregates'][k][field])
+          assert rejected['nonpositive_or_missing_usable_kwh']==47 and rejected['gross_kw_invalid']==0
+          db.close()
+          assert sha(dbfile)==before
+          report={'source':'R31 saved checkpoint, no network source calls or ingestion','counts':counts,'aggregates':agg,'anti_joins':orphan,'rejected':rejected,'sensitivity_not_ISE_filter':{k:output(v) for k,v in sensitivity.items()},'database_sha256':before,'database_bytes':dbfile.stat().st_size,'original_result_sha256':sha(p/'RESULT.json'),'independent_second_SQL':'PASS','database_unchanged':True}
+          (o/'R32_SQL_QC.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
           PY
-      - name: Single bounded source operation
-        id: process
-        run: |
-          set +e
-          python -u research/g514_resume_tools/G5_14_R26_MASTR_CHECKPOINT.py --parser research/germany_ess_g514/G5_14_R23_BATTERY_RAW_REAGGREGATION_20261123.py --inventory g514_evidence/inventory.json --work g514_state --max-members 19 --max-requests 100 > g514_evidence/source.log 2>&1
-          rc=$?
-          cat g514_evidence/source.log
-          echo "$rc" > g514_evidence/process_exit.txt
-          if [ -f g514_state/RUN_RECEIPT.json ]; then cp g514_state/RUN_RECEIPT.json g514_evidence/; fi
-          if [ -f g514_state/RESULT.json ]; then cp g514_state/RESULT.json g514_evidence/; fi
-          test -f g514_evidence/RUN_RECEIPT.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          x=json.loads(Path('g514_evidence/RUN_RECEIPT.json').read_text()); assert x['fixture'] is False
-          assert x['completed_members'].get('catalog',0)==1 and x['completed_members'].get('sse',0)==29 and x['completed_members'].get('see',0)>=10
-          import sqlite3
-          with sqlite3.connect('file:g514_state/checkpoint.sqlite?mode=ro',uri=True) as db:
-              rows=[dict(zip(('name','kind','crc','rows'),r)) for r in db.execute('select name,kind,crc,rows from r26_members order by kind,name')]
-              counts={t:db.execute('select count(*) from '+t).fetchone()[0] for t in ('sse','see','see_link','r26_catalog')}
-          Path('g514_evidence/member_manifest.json').write_text(json.dumps({'members':rows,'table_counts':counts},indent=2))
-          PY
-      - name: Preserve checkpoint under immutable run key
-        if: always() && steps.process.outcome == 'success'
-        uses: actions/cache/save@v4
-        id: save
-        with:
-          path: g514_state
-          key: g514-20261001-r26-successor-46087800522-1
-      - name: Record durable checkpoint key and evidence
-        if: always()
-        run: |
-          mkdir -p g514_evidence
-          printf '%s\n' 'g514-20261001-r26-successor-46087800522-1' > g514_evidence/checkpoint_key.txt
-          printf '%s\n' '${{ steps.save.outcome }}' > g514_evidence/cache_save_outcome.txt
-          (cd g514_evidence && sha256sum *.json *.txt *.log *.zip 2>/dev/null > SHA256SUMS.txt) || true
-      - name: Upload receipt and source log
+          python -u g514_r32/R32_INDEPENDENT_SQL.py
+          (cd g514_r32 && sha256sum *.csv *.json *.py > SHA256SUMS.txt)
+      - name: Preserve SQL evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: g514-r26-evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: g514_evidence/
+          name: g514-r32-independent-sql
+          path: g514_r32/
           retention-days: 90
-      - name: Require genuine full census for full success
-        if: always()
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          p=Path('g514_evidence/RUN_RECEIPT.json')
-          assert p.exists(), 'No actual source receipt; no completion claim'
-          x=json.loads(p.read_text())
-          assert not x['fixture']
-          print('Actual completed members:',x['completed_members'])
-          assert x['full_complete'] and x['completed_members']=={'catalog':1,'sse':29,'see':29}, 'Bounded partial or blocked; inspect saved receipt'
-          assert Path('g514_evidence/RESULT.json').exists()
-          PY
+      - name: Preserve completed database separate from evictable cache
+        uses: actions/upload-artifact@v4
+        with:
+          name: g514-r31-complete-database
+          path: |
+            g514_state/checkpoint.sqlite
+            g514_state/RESULT.json
+            g514_state/RUN_RECEIPT.json
+          retention-days: 90
+          compression-level: 1

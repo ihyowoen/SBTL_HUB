@@ -13,6 +13,7 @@
 //   node scripts/lean_cards.mjs           # generate public projection from canonical full
 //   node scripts/lean_cards.mjs --check   # verify public projection exactly matches canonical full
 //   node scripts/lean_cards.mjs --dry     # preview generation without writing
+//   node scripts/lean_cards.mjs --check --observed-file PATH # compare captured endpoint body; no network
 import {
   readFileSync,
   writeFileSync,
@@ -22,6 +23,7 @@ import {
   statSync,
 } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { createHash } from "node:crypto";
 
 const KEEP = [
   "id", "region", "date", "cat", "sub_cat", "signal", "title", "sub",
@@ -35,7 +37,24 @@ const keepSet = new Set(KEEP);
 const args = process.argv.slice(2);
 const CHECK = args.includes("--check");
 const DRY = args.includes("--dry");
-const unknown = args.filter((arg) => !["--check", "--dry"].includes(arg));
+let observedPath = null;
+const unknown = [];
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === "--observed-file") {
+    if (observedPath !== null || !args[i + 1] || args[i + 1].startsWith("--")) {
+      console.error("FAIL: --observed-file requires exactly one path");
+      process.exit(2);
+    }
+    observedPath = args[++i];
+  } else if (!["--check", "--dry"].includes(arg)) {
+    unknown.push(arg);
+  }
+}
+if (observedPath !== null && (!CHECK || DRY)) {
+  console.error("FAIL: --observed-file requires --check");
+  process.exit(2);
+}
 
 if (CHECK && DRY) {
   console.error("FAIL: --check와 --dry는 함께 사용할 수 없음");
@@ -178,6 +197,39 @@ if (CHECK) {
     if (errors.length > 8) console.error(`… 외 ${errors.length - 8}건`);
     console.error("\n'node scripts/lean_cards.mjs'로 canonical full에서 public projection을 재생성할 것");
     process.exit(1);
+  }
+  if (observedPath !== null) {
+    try {
+      const observedStat = statSync(observedPath);
+      if (!observedStat.isFile()) throw new Error("observed body must be a regular file");
+      for (const sourcePath of [FULL_PATH, LEAN_PATH]) {
+        const sourceStat = statSync(sourcePath);
+        if (realpathSync(observedPath) === realpathSync(sourcePath) ||
+            (observedStat.dev === sourceStat.dev && observedStat.ino === sourceStat.ino)) {
+          throw new Error("observed file aliases a repository input");
+        }
+      }
+      const observed = readFileSync(observedPath);
+      const expected = Buffer.from(output, "utf8");
+      const lean = readFileSync(LEAN_PATH);
+      if (!lean.equals(expected) || !observed.equals(expected)) {
+        throw new Error("observed bytes differ from exact canonical projection");
+      }
+      const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+      console.log(JSON.stringify({
+        status: "PASS_DATA_BYTES_ONLY",
+        card_count: full.cards.length,
+        full_sha256: sha256(readFileSync(FULL_PATH)),
+        lean_sha256: sha256(lean),
+        observed_sha256: sha256(observed),
+        http_capture_verified: false,
+        deployment_verified: false,
+        ui_verified: false,
+      }));
+    } catch (error) {
+      console.error("FAIL: observed data —", error.message);
+      process.exit(1);
+    }
   }
   console.log(`PASS: public ${publicLoaded.doc.cards.length}장 ≡ canonical full 정확 사영 (KEEP ${KEEP.length})`);
   process.exit(0);

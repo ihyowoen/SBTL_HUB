@@ -32,7 +32,7 @@ Execute formal Stage B as two ordered editorial steps: B-1 research handoff, the
 
 B (researcher) reads the linked source bodies, original announcements, filings, annexes, relevant tables and notes, corrections and contrary evidence. B hands research.json, source locations, claim support and unresolved questions to C (writer). C writes the Korean card in writing.json using that evidence and returns new factual questions to B. Bind the resulting stage_b.json and exact copy revision for a separate independent reviewer. The reviewer reads the sources before comparing the submitted draft and records a disposition for that revision. Changed claims return for review. Run4 is a compatibility case; these responsibilities apply across runs.
 
-In the existing artifact and validator names below, formal Stage B packages research and authored copy; formal Stage C records the independent review. Use researcher, writer and independent reviewer in assignments to avoid conflating the writer with the review gate.
+B-1 and B-2 preserve the exact research-to-writing binding, claim-level source scope, the proposed editorial route and target identity, and the actual before/after delta for reinforcement. The named Stage B/C prompts define the executable per-candidate handoff check; the ordinary native stage validators remain required. In the existing artifact and validator names below, formal Stage B packages research and authored copy; formal Stage C records the independent review. Use researcher, writer and independent reviewer in assignments to avoid conflating the writer with the review gate.
 
 ## 2. Stage B — Evidence and draft
 

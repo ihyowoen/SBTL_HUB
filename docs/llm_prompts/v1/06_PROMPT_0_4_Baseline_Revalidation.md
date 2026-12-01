@@ -8,7 +8,7 @@ Determine whether each latest `accepted_fact_safe` card is still addable against
 
 **This is not the first Related audit.** Stage A pre-passed lineage, Stage B resolved evidence, and Stage C locked it. 0.4 revalidates identity/lineage after baseline movement and current-batch interaction.
 
-Use only latest accepted versions. Re-lock current main/full SHA. If baseline moved, use the new baseline and record it.
+Use only latest accepted versions. Reconcile each candidate with its exact current research/writing/B/C tuple and actual accepted C disposition. An older accepted draft with a replacement pending is history, not the approval of that replacement. An unpublished current-run representative is not an existing published card. For same-event source transfers, track the contributing candidate separately and do not double-count it as an insert. For a genuinely published-card reinforcement/update, preserve the exact production ID, before/after evidence and mutation intention; do not force it into a new-card passing bucket. If the current formal A→0.7 chain cannot represent the update without contradicting its own native contract, hold the operation and route the contract defect for a bounded repair rather than bypassing the gates or silently changing mutation mode. Re-lock current main/full SHA. If baseline moved, use the new baseline and record it.
 
 Checks: exact/canonical URL, normalized title and source-story collision, event fingerprint/broader representative coverage, Stage C locked relation and predecessor/successor judgment, fresh anchor, candidate-to-candidate edges, stale republication, target existence, update/reinforcement opportunity, and card-ID/date implications.
 
@@ -17,6 +17,7 @@ Checks: exact/canonical URL, normalized title and source-story collision, event 
 The artifact envelope must declare:
 
 - `stage: "0.4"`
+- `run_id` equal to the independently locked formal run envelope
 - a passing `status`
 - `base_main_commit_sha` equal to the exact current run `base_main_commit_sha`
 - `base_full_blob_sha` equal to the exact current run `base_full_blob_sha`
@@ -46,4 +47,6 @@ Reset downstream publish-readiness flags. Addable means safe to continue through
 
 Before 0.5, the artifact must pass:
 
-`python validation_scripts/stage_artifact_contract_check.py 0.4 <PROMPT_0_4_JSON>`
+`python validation_scripts/stage_artifact_contract_check.py 0.4 <PROMPT_0_4_JSON> --formal-run-binding <LOCKED_RUN_BINDING_JSON>`
+
+This catches missing run_id/baseline drift at this stage. Preserve partition scope, passed IDs and every held/deferred ID; do not call a partition result the entire run's 0.4 exit.

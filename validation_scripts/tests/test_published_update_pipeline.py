@@ -42,6 +42,10 @@ def canonical_hash(value):
 
 class UpdatePipelineFixture:
     """Build a complete, independently executable contract example."""
+    candidate_full_ref = 'runs/candidate/cards.full.json'
+    candidate_lean_ref = 'runs/candidate/cards.json'
+    run_audit_ref = 'runs/run-audit.json'
+
     def __init__(self, root, *, legacy=False, correction=False, grouped=False):
         self.root = Path(root)
         for folder in ('scripts', 'validation_scripts', 'schemas', 'docs', 'contracts'):
@@ -100,6 +104,7 @@ class UpdatePipelineFixture:
         self.build_author_and_review()
         self.build_later_stages()
         self.build_run_and_governance()
+        self.build_run_audit()
 
     def command(self, *args):
         return subprocess.run(list(args), cwd=self.root, text=True, capture_output=True)
@@ -375,6 +380,38 @@ class UpdatePipelineFixture:
                               'expected_before':1,'expected_after':1,'reviewed_operations_sha256':op_hash})
         self.write('runs/0.7c.json',c)
 
+    def build_run_audit(self):
+        # Capture native output bytes without replacing the fixture's locked baseline.
+        # These review declarations are synthetic machine-test inputs, not approval.
+        report_ref = 'runs/candidate/apply-report.json'
+        process = self.native('scripts/apply_card_run.mjs', '--run', 'runs/card-run.json',
+                              '--apply', '--output', self.candidate_full_ref,
+                              '--lean-path', self.candidate_lean_ref, '--report', report_ref)
+        if process.returncode:
+            raise AssertionError(process.stdout + '\n' + process.stderr)
+        report = self.read(report_ref)
+        operations = self.run['operations']
+        self.write(self.run_audit_ref, dict(self.lock,
+            schema='card_run_audit_v1', status='PASS_WITH_DECLARED_RESIDUAL_RISK',
+            audit_complete=True, reviewer_independence='SEPARATE_PASS',
+            reviewer_id='synthetic-run-audit-reviewer',
+            residual_risks=['Synthetic fixture proves machine bindings, not an actual independent editorial approval.'],
+            document_universe_manifest_ref=self.run['document_universe_manifest_ref'],
+            coverage_discovery_ref=self.run['coverage_discovery_ref'],
+            independent_completeness_ref=self.run['independent_completeness_ref'],
+            expected_before=self.run['expected_before'], expected_after=self.run['expected_after'],
+            reviewed_operations_sha256=canonical_hash(operations),
+            inserted_ids=[operation['card']['id'] for operation in operations['insert']],
+            updated_ids=[operation['id'] for operation in operations['update']],
+            related_additions=[{key:operation[key] for key in ('source_id', 'target_id', 'direction')}
+                               for operation in operations['related_add']],
+            zero_deletion_assertion=report['delete_count'] == 0,
+            zero_related_remove_assertion=(report['related_remove_count'] == 0 and report['existing_related_preserved']),
+            full_output_sha256=digest(self.root/self.candidate_full_ref),
+            lean_output_sha256=digest(self.root/self.candidate_lean_ref)))
+        self.run['audit_refs'].append(self.run_audit_ref)
+        self.write('runs/card-run.json', self.run)
+
     def native(self, script, *args):
         program='node' if script.endswith('.mjs') else sys.executable
         if script == 'scripts/apply_card_run.mjs':
@@ -412,17 +449,53 @@ class PublishedUpdatePipelineTests(unittest.TestCase):
         self.assertPass(f.native('scripts/validate_card_run_v4_hardening.mjs','--run','runs/card-run.json'))
         self.assertPass(f.native('scripts/apply_card_run.mjs','--run','runs/card-run.json','--apply','--skip-lean'))
         self.assertEqual(f.read('data/cards.full.json')['cards'],[f.after])
-        self.assertPass(f.native('scripts/validate_prompt_0_8_semantic_gate.mjs','--run','runs/card-run.json','--ledger','runs/ids.json'))
-        self.assertEqual(f.read('runs/ids.json')['ids'],[f.before['id']])
+        merge_prep_ref = self.assertPass(f.native('scripts/validate_prompt_0_8_semantic_gate.mjs',
+            '--run','runs/card-run.json','--full','data/cards.full.json','--ledger','runs/ids.json')).stdout.strip()
+        self.assertEqual(merge_prep_ref, 'runs/stage-0.8.json')
+        self.assertEqual(f.read('runs/ids.json'), {
+            'schema':'prompt_0_8_current_run_id_ledger_v1',
+            'ids':[f.before['id']], 'operation_ids':[f.before['id']]})
         for script, flags in (
             ('related_lifecycle_check.py', ['--require-contract']),
             ('evidence_qc_v8_check.py', []),
             ('date_role_freshness_check.py', ['--require-date-role']),
         ):
             self.assertPass(f.native('validation_scripts/'+script, 'data/cards.full.json', *flags, '--new-id-file','runs/ids.json'))
+        self.assertPass(f.native('validation_scripts/stage_artifact_contract_check.py','0.8',merge_prep_ref))
         self.assertPass(f.native('scripts/lean_cards.mjs'))
         self.assertPass(f.native('scripts/lean_cards.mjs','--check'))
+        self.assertPass(f.native('scripts/validate_card_run_audits_dispatch.mjs','--run','runs/card-run.json',
+                                '--full','data/cards.full.json','--lean','public/data/cards.json'))
         self.assertPass(f.native('scripts/apply_card_run.mjs','--run','runs/card-run.json','--verify'))
+
+    def test_final_run_audit_requires_exact_operations_and_output_bytes(self):
+        f=self.fixture
+        args=('--run','runs/card-run.json','--full',f.candidate_full_ref,'--lean',f.candidate_lean_ref)
+        audit_refs=list(f.run['audit_refs'])
+        f.run['audit_refs']=['runs/stage-0.8.json']
+        f.write('runs/card-run.json',f.run)
+        self.assertBlocked(f.native('scripts/validate_card_run_audits_dispatch.mjs',*args),
+                           'BLOCKED_RUN_AUDIT_MISSING')
+        f.run['audit_refs']=audit_refs
+        f.write('runs/card-run.json',f.run)
+        self.assertPass(f.native('scripts/validate_card_run_audits_dispatch.mjs',*args))
+
+        reason=f.operation['reason']
+        f.operation['reason']='Changed after the synthetic final run audit'
+        f.write('runs/card-run.json',f.run)
+        self.assertBlocked(f.native('scripts/validate_card_run_audits_dispatch.mjs',*args),
+                           'BLOCKED_RUN_AUDIT_OPERATIONS_MISMATCH')
+        f.operation['reason']=reason
+        f.write('runs/card-run.json',f.run)
+        for ref in (f.candidate_full_ref, f.candidate_lean_ref):
+            with self.subTest(output=ref):
+                path=f.root/ref
+                original=path.read_bytes()
+                # Semantically identical JSON must still invalidate its exact-byte audit.
+                path.write_bytes(original+b'\n')
+                self.assertBlocked(f.native('scripts/validate_card_run_audits_dispatch.mjs',*args),
+                                   'BLOCKED_RUN_AUDIT_OUTPUT_MISMATCH')
+                path.write_bytes(original)
 
     def test_legacy_target_without_original_spec_passes(self):
         with tempfile.TemporaryDirectory(prefix='legacy-update-native-') as root:

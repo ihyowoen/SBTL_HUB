@@ -77,6 +77,12 @@ Inventory every `docs/**` path. Fully read every active canonical/validator/appl
 
 ## 4. Raw input audit
 
+For a Revolution collection run, identify the actual export, cutoff, article IDs and source-packet references from that run. Record the mapping from the supplied fields to the audit inputs. Reconcile article IDs and document-only records separately. Track missing or mismatched source text against its original ID for recovery. Collector triage, when present, is collection metadata. Its absence does not exclude a story; its presence does not supply an editorial decision. Carry the entire reconciled article population into editorial consideration.
+
+When resuming the same run, reconcile the latest verified ledger, input hashes, governing baseline and reviewed draft versions. Reuse completed work whose dependencies still match. Route a changed input, claim or draft to its affected checks. A checkpoint is a recovery point: after saving, continue the next eligible item. While independent review is pending, complete other available research, revisions and writing. Hand off the exact draft version with claim-level source locations, prior-card comparison, changes, unresolved questions and validator results. Maintain independent review without requiring the user to relay routine handoffs where a shared queue is available.
+
+Record a disposition for every selected candidate. Apply supported corrections and additions to the existing representative card. For candidates still below the publication standard after source recovery and revision, record the evidence sought, remaining question and reopening condition. Use the accepted changes for release under the existing downstream gates. Track upload-ready files separately from production verification at 0.9.
+
 Audit schema/run metadata, story counts/statuses, usable text/source packets, date/region/source distribution, future/stale dates, exact/canonical URL duplicates, headline similarity, syndicated/cross-language same-event reporting, publication/event-date mismatch, source/body mismatch, malformed grouping, and cross-run story-ID collision risk.
 
 Upstream labels are not final card decisions.

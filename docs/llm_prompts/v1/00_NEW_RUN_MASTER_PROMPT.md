@@ -52,7 +52,7 @@ For a **formal card run**, every ordinary candidate artifact emitted by Stage A,
 
 The three run/baseline values must exactly equal the subsequent `card-run.json`. `stage` is explicit and authoritative; bucket-name inference is not a production substitute. `0.2R`/`0.3R` never substitute for re-established B/C outputs. If any ordinary stage artifact lacks or mismatches these bindings, stop and regenerate/revalidate the affected stage chain before 0.8.
 
-This envelope is the shared producer contract for the seven ordinary stage prompts and is machine-enforced by the formal card-run hardeners.
+This envelope is the shared producer contract for the seven ordinary stage prompts and is machine-enforced by the formal card-run hardeners. Freeze a separate run-binding JSON with these three exact run/baseline fields when locking the run. For formal stage-artifact checks, pass `--formal-run-binding LOCKED_RUN_BINDING.json` to the native checker so a missing/mismatched run or baseline is caught at stage exit rather than first appearing at 0.8. Never construct the expected binding from the stage artifact being checked. Partial candidate batches explicitly declare their scope and pending/held identities; a local checker pass does not authorize the whole stage.
 
 ## 2. Baseline lock
 

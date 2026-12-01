@@ -9,6 +9,29 @@ Six rounds: (1) universe accounting; (2) existing-full duplicate/reinforcement/u
 
 Recheck mandatory regions/topics and zero-coverage structural lenses. Do not force cards for balance.
 
+## Six-round execution receipt
+
+Contract: `SIX_ROUND_OPERATION_BINDING_V1`.
+
+For new runs whose locked canonical policy contains this contract, a summary PASS, self-reported booleans or the operations hash alone is insufficient. Complete all six rounds independently of research/drafting/authoring. Record the actual distinct `reviewer_id` and non-empty `authoring_actor_ids[]` (not overlapping the reviewer). Never invent an identity or claim independence when a separate reviewer is unavailable.
+
+The machine-bound `six_round_review[]` must contain exactly six rows in this order:
+
+| round | name |
+|---|---|
+| 1 | `universe_accounting` |
+| 2 | `baseline_duplicate_reinforcement_followup` |
+| 3 | `event_stage_lineage` |
+| 4 | `fact_claim_completeness` |
+| 5 | `news_value_scoring_caps_urgency` |
+| 6 | `exclusion_rescue_red_team` |
+
+Each row contains `round`, `name`, `status: "PASS"` only after that round actually passes, a concrete non-empty `finding`, the exact `reviewed_operations_sha256`, and non-empty unique `checked_artifact_refs[]` pointing to the repository JSON evidence actually examined. In round 2 compare each existing-card candidate to the exact canonical target; distinguish an unpublished representative's revision, an already-published correction/reinforcement and a genuinely new follow-up. Record the actual before/after claim and source delta; do not force a published update into the new-card strict bucket.
+
+Include `six_round_contract: "SIX_ROUND_OPERATION_BINDING_V1"` and `operation_freeze` containing `status: "PASS"`, the exact insert/update/related_add counts, expected_before, expected_after and reviewed_operations_sha256. The count and hash must match the final card-run. The locked-policy gate in `scripts/validate_card_run_stage_artifacts.mjs` blocks missing, duplicated, failed or stale rounds, missing artifact references, conflicting recorded reviewer identity and mismatched counts. It complements (does not replace) semantic QC, terminal identity accounting and independent source review. A mechanically valid receipt does not establish that the recorded human/model review truly occurred.
+
+Do not retroactively fabricate these fields for historical runs under earlier locked policy. Any incomplete round blocks a new authorization.
+
 ## Formal card-run binding
 
 Before authorizing Prompt 0.8, prepare the exact proposed current-run operation set (`insert`, `update`, `related_add`) **without mutating canonical data** and calculate its stable SHA-256 using the same canonical operation serialization as the card-run engine. The independent reviewer must review that exact operation set, not a later silently changed set.

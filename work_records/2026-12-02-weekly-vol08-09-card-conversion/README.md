@@ -18,7 +18,7 @@
 | selection_record.json | 삭제·유지 결정 기록 |
 | HASHES.txt | 파일별 SHA-256 |
 
-이 폴더는 작업 기록이다. HUB 카드 데이터(data/cards.full.json, public/data/cards.json)와 카드 반영 절차 파일(runs/, direct-adds/)은 건드리지 않는다. 여기 있는 카드 JSON은 게시 전 원고이고, 게시는 별도 PR로 한다.
+이 폴더는 작업 기록이다. docs/** 는 문서 등록부(lifecycle registry)가 잠가 둔 경로라서 기록은 저장소 최상위 work_records/ 에 둔다. HUB 카드 데이터(data/cards.full.json, public/data/cards.json)와 카드 반영 절차 파일(runs/, direct-adds/)은 건드리지 않는다. 여기 있는 카드 JSON은 게시 전 원고이고, 게시는 별도 PR로 한다.
 
 ## 다음에 이어서 할 일
 

@@ -1,0 +1,337 @@
+{
+  "schema": "manual_direct_add_v2",
+  "status": "PASS",
+  "direct_add_id": "WEEKLY_VOL01_BATCH1_SIX_WITH_AUDITED_RELATED_20261223",
+  "review_mode": "already_reviewed_bounded_direct_add",
+  "formal_full_run_claimed": false,
+  "base_main_commit_sha": "049b9273844f6b35dabf13b4281b4db8b3caa1a5",
+  "base_full_blob_sha": "575fd6c2567e5c09621f0438ba8c686b68df62f1",
+  "expected_before": 1684,
+  "expected_after": 1690,
+  "output_updated": "2026-12-23T11:58:02Z",
+  "operations": {
+    "add": [
+      "2026-08-13_US_03",
+      "2026-08-28_KR_02",
+      "2026-08-31_US_04",
+      "2026-09-01_KR_01",
+      "2026-09-07_KR_02",
+      "2026-09-09_KR_01"
+    ],
+    "update": [
+      "2026-11-13_KR_02"
+    ],
+    "id_migration": []
+  },
+  "editorial_attestation": {
+    "policy_version": "EMBEDDED_NEWS_VALUE_SELECTION_V4",
+    "additions": [
+      {
+        "id": "2026-08-13_US_03",
+        "execution_credibility_gate": "PASS",
+        "independent_cardability_gate": "PASS",
+        "anchor_classes": [
+          "policy_regulatory_anchor"
+        ],
+        "selection_route": "structural_non_execution_route",
+        "decision_news_value_score": 53,
+        "decision_value_breakdown": {
+          "market_structure_competition": 16,
+          "supply_demand_price_utilisation": 12,
+          "technology_performance_safety": 0,
+          "cashflow_asset_value": 8,
+          "law_policy_market_access": 10,
+          "systemic_scale": 2,
+          "persistence_irreversibility": 3,
+          "decision_urgency_actionability": 2
+        },
+        "decision_value_classification": "standard_monitoring",
+        "publication_urgency": "near_term",
+        "systemic_scale_denominator": null,
+        "denominator_gap": "분모로 쓸 시장 전체 수치를 1차 자료에서 확인하지 못했다.",
+        "technology_evidence_level": "not_applicable",
+        "policy_stage": 3,
+        "novelty_cap_basis": "none",
+        "prior_state": "드론 232조 관세 관련 기존 카드 없음",
+        "new_verified_fact": "8월 13일 포고문 11055호 서명. 25kg 초과 무인기 등 100%, 25kg 이하 25%, 9월 3일 발효. 한국 등 6개 지역 15% 상한(원산지 증명 조건). 부속서에 HTS 8507 없음",
+        "changed_judgment": "드론 완제품과 기체 부품은 관세 대상이 됐고 배터리는 외국 의존 부품으로 꼽혔으나 관세 품목에서 빠졌다",
+        "evidence_review_summary": "2026-12-23 작성자가 근거표의 원문을 열어 제목·부제·사실의 수치와 귀속을 대조했고, 독립 검토자가 원문을 따로 열어 여러 차례에 걸쳐 사실 안전 판정을 냈다.",
+        "next_confirmation_points": [
+          "상무부의 원산지 증명 절차 공고",
+          "2027년 2월 9일 부속서 III 발효"
+        ],
+        "inclusion_decision": "owner_override_include",
+        "owner_override_reason": "편집자(Claire) 결정(2026-12-23 VOL.01 선별 목록 확정과 게시 지시): SBTL WEEKLY VOL.01 발행 기사를 근거를 다시 확인한 뒤 HUB에 남긴다. 표준 포함 점수(55)에는 못 미친다. 항목 사유: 드론·방산 배터리 수요처에 직접 걸리는 미국 통상 조치.",
+        "structural_non_execution_reason": "사건이 계약 체결·착공·가동 같은 집행 행위가 아니라 법령·발표·보도·회사 설명이다.",
+        "why_execution_event_not_required": "1차 자료나 귀속이 분명한 보도가 판단을 바꾸는 근거이고, 집행 사건을 기다리지 않아도 검증할 수 있다."
+      },
+      {
+        "id": "2026-08-28_KR_02",
+        "execution_credibility_gate": "PASS",
+        "independent_cardability_gate": "PASS",
+        "anchor_classes": [
+          "data_financial_anchor",
+          "strategic_behavior_anchor"
+        ],
+        "selection_route": "structural_non_execution_route",
+        "decision_news_value_score": 33,
+        "decision_value_breakdown": {
+          "market_structure_competition": 10,
+          "supply_demand_price_utilisation": 14,
+          "technology_performance_safety": 0,
+          "cashflow_asset_value": 6,
+          "law_policy_market_access": 0,
+          "systemic_scale": 1,
+          "persistence_irreversibility": 1,
+          "decision_urgency_actionability": 1
+        },
+        "decision_value_classification": "context_or_reinforcement",
+        "publication_urgency": "monitor",
+        "systemic_scale_denominator": null,
+        "denominator_gap": "분모로 쓸 시장 전체 수치를 1차 자료에서 확인하지 못했다.",
+        "technology_evidence_level": "not_applicable",
+        "policy_stage": null,
+        "novelty_cap_basis": "none",
+        "prior_state": "2026-07-03_KR_01: 포승공장 양산 개시, ESS용 승인 진행",
+        "new_verified_fact": "8월 28일 주주 질의응답: 에너지소재 매출 전년 동분기 대비 약 260% 성장, 전자소재사업부 적자 요인, 포승 2라인 변경 계획 없음, 폴란드 조절·인도네시아 증가",
+        "changed_judgment": "포승 가동률 상승이 하반기 ESS 승인을 전제로 하고 사업부는 적자라는 점이 회사 답변으로 확인됐다",
+        "evidence_review_summary": "2026-12-23 작성자가 근거표의 원문을 열어 제목·부제·사실의 수치와 귀속을 대조했고, 독립 검토자가 원문을 따로 열어 여러 차례에 걸쳐 사실 안전 판정을 냈다.",
+        "next_confirmation_points": [
+          "3분기 실적의 E-소재 손익과 가동률",
+          "포승공장 ESS용 승인"
+        ],
+        "inclusion_decision": "owner_override_include",
+        "owner_override_reason": "편집자(Claire) 결정(2026-12-23 VOL.01 선별 목록 확정과 게시 지시): SBTL WEEKLY VOL.01 발행 기사를 근거를 다시 확인한 뒤 HUB에 남긴다. 표준 포함 점수(55)에는 못 미친다. 항목 사유: 파우치 필름 직접 경쟁사의 가동률·수출·증설 계획.",
+        "structural_non_execution_reason": "사건이 계약 체결·착공·가동 같은 집행 행위가 아니라 법령·발표·보도·회사 설명이다.",
+        "why_execution_event_not_required": "1차 자료나 귀속이 분명한 보도가 판단을 바꾸는 근거이고, 집행 사건을 기다리지 않아도 검증할 수 있다."
+      },
+      {
+        "id": "2026-08-31_US_04",
+        "execution_credibility_gate": "PASS",
+        "independent_cardability_gate": "PASS",
+        "anchor_classes": [
+          "policy_regulatory_anchor"
+        ],
+        "selection_route": "structural_non_execution_route",
+        "decision_news_value_score": 39,
+        "decision_value_breakdown": {
+          "market_structure_competition": 14,
+          "supply_demand_price_utilisation": 4,
+          "technology_performance_safety": 0,
+          "cashflow_asset_value": 4,
+          "law_policy_market_access": 10,
+          "systemic_scale": 2,
+          "persistence_irreversibility": 3,
+          "decision_urgency_actionability": 2
+        },
+        "decision_value_classification": "context_or_reinforcement",
+        "publication_urgency": "monitor",
+        "systemic_scale_denominator": null,
+        "denominator_gap": "분모로 쓸 시장 전체 수치를 1차 자료에서 확인하지 못했다.",
+        "technology_evidence_level": "not_applicable",
+        "policy_stage": 3,
+        "novelty_cap_basis": "repeated_announcement_no_new_fact",
+        "prior_state": "국방수권법 154조와 4865조를 함께 다룬 기존 카드 없음",
+        "new_verified_fact": "154조(2023년 12월 제정)는 2027년 10월 1일부터 지정 6개사 배터리의 국방 조달을 제한하고, 4865조(2025년 12월 신설)는 2028년 1월 1일부터 차례로 소재·기술 요건을 적용한다",
+        "changed_judgment": "국방 조달 자격이 셀 제조사 이름에서 소재 조달처와 기술 라이선스까지 내려갔다",
+        "evidence_review_summary": "2026-12-23 작성자가 근거표의 원문을 열어 제목·부제·사실의 수치와 귀속을 대조했고, 독립 검토자가 원문을 따로 열어 여러 차례에 걸쳐 사실 안전 판정을 냈다.",
+        "next_confirmation_points": [
+          "DFARS 개정 조문",
+          "154조와 4865조 면제의 운용"
+        ],
+        "inclusion_decision": "owner_override_include",
+        "owner_override_reason": "편집자(Claire) 결정(2026-12-23 VOL.01 선별 목록 확정과 게시 지시): SBTL WEEKLY VOL.01 발행 기사를 근거를 다시 확인한 뒤 HUB에 남긴다. 표준 포함 점수(55)에는 못 미친다. 항목 사유: 드론·방산 배터리 공급망의 조달 자격을 정하는 조문. 카드 날짜는 편집자 지시에 따른 8월 말 배치.",
+        "structural_non_execution_reason": "사건이 계약 체결·착공·가동 같은 집행 행위가 아니라 법령·발표·보도·회사 설명이다.",
+        "why_execution_event_not_required": "1차 자료나 귀속이 분명한 보도가 판단을 바꾸는 근거이고, 집행 사건을 기다리지 않아도 검증할 수 있다."
+      },
+      {
+        "id": "2026-09-01_KR_01",
+        "execution_credibility_gate": "PASS",
+        "independent_cardability_gate": "PASS",
+        "anchor_classes": [
+          "strategic_behavior_anchor",
+          "technology_commercialization_anchor"
+        ],
+        "selection_route": "structural_non_execution_route",
+        "decision_news_value_score": 38,
+        "decision_value_breakdown": {
+          "market_structure_competition": 12,
+          "supply_demand_price_utilisation": 8,
+          "technology_performance_safety": 3,
+          "cashflow_asset_value": 5,
+          "law_policy_market_access": 6,
+          "systemic_scale": 1,
+          "persistence_irreversibility": 2,
+          "decision_urgency_actionability": 1
+        },
+        "decision_value_classification": "context_or_reinforcement",
+        "publication_urgency": "monitor",
+        "systemic_scale_denominator": null,
+        "denominator_gap": "분모로 쓸 시장 전체 수치를 1차 자료에서 확인하지 못했다.",
+        "technology_evidence_level": "company_target_or_unsupported_claim",
+        "policy_stage": null,
+        "novelty_cap_basis": "company_target_without_validation_or_effect",
+        "prior_state": "Enovix 한국 공장 관련 기존 카드 없음",
+        "new_verified_fact": "9월 1일 발표: 한국 생산 드론·방산 배터리의 미 무역협정법 충족, 한국 드론 배터리 생산능력 2027년 중반까지 두 배, 2분기 사업 기회 1억달러 초과",
+        "changed_judgment": "한국 생산이 미국 정부 조달의 원산지 요건을 채우는 근거로 제시됐다",
+        "evidence_review_summary": "2026-12-23 작성자가 근거표의 원문을 열어 제목·부제·사실의 수치와 귀속을 대조했고, 독립 검토자가 원문을 따로 열어 여러 차례에 걸쳐 사실 안전 판정을 냈다.",
+        "next_confirmation_points": [
+          "분기 실적의 드론·방산 매출",
+          "새 생산능력의 2027년 가동"
+        ],
+        "inclusion_decision": "owner_override_include",
+        "owner_override_reason": "편집자(Claire) 결정(2026-12-23 VOL.01 선별 목록 확정과 게시 지시): SBTL WEEKLY VOL.01 발행 기사를 근거를 다시 확인한 뒤 HUB에 남긴다. 표준 포함 점수(55)에는 못 미친다. 항목 사유: 한국 생산 드론·방산 배터리의 미국 조달 자격.",
+        "structural_non_execution_reason": "사건이 계약 체결·착공·가동 같은 집행 행위가 아니라 법령·발표·보도·회사 설명이다.",
+        "why_execution_event_not_required": "1차 자료나 귀속이 분명한 보도가 판단을 바꾸는 근거이고, 집행 사건을 기다리지 않아도 검증할 수 있다."
+      },
+      {
+        "id": "2026-09-07_KR_02",
+        "execution_credibility_gate": "PASS",
+        "independent_cardability_gate": "PASS",
+        "anchor_classes": [
+          "data_financial_anchor",
+          "strategic_behavior_anchor"
+        ],
+        "selection_route": "structural_non_execution_route",
+        "decision_news_value_score": 35,
+        "decision_value_breakdown": {
+          "market_structure_competition": 12,
+          "supply_demand_price_utilisation": 10,
+          "technology_performance_safety": 0,
+          "cashflow_asset_value": 8,
+          "law_policy_market_access": 0,
+          "systemic_scale": 2,
+          "persistence_irreversibility": 2,
+          "decision_urgency_actionability": 1
+        },
+        "decision_value_classification": "context_or_reinforcement",
+        "publication_urgency": "monitor",
+        "systemic_scale_denominator": null,
+        "denominator_gap": "분모로 쓸 시장 전체 수치를 1차 자료에서 확인하지 못했다.",
+        "technology_evidence_level": "not_applicable",
+        "policy_stage": null,
+        "novelty_cap_basis": "none",
+        "prior_state": "세방리튬배터리 관련 기존 카드 없음",
+        "new_verified_fact": "9월 7일 한국경제 보도: 현대차 하이브리드·LG에너지솔루션 ESS 배터리팩 수주, 합산 3조원 이상 추정. 공시: 유상증자 1,000억원, 오하이오 법인 출자 1,068.9억원",
+        "changed_judgment": "배터리팩 조립 전문업체가 완성차와 셀 제조사 물량을 조 단위로 받는다는 보도가 나왔고 북미 출자는 공시로 확인됐다",
+        "evidence_review_summary": "2026-12-23 작성자가 근거표의 원문을 열어 제목·부제·사실의 수치와 귀속을 대조했고, 독립 검토자가 원문을 따로 열어 여러 차례에 걸쳐 사실 안전 판정을 냈다.",
+        "next_confirmation_points": [
+          "세방전지 정기보고서의 세방리튬배터리 매출",
+          "오하이오 법인 가동"
+        ],
+        "inclusion_decision": "owner_override_include",
+        "owner_override_reason": "편집자(Claire) 결정(2026-12-23 VOL.01 선별 목록 확정과 게시 지시): SBTL WEEKLY VOL.01 발행 기사를 근거를 다시 확인한 뒤 HUB에 남긴다. 표준 포함 점수(55)에는 못 미친다. 항목 사유: ESS·하이브리드 배터리팩 외주 물량과 북미 투자.",
+        "structural_non_execution_reason": "사건이 계약 체결·착공·가동 같은 집행 행위가 아니라 법령·발표·보도·회사 설명이다.",
+        "why_execution_event_not_required": "1차 자료나 귀속이 분명한 보도가 판단을 바꾸는 근거이고, 집행 사건을 기다리지 않아도 검증할 수 있다."
+      },
+      {
+        "id": "2026-09-09_KR_01",
+        "execution_credibility_gate": "PASS",
+        "independent_cardability_gate": "PASS",
+        "anchor_classes": [
+          "strategic_behavior_anchor"
+        ],
+        "selection_route": "structural_non_execution_route",
+        "decision_news_value_score": 42,
+        "decision_value_breakdown": {
+          "market_structure_competition": 15,
+          "supply_demand_price_utilisation": 10,
+          "technology_performance_safety": 0,
+          "cashflow_asset_value": 6,
+          "law_policy_market_access": 5,
+          "systemic_scale": 2,
+          "persistence_irreversibility": 2,
+          "decision_urgency_actionability": 2
+        },
+        "decision_value_classification": "standard_monitoring",
+        "publication_urgency": "near_term",
+        "systemic_scale_denominator": null,
+        "denominator_gap": "분모로 쓸 시장 전체 수치를 1차 자료에서 확인하지 못했다.",
+        "technology_evidence_level": "not_applicable",
+        "policy_stage": null,
+        "novelty_cap_basis": "none",
+        "prior_state": "삼성SDI의 미국 LFP ESS 전환(2026-07-05_KR_01)과 엘앤에프 LFP 양극재 계약(2026-04-21_KR_01)은 카드로 있음. Sungrow 조달 보도는 없음",
+        "new_verified_fact": "9월 9일 ESS News: Sungrow가 미국 납품용 ESS 셀을 삼성SDI에서 조달 추진. 8월 31일 디일렉이 보도한 3년·수조원대 LFP 공급 계약 조율의 상대라고 관계자가 확인",
+        "changed_judgment": "중국 ESS 시스템 업체가 미국 납품용 셀을 한국 업체에서 구하는 사례가 보도됐다",
+        "evidence_review_summary": "2026-12-23 작성자가 근거표의 원문을 열어 제목·부제·사실의 수치와 귀속을 대조했고, 독립 검토자가 원문을 따로 열어 여러 차례에 걸쳐 사실 안전 판정을 냈다.",
+        "next_confirmation_points": [
+          "삼성SDI의 공급계약 공시",
+          "4분기 본계약 체결 여부"
+        ],
+        "inclusion_decision": "owner_override_include",
+        "owner_override_reason": "편집자(Claire) 결정(2026-12-23 VOL.01 선별 목록 확정과 게시 지시): SBTL WEEKLY VOL.01 발행 기사를 근거를 다시 확인한 뒤 HUB에 남긴다. 표준 포함 점수(55)에는 못 미친다. 항목 사유: 한국 셀 업체의 미국 ESS 고객군 변화.",
+        "structural_non_execution_reason": "사건이 계약 체결·착공·가동 같은 집행 행위가 아니라 법령·발표·보도·회사 설명이다.",
+        "why_execution_event_not_required": "1차 자료나 귀속이 분명한 보도가 판단을 바꾸는 근거이고, 집행 사건을 기다리지 않아도 검증할 수 있다."
+      }
+    ],
+    "updates": [
+      {
+        "id": "2026-11-13_KR_02",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "8월 28일 주주 질의응답 카드(2026-08-28_KR_02)가 새로 들어가 3분기 카드의 직접 선행 카드가 됐다. 본문은 그대로 두고 링크만 더한다.",
+        "evidence_review_summary": "독립 검토자가 두 카드와 원문(분기보고서, 질의응답)을 대조해 직접 계보와 후속 요건을 확인했다(2026-12-23)."
+      }
+    ]
+  },
+  "related_attestation": {
+    "policy_version": "DIRECT_ADD_AUDITED_RELATED_V1",
+    "edges": [
+      {
+        "source_id": "2026-08-28_KR_02",
+        "target_id": "2026-07-03_KR_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "두 카드 모두 율촌화학 포승공장 파우치 필름 라인을 다룬다. 7월 카드는 포승공장 양산 개시와 ESS용 승인 진행을, 8월 카드는 같은 공장의 가동률·ESS 승인 전망·2라인 계획에 대한 회사 답변을 담았다.",
+        "fresh_follow_up_anchor": "율촌화학이 2026년 8월 28일 회사 누리집에 올린 2분기 온라인 주주 질의응답.",
+        "incremental_fact_vs_predecessor": "에너지소재 매출 전년 동분기 대비 약 260% 성장, 포승 2라인 변경 계획 없음, 폴란드 수출 조절과 인도네시아 수출 증가. 7월 카드에는 없는 내용이다.",
+        "changed_judgment_vs_predecessor": "7월 카드는 포승공장 양산 개시를 보도 기준으로 전했다. 8월 답변에서 회사가 4월 본가동을 직접 밝혔고, 초기 낮은 가동률과 고정비 증가 등으로 전자소재사업부가 적자이며 가동률 상승이 하반기 ESS 승인을 전제로 한다는 점이 더해졌다.",
+        "why_reinforcement_insufficient": "8월 문서는 게시일과 근거가 7월 보도와 다른, 회사가 직접 낸 분기 설명이다. 7월 카드에 덧붙이면 4월 가동·7월 보도라는 사건과 8월 28일 질의응답이 한 카드에 섞인다.",
+        "evidence": [
+          {
+            "source_url": "https://www.youlchon.com/inve/irqaView.do?idx=30",
+            "locator_or_quote": "2026 2Q 온라인 주주 질의응답 슬라이드 1~4"
+          },
+          {
+            "source_url": "https://www.thelec.kr/news/articleView.html?idxno=58957",
+            "locator_or_quote": "7월 카드의 근거 기사: 4월 말 전기차용 4M 승인과 양산 개시, ESS용은 하반기 승인 목표"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagent (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-23T11:36:00Z",
+          "verdict": "PASS",
+          "record": "review_round13_r10_links.md sha256 81ab201b597ee7210ef7ff3953c85dec3d5ba34dab273566641348fd7bc46cfd; both edges PASS, wording per reviewer recommendations"
+        }
+      },
+      {
+        "source_id": "2026-11-13_KR_02",
+        "target_id": "2026-08-28_KR_02",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "11월 카드는 8월 질의응답이 다룬 배터리 파우치 사업과 포승 공장의 다음 분기 공시다. 11월 카드의 fact와 gate, 근거표가 8월 질의응답을 직접 인용한다.",
+        "fresh_follow_up_anchor": "율촌화학 2026년 11월 13일 분기보고서와 3분기 IR 자료.",
+        "incremental_fact_vs_predecessor": "E-소재 사업부문 분리 공시, 1~9월 매출 999.4억원과 영업손실 142.0억원, 가동률 64.5%. 8월 질의응답에는 없는 수치다.",
+        "changed_judgment_vs_predecessor": "8월에는 수치가 매출 약 260% 성장 하나였고 손익분기점은 목표였다. 11월 공시로 부문 손실 규모와 부문 가동률이 수치로 확인됐다.",
+        "why_reinforcement_insufficient": "3분기 실적과 부문 분리는 11월 13일 공시라는 별도 사건이고 근거 문서가 다르다. 8월 카드에 덧붙일 수 없다.",
+        "evidence": [
+          {
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001346",
+            "locator_or_quote": "분기보고서 연결 주석 28 영업부문, 사업의 내용 생산능력·가동률"
+          },
+          {
+            "source_url": "https://www.youlchon.com/inve/irqaView.do?idx=30",
+            "locator_or_quote": "2026 2Q 온라인 주주 질의응답: 에너지소재 매출 약 260% 성장, 손익분기점 달성 노력"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagent (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-23T11:36:00Z",
+          "verdict": "PASS",
+          "record": "review_round13_r10_links.md sha256 81ab201b597ee7210ef7ff3953c85dec3d5ba34dab273566641348fd7bc46cfd; both edges PASS, wording per reviewer recommendations"
+        }
+      }
+    ]
+  }
+}

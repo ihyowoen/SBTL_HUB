@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-02T16:30:00Z",
-  "total": 1684,
+  "updated": "2026-12-23T11:37:53Z",
+  "total": 1690,
   "schema": "cards_v1",
   "sort": "date_desc_id_desc",
   "cards": [
@@ -1031,10 +1031,18 @@
         "factual_anchor": "율촌화학 E-소재, 1~9월 매출 999.4억원에 영업손실 142.0억원…사업부문 분리 공시",
         "predecessor_card_id": null
       },
-      "related": [],
+      "related": [
+        "2026-08-28_KR_02"
+      ],
       "related_lineage": {
-        "related_ids": [],
-        "reason": "Direct-add V2: 공식 Related edge는 별도 생애주기 승인 전까지 만들지 않음. 연결 후보: 2026-07-03_KR_01(포승공장 양산)."
+        "relation_type": "distinct_follow_up",
+        "related_ids": [
+          "2026-08-28_KR_02"
+        ],
+        "fresh_follow_up_anchor": "율촌화학 2026년 11월 13일 분기보고서와 3분기 IR 자료.",
+        "incremental_fact_vs_predecessor": "E-소재 사업부문 분리 공시, 1~9월 매출 999.4억원과 영업손실 142.0억원, 가동률 64.5%. 8월 질의응답에는 없는 수치다.",
+        "changed_judgment_vs_predecessor": "8월에는 수치가 매출 약 260% 성장 하나였고 손익분기점은 목표였다. 11월 공시로 부문 손실 규모와 부문 가동률이 수치로 확인됐다.",
+        "reason": "11월 카드는 8월 질의응답이 다룬 배터리 파우치 사업과 포승 공장의 다음 분기 공시다. 11월 카드의 fact와 gate, 근거표가 8월 질의응답을 직접 인용한다."
       }
     },
     {
@@ -10492,6 +10500,222 @@
       }
     },
     {
+      "id": "2026-09-09_KR_01",
+      "region": "KR",
+      "date": "2026-09-09",
+      "cat": "ESS",
+      "sub_cat": "ESS 셀 조달",
+      "signal": "high",
+      "title": "Sungrow, 미국 납품용 ESS 셀을 삼성SDI에서 조달 추진…ESS News 보도",
+      "sub": "ESS News가 9월 9일 관계자를 인용해 보도했다. 관계자는 디일렉이 8월 31일 보도한 삼성SDI의 3년·수조원대 LFP 공급 계약 조율 상대가 Sungrow라고 확인했다.",
+      "gate": "단계는 조달 추진과 공급 계약 조율이다. 디일렉이 전한 본계약 계획 시점은 2026년 4분기다.",
+      "fact": "ESS News는 2026년 9월 9일 사정을 아는 관계자 1명을 인용해 중국 인버터·ESS 업체 Sungrow가 자사 ESS에 쓸 배터리 셀을 삼성SDI에서 조달할 계획이라고 보도했다. 관계자는 주된 목적이 미국 시장 납품을 이어가는 것이고 두 회사가 협력을 진행 중이라고 말했다. 앞서 디일렉은 8월 31일 업계를 인용해 삼성SDI가 글로벌 톱티어 ESS 시스템통합 업체와 연간 수 GWh 규모의 ESS용 LFP 배터리 공급 계약을 조율 중이라고 보도했다. 계약 기간은 3년, 규모는 수조원대이고 본계약은 4분기에 맺을 계획이라고 전했다. 디일렉은 삼성SDI가 Stellantis와의 미국 합작사 StarPlus Energy에 이 고객사 전용 LFP 생산라인을 구축하기로 했고, 세 번째 LFP 라인의 장비 발주를 시작했다고 전했다. 삼성SDI는 디일렉에 특정 고객사에 관한 내용은 확인할 수 없다고 답했다. ESS News의 관계자는 디일렉이 보도한 계약 조율 상대가 Sungrow라고 확인했다. ESS News는 Sungrow가 미국에 생산시설을 세울 계획이 현재 없다고 공개적으로 밝혀 왔고, 두 회사는 2014년 중국 ESS 시장을 겨냥한 합작에 합의해 2016년 안후이성 허페이에서 ESS 제조를 시작한 이력이 있다고 덧붙였다.",
+      "implication": [
+        "중국 ESS 업체가 미국 납품용 셀을 한국 업체에서 사는 구조가 성사되면, 한국 셀 업체의 미국 ESS 고객군에 중국계 시스템 통합사가 더해진다."
+      ],
+      "urls": [
+        "https://www.pv-magazine.com/2026/09/09/sungrow-turns-to-samsung-sdi-battery-cells-to-sustain-its-energy-storage-business/",
+        "https://www.ess-news.com/2026/09/09/exclusive-sungrow-turns-to-us-made-samsung-sdi-cells-to-sustain-its-energy-storage-business/",
+        "https://www.thelec.net/news/articleView.html?idxno=13488",
+        "https://www.thelec.kr/news/articleView.html?idxno=61568"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "pv magazine(ESS News 기사 게재), Sungrow turns to Samsung SDI battery cells…(2026.09.09)",
+          "source_url": "https://www.pv-magazine.com/2026/09/09/sungrow-turns-to-samsung-sdi-battery-cells-to-sustain-its-energy-storage-business/",
+          "source_owner": "pv magazine",
+          "claim": "보도일, 관계자 1명 인용, 조달 계획과 목적, Sungrow의 미국 생산 계획 부재, 2014·2016년 합작 이력",
+          "source_quote": "a person familiar with the matter told ESS News",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2026-09-09",
+          "source_origin_type": "independent_media",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T10:15:00Z"
+        },
+        {
+          "source_name": "ESS News, Exclusive: Sungrow turns to Samsung SDI battery cells to sustain its energy storage business",
+          "source_url": "https://www.ess-news.com/2026/09/09/exclusive-sungrow-turns-to-us-made-samsung-sdi-cells-to-sustain-its-energy-storage-business/",
+          "source_owner": "pv magazine",
+          "claim": "원 기사의 게재일(2026년 9월 9일)과 제목",
+          "source_quote": "Exclusive: Sungrow turns to Samsung SDI battery cells to sustain its energy storage business",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact",
+            "sub"
+          ],
+          "source_published_date": "2026-09-09",
+          "source_origin_type": "independent_media",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "디일렉 영문판(The Elec), Samsung SDI to Supply LFP Batteries to Top-Tier Global BESS Company",
+          "source_url": "https://www.thelec.net/news/articleView.html?idxno=13488",
+          "source_owner": "디일렉",
+          "claim": "계약 조율 단계, 본계약 4분기, 3년·연 수 GWh·수조원대, StarPlus Energy 전용 LFP 라인과 3라인 장비 발주, 삼성SDI 답변",
+          "source_quote": "Samsung SDI is coordinating a contract to supply several gigawatt-hours (GWh) of LFP batteries annually",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact"
+          ],
+          "source_published_date": "2026-09-01",
+          "source_origin_type": "independent_media",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "디일렉, [단독] 삼성SDI, 글로벌 톱티어 ESS기업에 LFP 배터리 공급",
+          "source_url": "https://www.thelec.kr/news/articleView.html?idxno=61568",
+          "source_owner": "디일렉",
+          "claim": "국문 원 기사의 제목·부제와 입력일(2026.08.31 16:20)",
+          "source_quote": "3년간 수조원대 달해...스텔란티스 합작사에 생산라인 구축",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact"
+          ],
+          "source_published_date": "2026-08-31",
+          "source_origin_type": "independent_media",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 4,
+      "source_unique_url_count": 4,
+      "source_unique_domain_count": 4,
+      "source_independent_owner_count": 2,
+      "source_diversity_status": "PASS_MULTI_SOURCE",
+      "single_source_exception": {
+        "allowed": false,
+        "type": "not_applicable_multi_source",
+        "reason": "사건을 서로 다른 주체의 자료가 각각 확인한다: pv magazine, 디일렉"
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 4,
+        "source_unique_url_count": 4,
+        "source_unique_domain_count": 4,
+        "source_independent_owner_count": 2
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.pv-magazine.com/2026/09/09/sungrow-turns-to-samsung-sdi-battery-cells-to-sustain-its-energy-storage-business/",
+          "source_name": "pv magazine(ESS News 기사 게재), Sungrow turns to Samsung SDI battery cells…(2026.09.09)",
+          "source_owner": "pv magazine",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "보도일, 관계자 1명 인용, 조달 계획과 목적, Sungrow의 미국 생산 계획 부재, 2014·2016년 합작 이력",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T10:15:00Z",
+          "source_domain": "pv-magazine.com",
+          "source_origin_type": "independent_media"
+        },
+        {
+          "source_url": "https://www.ess-news.com/2026/09/09/exclusive-sungrow-turns-to-us-made-samsung-sdi-cells-to-sustain-its-energy-storage-business/",
+          "source_name": "ESS News, Exclusive: Sungrow turns to Samsung SDI battery cells to sustain its energy storage business",
+          "source_owner": "pv magazine",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "원 기사의 게재일(2026년 9월 9일)과 제목",
+          "visible_fields_supported": [
+            "fact",
+            "sub"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "ess-news.com",
+          "source_origin_type": "independent_media"
+        },
+        {
+          "source_url": "https://www.thelec.net/news/articleView.html?idxno=13488",
+          "source_name": "디일렉 영문판(The Elec), Samsung SDI to Supply LFP Batteries to Top-Tier Global BESS Company",
+          "source_owner": "디일렉",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "계약 조율 단계, 본계약 4분기, 3년·연 수 GWh·수조원대, StarPlus Energy 전용 LFP 라인과 3라인 장비 발주, 삼성SDI 답변",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "sub"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "thelec.net",
+          "source_origin_type": "independent_media"
+        },
+        {
+          "source_url": "https://www.thelec.kr/news/articleView.html?idxno=61568",
+          "source_name": "디일렉, [단독] 삼성SDI, 글로벌 톱티어 ESS기업에 LFP 배터리 공급",
+          "source_owner": "디일렉",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "국문 원 기사의 제목·부제와 입력일(2026.08.31 16:20)",
+          "visible_fields_supported": [
+            "fact"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "thelec.kr",
+          "source_origin_type": "independent_media"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-09-09",
+        "event_date": "2026-09-09",
+        "source_publication_dates": [
+          "2026-08-31",
+          "2026-09-01",
+          "2026-09-09"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.pv-magazine.com/2026/09/09/sungrow-turns-to-samsung-sdi-battery-cells-to-sustain-its-energy-storage-business/",
+        "event_date_source_name": "pv magazine(ESS News 기사 게재), Sungrow turns to Samsung SDI battery cells…(2026.09.09)",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "Sungrow·삼성SDI",
+        "asset_or_policy": "미국 납품용 ESS 셀 조달 추진 보도",
+        "location": "KR",
+        "event_type": "media_reported_supply_negotiation",
+        "event_date": "2026-09-09",
+        "source_url_cluster": [
+          "https://www.pv-magazine.com/2026/09/09/sungrow-turns-to-samsung-sdi-battery-cells-to-sustain-its-energy-storage-business/",
+          "https://www.ess-news.com/2026/09/09/exclusive-sungrow-turns-to-us-made-samsung-sdi-cells-to-sustain-its-energy-storage-business/",
+          "https://www.thelec.net/news/articleView.html?idxno=13488",
+          "https://www.thelec.kr/news/articleView.html?idxno=61568"
+        ],
+        "factual_anchor": "Sungrow, 미국 납품용 ESS 셀을 삼성SDI에서 조달 추진…ESS News 보도",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
+      }
+    },
+    {
       "id": "2026-09-09_GL_01",
       "spec_id": "STD26_0909_A_010",
       "source_spec_id": "STD26_0909_A_010",
@@ -19426,6 +19650,297 @@
         "status": "PASS",
         "hold_reason": null,
         "return_reason": null
+      }
+    },
+    {
+      "id": "2026-09-07_KR_02",
+      "region": "KR",
+      "date": "2026-09-07",
+      "cat": "Battery",
+      "sub_cat": "배터리팩 수주",
+      "signal": "mid",
+      "title": "세방리튬배터리, 현대차 하이브리드·LG에너지솔루션 ESS 배터리팩 수주…한국경제 보도, 계약 규모 3조원 이상 추정",
+      "sub": "한국경제가 9월 7일 단독 보도했다. 현대차의 수출용 신형 하이브리드차와 LG에너지솔루션의 신형 ESS용 배터리(JF2)에 들어가는 팩이다.",
+      "gate": "3조원 이상은 수년에 걸친 두 건의 합산 추정치다. 세방전지의 세방리튬배터리 출자액은 공시 기준 920.8억원이다. 1,068.9억원은 미국 자회사가 오하이오 법인에 출자한 금액이다.",
+      "fact": "한국경제는 2026년 9월 7일 업계를 인용해 세방전지의 자회사 세방리튬배터리가 현대자동차와 LG에너지솔루션에서 배터리팩 물량을 수주했다고 단독 보도했다. 현대차 물량은 미국 등에 수출하는 신형 하이브리드 차량용 배터리팩이고, LG에너지솔루션 물량은 신형 ESS용 배터리(JF2) 제조에 쓰이는 배터리팩이라고 전했다. 두 건 모두 수년에 걸친 장기 공급계약이며 합산 계약 규모는 3조원 이상으로 추정된다고 보도했다. 세방리튬배터리의 2025년 매출 3,301억원의 9배가 넘는 규모다. 세방리튬배터리 매출은 2023년 1,780억원, 2024년 3,334억원이었다. 한국경제는 세방전지가 2026년 6월 세방리튬배터리에 1,068억원을 추가 출자했고 이 자금이 미국 오하이오 현지 생산법인에 들어간다고 전했으며, 북미 설비투자 총액은 1,500억원이라고 했다. 세방전지 공시 기준으로는 세방리튬배터리가 6월 1일 1,000억원 규모의 제3자배정 유상증자를 결정했고(납입일 7월 1일) 세방전지가 6월 12일 이 증자에 920.8억원을 출자하기로 결정했다. 이어 세방리튬배터리의 미국 자회사 Sebang Lithium Battery America는 오하이오 법인 Sebang Lithium Battery Ohio에 1,068.9억원을 출자해 7월 27일 취득을 마쳤다. 세방전지 반기보고서(8월 14일)는 오하이오 법인이 2026년 6월 북미 ESS용 배터리 모듈 공급과 관련한 제조·공급계약을 맺었다고 기재했다. 한국경제 보도에 앞서 IB토마토는 8월 21일 세방전지가 한 배터리 업체와 배터리 모듈 조립 계약을 맺어 2028년까지 누적 1조8,000억원 규모의 수주를 확보했다고 보도했다.",
+      "implication": [
+        "세방리튬배터리는 2025년 매출 3,301억원에 당기순손실 180억원을 냈고, 2026년 6~7월 유상증자와 미국 오하이오 법인 출자를 마쳤다. 수주 보도는 그로부터 6주 뒤에 나왔다."
+      ],
+      "urls": [
+        "https://www.hankyung.com/article/2026090794041",
+        "https://www.newstomato.com/ReadNews.aspx?no=1311020",
+        "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002510",
+        "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260612800717",
+        "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260727800426",
+        "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260602800618"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "한국경제, [단독] 세방전지, 현대차·LG 조(兆) 단위 수주 '잭팟'(2026.09.07)",
+          "source_url": "https://www.hankyung.com/article/2026090794041",
+          "source_owner": "한국경제신문",
+          "claim": "보도일, 수주 대상과 제품, 장기 공급계약, 3조원 이상 추정, 매출 3개년, 1,068억원 출자와 오하이오 법인, 북미 설비투자 1,500억원",
+          "source_quote": "두 회사에서 수주한 계약 규모는 총 3조원 이상으로 추정됐다",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2026-09-07",
+          "source_origin_type": "independent_media",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T10:15:00Z"
+        },
+        {
+          "source_name": "IB토마토, 세방전지, 본업·EV전지 동반 부진…1500억 ESS 승부수(2026.08.21 유료 게재, 08.25 공개)",
+          "source_url": "https://www.newstomato.com/ReadNews.aspx?no=1311020",
+          "source_owner": "뉴스토마토",
+          "claim": "세방전지가 한 배터리 업체와 맺은 모듈 조립 계약과 2028년까지 누적 1조8,000억원",
+          "source_quote": "",
+          "source_quote_status": "not_emitted_paraphrase_only",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact",
+            "gate"
+          ],
+          "source_published_date": "2026-08-25",
+          "source_origin_type": "independent_media",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T10:15:00Z"
+        },
+        {
+          "source_name": "세방전지, 반기보고서(2026.08.14) II. 사업의 내용",
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002510",
+          "source_owner": "세방전지(DART 공시)",
+          "claim": "오하이오 법인이 2026년 6월 북미 ESS용 배터리 모듈 제조·공급계약 체결",
+          "source_quote": "북미 ESS(에너지저장장치)용 배터리 모듈 공급 관련 제조 및 공급계약을 체결하였습니다",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact",
+            "gate"
+          ],
+          "source_published_date": "2026-08-14",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "browser_page_readback",
+          "checked_at": "2026-12-23T10:55:00Z"
+        },
+        {
+          "source_name": "세방전지, 타법인주식및출자증권취득결정(2026.06.12)",
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260612800717",
+          "source_owner": "세방전지(DART 공시)",
+          "claim": "세방리튬배터리 유상증자에 92,083,955,964원 출자 결정, 취득 예정일 7월 1일, 출자금의 용도, 세방리튬배터리 매출 3개년과 2025년 당기순손실",
+          "source_quote": "출자금은 세방리튬배터리㈜가 SEBANG LITHIUM BATTERY AMERICA LLC 미국 현지법인에 출자하여",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2026-06-12",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "browser_page_readback",
+          "checked_at": "2026-12-23T10:55:00Z"
+        },
+        {
+          "source_name": "세방전지, [기재정정] 타법인주식및출자증권취득결정(종속회사의 주요경영사항)(2026.07.27)",
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260727800426",
+          "source_owner": "세방전지(DART 공시)",
+          "claim": "Sebang Lithium Battery America가 Sebang Lithium Battery Ohio에 106,890,000,000원 출자, 결정 6월 12일, 취득 완료 7월 27일",
+          "source_quote": "취득완료에 따른 정정",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2026-07-27",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "browser_page_readback",
+          "checked_at": "2026-12-23T10:55:00Z"
+        },
+        {
+          "source_name": "세방전지, 유상증자결정(종속회사의 주요경영사항)(2026.06.02)",
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260602800618",
+          "source_owner": "세방전지(DART 공시)",
+          "claim": "세방리튬배터리 제3자배정 유상증자 100,000,000,286원, 결정 6월 1일, 납입일 7월 1일, 용도는 타법인 증권 취득자금",
+          "source_quote": "본 건 유상증자 금액은 총 100,000,000,286원이며",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-06-02",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "browser_page_readback",
+          "checked_at": "2026-12-23T11:20:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 6,
+      "source_unique_url_count": 6,
+      "source_unique_domain_count": 3,
+      "source_independent_owner_count": 3,
+      "source_diversity_status": "PASS_MULTI_SOURCE",
+      "single_source_exception": {
+        "allowed": false,
+        "type": "not_applicable_multi_source",
+        "reason": "사건을 서로 다른 주체의 자료가 각각 확인한다: 뉴스토마토, 세방전지(DART 공시), 한국경제신문"
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 6,
+        "source_unique_url_count": 6,
+        "source_unique_domain_count": 3,
+        "source_independent_owner_count": 3
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.hankyung.com/article/2026090794041",
+          "source_name": "한국경제, [단독] 세방전지, 현대차·LG 조(兆) 단위 수주 '잭팟'(2026.09.07)",
+          "source_owner": "한국경제신문",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "보도일, 수주 대상과 제품, 장기 공급계약, 3조원 이상 추정, 매출 3개년, 1,068억원 출자와 오하이오 법인, 북미 설비투자 1,500억원",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T10:15:00Z",
+          "source_domain": "hankyung.com",
+          "source_origin_type": "independent_media"
+        },
+        {
+          "source_url": "https://www.newstomato.com/ReadNews.aspx?no=1311020",
+          "source_name": "IB토마토, 세방전지, 본업·EV전지 동반 부진…1500억 ESS 승부수(2026.08.21 유료 게재, 08.25 공개)",
+          "source_owner": "뉴스토마토",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "세방전지가 한 배터리 업체와 맺은 모듈 조립 계약과 2028년까지 누적 1조8,000억원",
+          "visible_fields_supported": [
+            "fact",
+            "gate"
+          ],
+          "checked_at": "2026-12-23T10:15:00Z",
+          "source_domain": "newstomato.com",
+          "source_origin_type": "independent_media"
+        },
+        {
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002510",
+          "source_name": "세방전지, 반기보고서(2026.08.14) II. 사업의 내용",
+          "source_owner": "세방전지(DART 공시)",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "오하이오 법인이 2026년 6월 북미 ESS용 배터리 모듈 제조·공급계약 체결",
+          "visible_fields_supported": [
+            "fact",
+            "gate"
+          ],
+          "checked_at": "2026-12-23T10:55:00Z",
+          "source_domain": "dart.fss.or.kr",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260612800717",
+          "source_name": "세방전지, 타법인주식및출자증권취득결정(2026.06.12)",
+          "source_owner": "세방전지(DART 공시)",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "세방리튬배터리 유상증자에 92,083,955,964원 출자 결정, 취득 예정일 7월 1일, 출자금의 용도, 세방리튬배터리 매출 3개년과 2025년 당기순손실",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T10:55:00Z",
+          "source_domain": "dart.fss.or.kr",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260727800426",
+          "source_name": "세방전지, [기재정정] 타법인주식및출자증권취득결정(종속회사의 주요경영사항)(2026.07.27)",
+          "source_owner": "세방전지(DART 공시)",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "Sebang Lithium Battery America가 Sebang Lithium Battery Ohio에 106,890,000,000원 출자, 결정 6월 12일, 취득 완료 7월 27일",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T10:55:00Z",
+          "source_domain": "dart.fss.or.kr",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260602800618",
+          "source_name": "세방전지, 유상증자결정(종속회사의 주요경영사항)(2026.06.02)",
+          "source_owner": "세방전지(DART 공시)",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "세방리튬배터리 제3자배정 유상증자 100,000,000,286원, 결정 6월 1일, 납입일 7월 1일, 용도는 타법인 증권 취득자금",
+          "visible_fields_supported": [
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T11:20:00Z",
+          "source_domain": "dart.fss.or.kr",
+          "source_origin_type": "official_or_source_owner_material"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-09-07",
+        "event_date": "2026-09-07",
+        "source_publication_dates": [
+          "2026-06-02",
+          "2026-06-12",
+          "2026-07-27",
+          "2026-08-14",
+          "2026-08-25",
+          "2026-09-07"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.hankyung.com/article/2026090794041",
+        "event_date_source_name": "한국경제, [단독] 세방전지, 현대차·LG 조(兆) 단위 수주 '잭팟'(2026.09.07)",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "세방리튬배터리·세방전지",
+        "asset_or_policy": "현대차 하이브리드·LG에너지솔루션 ESS 배터리팩 수주 보도와 북미 출자",
+        "location": "KR",
+        "event_type": "media_reported_order",
+        "event_date": "2026-09-07",
+        "source_url_cluster": [
+          "https://www.hankyung.com/article/2026090794041",
+          "https://www.newstomato.com/ReadNews.aspx?no=1311020",
+          "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260814002510",
+          "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260612800717",
+          "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260727800426",
+          "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260602800618"
+        ],
+        "factual_anchor": "세방리튬배터리, 현대차 하이브리드·LG에너지솔루션 ESS 배터리팩 수주…한국경제 보도, 계약 규모 3조원 이상 추정",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
       }
     },
     {
@@ -36608,6 +37123,120 @@
       }
     },
     {
+      "id": "2026-09-01_KR_01",
+      "region": "KR",
+      "date": "2026-09-01",
+      "cat": "Battery",
+      "sub_cat": "드론·방산 배터리",
+      "signal": "high",
+      "title": "Enovix, 한국 생산 드론·방산 배터리의 미 무역협정법 충족 발표…한국 드론 배터리 생산능력 2027년 중반까지 2배",
+      "sub": "미국 배터리 업체 Enovix가 한국 자체 공장에서 생산 중인 실리콘 혼합 흑연 음극 배터리와 흑연 음극 배터리를 대상으로 9월 1일 발표했다.",
+      "gate": "1억달러는 수주 전 단계의 사업 기회 규모다.",
+      "fact": "미국 배터리 업체 Enovix는 2026년 9월 1일 한국에서 생산하는 드론·방산용 배터리 제품군이 미 무역협정법(Trade Agreements Act, TAA)을 충족한다고 발표했다. 회사는 이로써 미국 정부의 방산 사업에 공급할 수 있는 범위가 넓어진다고 설명했다. 생산지는 회사가 소유·운영하는 한국 공장으로, 20년 넘는 방산 생산 이력을 갖췄다고 회사는 소개했다. 회사는 한국 내 자체 드론 배터리 생산능력을 2027년 중반까지 두 배로 늘리며, 앞서 발표한 증설이 진행 중이고 새 생산능력이 2027년에 가동된다고 했다. 대상 제품은 실리콘 혼합 흑연 음극 배터리와 기존 흑연 음극 배터리로, 현재 생산 중이며 매출이 나고 있다고 밝혔다. 2026년 2분기 항공·해상 드론 분야의 사업 기회는 1억달러를 넘는다고 집계했고, 미국 정부 조달 요건에 맞는 고성능 배터리 수요가 2020년대 말까지 공급을 크게 웃돌 수 있다고 전망했다.",
+      "implication": [
+        "Enovix는 한국 생산을 미국 정부 조달의 원산지 요건을 채우는 근거로 내세웠다.",
+        "새 생산능력의 가동 시점인 2027년에 미 국방부의 중국 6개사 배터리 조달 제한(2024회계연도 국방수권법 154조)이 시작된다."
+      ],
+      "urls": [
+        "https://ir.enovix.com/news-releases/news-release-details/enovixs-taa-compliant-battery-manufacturing-strengthens-position"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "Enovix, 보도자료(2026.09.01)",
+          "source_url": "https://ir.enovix.com/news-releases/news-release-details/enovixs-taa-compliant-battery-manufacturing-strengthens-position",
+          "source_owner": "Enovix",
+          "claim": "발표일, TAA 충족 대상, 한국 자체 공장과 방산 생산 이력, 2027년 중반까지 두 배, 대상 제품, 1억달러 사업 기회, 수요 전망",
+          "source_quote": "Enovix is doubling its in-house drone battery production capacity in South Korea by mid-2027",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2026-09-01",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T10:15:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 1,
+      "source_unique_url_count": 1,
+      "source_unique_domain_count": 1,
+      "source_independent_owner_count": 1,
+      "source_diversity_status": "PASS_OFFICIAL_OR_PRIMARY_SINGLE_SOURCE_EXCEPTION",
+      "single_source_exception": {
+        "allowed": true,
+        "reason": "사건은 발표 주체의 1차 자료(법령·포고문·회사 발표·회사 질의응답)가 직접 확립한다.",
+        "scope_limits": "1차 자료가 적지 않은 고객·물량·시장 전체 효과는 주장하지 않는다.",
+        "mitigation": "독립 검토자가 1차 자료를 따로 열어 수치와 귀속을 대조했다(2026-12-23)."
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 1,
+        "source_unique_url_count": 1,
+        "source_unique_domain_count": 1,
+        "source_independent_owner_count": 1
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://ir.enovix.com/news-releases/news-release-details/enovixs-taa-compliant-battery-manufacturing-strengthens-position",
+          "source_name": "Enovix, 보도자료(2026.09.01)",
+          "source_owner": "Enovix",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "발표일, TAA 충족 대상, 한국 자체 공장과 방산 생산 이력, 2027년 중반까지 두 배, 대상 제품, 1억달러 사업 기회, 수요 전망",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T10:15:00Z",
+          "source_domain": "ir.enovix.com",
+          "source_origin_type": "official_or_source_owner_material"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-09-01",
+        "event_date": "2026-09-01",
+        "source_publication_dates": [
+          "2026-09-01"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://ir.enovix.com/news-releases/news-release-details/enovixs-taa-compliant-battery-manufacturing-strengthens-position",
+        "event_date_source_name": "Enovix, 보도자료(2026.09.01)",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "Enovix",
+        "asset_or_policy": "한국 생산 드론·방산 배터리의 미 무역협정법 충족 발표와 증설",
+        "location": "KR",
+        "event_type": "company_announcement",
+        "event_date": "2026-09-01",
+        "source_url_cluster": [
+          "https://ir.enovix.com/news-releases/news-release-details/enovixs-taa-compliant-battery-manufacturing-strengthens-position"
+        ],
+        "factual_anchor": "Enovix, 한국 생산 드론·방산 배터리의 미 무역협정법 충족 발표…한국 드론 배터리 생산능력 2027년 중반까지 2배",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
+      }
+    },
+    {
       "id": "2026-09-01_CN_01",
       "region": "CN",
       "date": "2026-09-01",
@@ -40738,6 +41367,163 @@
         "checked_at": "2026-09-08",
         "bounded_search_complete": true,
         "search_result_accounting_complete": true
+      }
+    },
+    {
+      "id": "2026-08-31_US_04",
+      "region": "US",
+      "date": "2026-08-31",
+      "cat": "Policy",
+      "sub_cat": "국방 조달 배터리 규정",
+      "signal": "high",
+      "title": "미 국방 조달, 2027년 10월부터 CATL·BYD 등 6개사 배터리 금지…2028년부터 소재·기술까지 차례로 제한",
+      "sub": "2023년 12월 제정된 국방수권법 154조는 2027년 10월 1일부터 지정 6개사가 생산한 배터리의 국방 조달을 제한한다. 2025년 12월 신설된 미 연방법전 제10편 4865조는 2028년 1월 1일부터 차례로 우려 외국 기관의 소재와 기술이 들어간 첨단 배터리로 제한을 넓힌다.",
+      "gate": "국방부 예산으로 하는 조달에만 적용되고, 국방장관이 면제할 수 있다. 4865조 면제는 요건을 채워야 하고 기간은 1년이다.",
+      "fact": "2024회계연도 국방수권법(Public Law 118-31, 2023년 12월 22일 제정) 154조는 2027년 10월 1일부터 국방부에 승인·배정된 예산을 지정 기업이 생산한 배터리의 조달에 쓰지 못하게 한다. 지정 기업은 CATL, BYD, Envision Energy, EVE Energy, Gotion High-tech, Hithium Energy Storage Technology의 여섯 곳과 그 승계 기업이다. 지정 기업이 최종 제품을 조립하거나 제조한 경우, 또는 배터리에 쓰인 부품의 과반을 만들거나 공급한 경우 그 기업이 생산한 배터리로 본다. 국방장관은 이 제한을 면제할 수 있고, 면제에는 요건이나 기간 제한이 붙지 않는다. 2025년 12월 18일 제정된 2026회계연도 국방수권법(Public Law 119-60) 842조는 제10편에 4865조를 신설했다. 4865조는 154조와 별개의 조문으로, 요건이 소재와 기술 단계까지 미친다. 4865조는 국방부가 조달하는 첨단 배터리와 셀의 기능성 셀 부품과 기술이 우려 외국 기관(foreign entity of concern)의 소유·조달·정제·생산이 아니어야 한다고 정하고, 우려 외국 기관의 정의에 154조의 지정 기업을 포함시켰다. 적용 시점은 신규 획득사업 2028년 1월 1일, 표준 배터리 2029년 1월 1일, 기존 획득사업 2031년 1월 30일이다. 최종 조립을 우려 외국 기관이 아닌 곳이 하고, 기능성 셀 부품 원가의 95%를 넘는 부분이 우려 외국 기관이 아닌 곳에서 오며, 우려 외국 기관에서 라이선스받은 기술 없이 생산한 배터리는 세 요건을 모두 채울 때 적용에서 빠진다. 4865조는 기능성 셀 부품을 양극재, 음극재, 분리막, 음극 박, 그리고 용매·첨가제·전해질 염·내부 안전장치를 포함해 에너지 저장의 화학 공정에 기여하는 기능성 소재로 정의한다. 열거된 품목에 셀 외장재(파우치 필름, 캔)는 들어 있지 않다. 휴대전화, 노트북, 개인 전자기기 또는 사무·행정·병원·비전투 환경용 의료장비에 쓰려고 취득하는 배터리, 장비 정비에만 쓰는 상용 기성품, 연구개발·시험평가용 배터리는 대상에서 빠진다. 국방장관은 적정한 품질과 충분한 수량을 필요한 때 합리적 비용으로 구할 수 없다고 판단한 경우, 또는 전투·지원 체계의 부품인 배터리가 그 체계의 작전 능력을 좌우하는 요소가 아니고 보안과 조달에 위험이 없다는 문서가 충분한 경우에 특정 체계나 배터리를 1년간 면제할 수 있다. 4865조는 2025년 12월 18일 이후 체결되는 계약에만 적용되고, 842조는 국방장관에게 제정 후 180일 안에 국방 연방조달규정 보충규정(DFARS)을 고치도록 했다.",
+      "implication": [
+        "4865조가 적용되는 조달에서는 셀 조립처에 더해 양극재·음극재·분리막·음극 박의 조달처가 자격 요건이 된다.",
+        "드론·방산용 셀 공급망에서 조달 자격이 갈리는 시점은 2027년 10월(154조)과 2028년 1월(4865조의 신규 획득사업)이다. 한국산 셀도 우려 외국 기관에서 조달한 소재의 원가 비중과 기술 라이선스에 따라 4865조 자격이 달라진다.",
+        "842조가 정한 DFARS 개정 기한은 제정 후 180일, 날짜로는 2026년 6월 16일이다."
+      ],
+      "urls": [
+        "https://www.govinfo.gov/content/pkg/PLAW-118publ31/html/PLAW-118publ31.htm",
+        "https://uscode.house.gov/us/usc/119-118/t10/s4865/"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "미 의회, Public Law 118-31 (2024회계연도 국방수권법) 154조",
+          "source_url": "https://www.govinfo.gov/content/pkg/PLAW-118publ31/html/PLAW-118publ31.htm",
+          "source_owner": "U.S. Government Publishing Office",
+          "claim": "제정일, 2027년 10월 1일 시작, 지정 6개사와 승계 기업, 생산 간주 두 가지, 국방장관 면제, 10 U.S.C. 4651 앞 주",
+          "source_quote": "creates or otherwise provides a majority of the components used in the battery",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2023-12-22",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "browser_page_readback",
+          "checked_at": "2026-12-23T10:15:00Z"
+        },
+        {
+          "source_name": "미 하원 법률개정실, 10 U.S.C. 4865 (Pub. L. 119-60 842조로 신설)",
+          "source_url": "https://uscode.house.gov/us/usc/119-118/t10/s4865/",
+          "source_owner": "Office of the Law Revision Counsel",
+          "claim": "4865조의 요건, 적용 시점 세 가지, 예외 세 요건(95% 원가 기준 포함), 기능성 셀 부품 정의, 제외 대상, 1년 면제, 우려 외국 기관 정의에 154조 기업 포함, 2025년 12월 18일 이후 계약 적용, DFARS 180일",
+          "source_quote": "more than 95 percent of the costs of the functional cell components",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2025-12-18",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "browser_page_readback",
+          "checked_at": "2026-12-23T10:15:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 2,
+      "source_unique_url_count": 2,
+      "source_unique_domain_count": 2,
+      "source_independent_owner_count": 2,
+      "source_diversity_status": "PASS_OFFICIAL_OR_PRIMARY_SINGLE_SOURCE_EXCEPTION",
+      "single_source_exception": {
+        "allowed": true,
+        "reason": "사건은 발표 주체의 1차 자료(법령·포고문·회사 발표·회사 질의응답)가 직접 확립한다.",
+        "scope_limits": "1차 자료가 적지 않은 고객·물량·시장 전체 효과는 주장하지 않는다.",
+        "mitigation": "독립 검토자가 1차 자료를 따로 열어 수치와 귀속을 대조했다(2026-12-23)."
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 2,
+        "source_unique_url_count": 2,
+        "source_unique_domain_count": 2,
+        "source_independent_owner_count": 2
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.govinfo.gov/content/pkg/PLAW-118publ31/html/PLAW-118publ31.htm",
+          "source_name": "미 의회, Public Law 118-31 (2024회계연도 국방수권법) 154조",
+          "source_owner": "U.S. Government Publishing Office",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "제정일, 2027년 10월 1일 시작, 지정 6개사와 승계 기업, 생산 간주 두 가지, 국방장관 면제, 10 U.S.C. 4651 앞 주",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T10:15:00Z",
+          "source_domain": "govinfo.gov",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://uscode.house.gov/us/usc/119-118/t10/s4865/",
+          "source_name": "미 하원 법률개정실, 10 U.S.C. 4865 (Pub. L. 119-60 842조로 신설)",
+          "source_owner": "Office of the Law Revision Counsel",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "4865조의 요건, 적용 시점 세 가지, 예외 세 요건(95% 원가 기준 포함), 기능성 셀 부품 정의, 제외 대상, 1년 면제, 우려 외국 기관 정의에 154조 기업 포함, 2025년 12월 18일 이후 계약 적용, DFARS 180일",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T10:15:00Z",
+          "source_domain": "uscode.house.gov",
+          "source_origin_type": "official_or_source_owner_material"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-08-31",
+        "event_date": null,
+        "source_publication_dates": [
+          "2023-12-22",
+          "2025-12-18"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.govinfo.gov/content/pkg/PLAW-118publ31/html/PLAW-118publ31.htm",
+        "event_date_source_name": "미 의회, Public Law 118-31 (2024회계연도 국방수권법) 154조",
+        "event_date_confidence": "not_applicable",
+        "date_basis": "게재 주 기준 배치",
+        "enactment_dates": {
+          "Pub. L. 118-31 sec. 154": "2023-12-22",
+          "Pub. L. 119-60 sec. 842 (10 U.S.C. 4865)": "2025-12-18"
+        }
+      },
+      "event_fingerprint": {
+        "actor": "미 의회·국방부",
+        "asset_or_policy": "국방수권법 154조와 10 U.S.C. 4865의 국방 조달 배터리 제한",
+        "location": "US",
+        "event_type": "statute_background",
+        "event_date": "2026-08-31",
+        "source_url_cluster": [
+          "https://www.govinfo.gov/content/pkg/PLAW-118publ31/html/PLAW-118publ31.htm",
+          "https://uscode.house.gov/us/usc/119-118/t10/s4865/"
+        ],
+        "factual_anchor": "미 국방 조달, 2027년 10월부터 CATL·BYD 등 6개사 배터리 금지…2028년부터 소재·기술까지 차례로 제한",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
       }
     },
     {
@@ -49084,6 +49870,128 @@
       "merge_prep": {
         "status": "PASS",
         "run_id": "card-run-2026-09-04-input-20260902-current13-r1"
+      }
+    },
+    {
+      "id": "2026-08-28_KR_02",
+      "region": "KR",
+      "date": "2026-08-28",
+      "cat": "Materials",
+      "sub_cat": "배터리 파우치 IR",
+      "signal": "high",
+      "title": "율촌화학 2분기 주주 질의응답…에너지소재 매출 약 260% 성장, 포승 2라인 계획 변경 없음",
+      "sub": "율촌화학이 8월 28일 2026년 2분기 주주 질의응답을 공개했다. 폴란드 수출은 미리 확보한 물량 때문에 조절 중이고 인도네시아 수출은 늘었다고 밝혔다.",
+      "gate": "260%는 전년 동분기와 비교한 수치다. 가동률 상승의 전제는 하반기 ESS 승인이다.",
+      "fact": "율촌화학은 2026년 8월 28일 회사 누리집에 2026년 2분기 온라인 주주 질의응답을 올렸다. 회사는 전자소재사업부 적자의 주된 요인으로 포승 신공장 본가동(4월)에 따른 초기 낮은 가동률, 인건비·감가상각비 등 고정비 증가, 지정학적 리스크로 인한 원재료와 운임 비용 상승을 들었다. 에너지소재 매출은 전년 동분기보다 약 260% 성장했다고 밝혔다. 하반기에는 ESS 승인을 통해 가동률을 단계적으로 높이고 공정 효율화와 절감으로 손익분기점 달성을 위해 노력 중이라고 했다. 회사는 수주 기반 생산 체제를 운영하며, 포승공장 1라인 가동률이 하반기 ESS 승인을 기점으로 단계적으로 오를 것으로 예상했다. 2라인은 현시점에서 별도의 변경 계획이 없고 고객사 사업 환경 변화에 맞춰 탄력적으로 운영한다고 답했다. 인도네시아 수출은 현지 전기차 생산량 확대에 따른 수요 증가로 늘었고, 폴란드 수출은 운송 기간 장기화를 고려해 미리 물량을 확보해 둔 터라 조절하고 있다고 설명했다. 신규 수주 물량의 일부분은 앞서 제시한 매출 가이던스에 반영했다고 답했다. 차세대 배터리 파우치는 선행 개발을 진행하고 고객사 요청에 따라 공동 개발도 한다고 밝혔다. 6월부터는 일부 공급사와 협력해 나프타 가격 인상분에 대해 매입 단가 인하 등 간접적인 지원을 받고 있다고 했다. 유동부채 증가는 포승 신공장 가동 준비를 위한 원재료 선제 확보, 원재료 가격 상승, 수출 물량 확대에 따른 대금 지급 시점 조정으로 운전자본 부담이 일시적으로 커진 결과라고 설명했다.",
+      "implication": [
+        "수주 기반 생산 체제여서, ESS 승인 뒤 들어오는 수주 물량이 포승 1라인 가동률의 상승 폭을 정한다.",
+        "에너지소재 매출이 전년 동분기보다 약 260% 늘어난 분기에 전자소재사업부는 적자를 냈다."
+      ],
+      "urls": [
+        "https://www.youlchon.com/inve/irqaView.do?idx=30"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "율촌화학, 2026 2Q 온라인 주주 질의응답(2026.08.28)",
+          "source_url": "https://www.youlchon.com/inve/irqaView.do?idx=30",
+          "source_owner": "율촌화학",
+          "claim": "게시일, 적자 요인, 에너지소재 매출 약 260% 성장, 하반기 ESS 승인과 손익분기점, 포승 1라인·2라인, 고정비, 가동률 비공개, 인도네시아·폴란드 수출, 2027년 신규 고객 가이던스, 고객사 ESS 생산능력 질문에 대한 답, 차세대 파우치, 나프타, 유동부채",
+          "source_quote": "현재 에너지소재 매출이 전년 동분기 대비 약 260% 성장하는 등",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2026-08-28",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "browser_page_readback",
+          "checked_at": "2026-12-23T10:25:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 1,
+      "source_unique_url_count": 1,
+      "source_unique_domain_count": 1,
+      "source_independent_owner_count": 1,
+      "source_diversity_status": "PASS_OFFICIAL_OR_PRIMARY_SINGLE_SOURCE_EXCEPTION",
+      "single_source_exception": {
+        "allowed": true,
+        "reason": "사건은 발표 주체의 1차 자료(법령·포고문·회사 발표·회사 질의응답)가 직접 확립한다.",
+        "scope_limits": "1차 자료가 적지 않은 고객·물량·시장 전체 효과는 주장하지 않는다.",
+        "mitigation": "독립 검토자가 1차 자료를 따로 열어 수치와 귀속을 대조했다(2026-12-23)."
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 1,
+        "source_unique_url_count": 1,
+        "source_unique_domain_count": 1,
+        "source_independent_owner_count": 1
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.youlchon.com/inve/irqaView.do?idx=30",
+          "source_name": "율촌화학, 2026 2Q 온라인 주주 질의응답(2026.08.28)",
+          "source_owner": "율촌화학",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "게시일, 적자 요인, 에너지소재 매출 약 260% 성장, 하반기 ESS 승인과 손익분기점, 포승 1라인·2라인, 고정비, 가동률 비공개, 인도네시아·폴란드 수출, 2027년 신규 고객 가이던스, 고객사 ESS 생산능력 질문에 대한 답, 차세대 파우치, 나프타, 유동부채",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T10:25:00Z",
+          "source_domain": "youlchon.com",
+          "source_origin_type": "official_or_source_owner_material"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-08-28",
+        "event_date": "2026-08-28",
+        "source_publication_dates": [
+          "2026-08-28"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.youlchon.com/inve/irqaView.do?idx=30",
+        "event_date_source_name": "율촌화학, 2026 2Q 온라인 주주 질의응답(2026.08.28)",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "율촌화학",
+        "asset_or_policy": "2026년 2분기 온라인 주주 질의응답(에너지소재·포승공장)",
+        "location": "KR",
+        "event_type": "investor_relations_record",
+        "event_date": "2026-08-28",
+        "source_url_cluster": [
+          "https://www.youlchon.com/inve/irqaView.do?idx=30"
+        ],
+        "factual_anchor": "율촌화학 2분기 주주 질의응답…에너지소재 매출 약 260% 성장, 포승 2라인 계획 변경 없음",
+        "predecessor_card_id": "2026-07-03_KR_01"
+      },
+      "related": [
+        "2026-07-03_KR_01"
+      ],
+      "related_lineage": {
+        "relation_type": "distinct_follow_up",
+        "related_ids": [
+          "2026-07-03_KR_01"
+        ],
+        "fresh_follow_up_anchor": "율촌화학이 2026년 8월 28일 회사 누리집에 올린 2분기 온라인 주주 질의응답.",
+        "incremental_fact_vs_predecessor": "에너지소재 매출 전년 동분기 대비 약 260% 성장, 포승 2라인 변경 계획 없음, 폴란드 수출 조절과 인도네시아 수출 증가. 7월 카드에는 없는 내용이다.",
+        "changed_judgment_vs_predecessor": "7월 카드는 포승공장 양산 개시를 보도 기준으로 전했다. 8월 답변에서 회사가 4월 본가동을 직접 밝혔고, 초기 낮은 가동률과 고정비 증가 등으로 전자소재사업부가 적자이며 가동률 상승이 하반기 ESS 승인을 전제로 한다는 점이 더해졌다.",
+        "reason": "두 카드 모두 율촌화학 포승공장 파우치 필름 라인을 다룬다. 7월 카드는 포승공장 양산 개시와 ESS용 승인 진행을, 8월 카드는 같은 공장의 가동률·ESS 승인 전망·2라인 계획에 대한 회사 답변을 담았다."
       }
     },
     {
@@ -81278,6 +82186,196 @@
           "status": "PASS"
         }
       ]
+    },
+    {
+      "id": "2026-08-13_US_03",
+      "region": "US",
+      "date": "2026-08-13",
+      "cat": "Policy",
+      "sub_cat": "드론 관세",
+      "signal": "high",
+      "title": "미국, 드론에 232조 관세 최대 100%…9월 3일 발효, 한국산은 원산지 증명 시 15% 상한",
+      "sub": "8월 13일 서명된 포고문 11055호는 25kg 초과·열화상 탑재 무인기와 도킹스테이션, 지정 부품에 100%, 25kg 이하 무인기에 25%를 매긴다.",
+      "gate": "관세 대상 부품은 상무장관이 추가로 지정할 수 있다.",
+      "fact": "미국 대통령은 2026년 8월 13일 무역확장법 232조에 따라 무인항공기 시스템(UAS)과 그 부품의 수입을 조정하는 포고문 11055호에 서명했다. 최대이륙중량 25kg 초과 무인기, 열화상 장비를 탑재한 무인기, 도킹스테이션, 부속서 I의 지정 부품에는 100% 관세를, 부속서 II의 25kg 이하 무인기에는 25% 관세를 2026년 9월 3일 0시 1분(미 동부시간)부터 부과한다. 부속서 III의 부품에는 25% 관세를 2027년 2월 9일부터 부과한다. 포고문은 유예 이유로 생산의 국내 이전 유도를 들었다. 한국, 일본, 대만, 스위스, 리히텐슈타인, EU 회원국 제품의 관세는 기본 세율을 포함해 15%를 넘지 않고, 영국 제품은 10%를 넘지 않는다. 이 상한은 수입자가 핵심 부품과 기술의 실질적 전부가 미국 또는 위 국가들(영국 포함) 제품임을 증명할 때 적용되고, 증명 절차는 상무장관이 정한다. 멕시코와 캐나다는 상한 적용국에 들어 있지 않다. 9월 2일 기준 Blue UAS 승인 목록·프레임워크나 연방통신위원회(FCC) 조건부 승인 목록에 오른 기업의 해당 제품은 발효일이 포고일로부터 180일 뒤로 늦춰진다. 미국 내 생산 계획을 승인받은 기업은 2029년 1월 20일 전에 건설한다는 조건으로, 건설 기간에 계획 생산량에 맞춘 물량을 232조 관세 없이 들여올 수 있다. 상무장관은 수입이 국가안보 위협을 키우거나 이 조치의 목적을 해친다고 판단하면 대상 부품을 추가할 수 있고, 그 과정에서 의견을 받을 수 있다. 이 관세는 포고문이 달리 정한 경우를 빼고 다른 관세와 수수료에 더해 부과된다. 포고문에는 미국 드론 제조사가 모터, 전자변속기, 리튬이온 배터리, 도킹스테이션 같은 핵심 부품을 외국에 의존한다는 조사 결과가 실렸다. 부속서 I~III의 품목은 무인기(HTS 8806), 무인기 부품(8807), UAS용 정지형 변환기(8504.40.9580), UAS용 제어반(8537.10.9170)이고 축전지(8507)는 들어 있지 않다. 부속서 I의 8807 부품은 25kg 초과 무인기용으로 한정되고 소매 배송용, 농업용, 미 전쟁부(Department of War) 판매용 무인기의 부품은 제외된다. 부속서 III은 8807 부품이 UAS용으로 수입될 때 적용된다.",
+      "implication": [
+        "포고문은 리튬이온 배터리를 외국 의존 부품으로 꼽고도 관세 품목에는 넣지 않았다. HTS 8507로 수입되는 드론용 셀과 팩은 이번 관세를 물지 않는다.",
+        "한국산 드론이 15% 상한을 받으려면 핵심 부품과 기술이 미국이나 상한 적용국 제품임을 증명해야 한다. 상무부의 증명 절차가 배터리를 핵심 부품에 넣으면 한국산 드론은 배터리 원산지까지 증명해야 한다.",
+        "남은 일정은 상무부의 원산지 증명 절차 공고와 2027년 2월 9일 부속서 III 발효다."
+      ],
+      "urls": [
+        "https://www.whitehouse.gov/presidential-actions/2026/08/adjusting-imports-of-unmanned-aircraft-systems-and-unmanned-aircraft-systems-components-into-the-united-states/",
+        "https://public-inspection.federalregister.gov/2026-16979.pdf",
+        "https://www.whitehouse.gov/wp-content/uploads/2026/08/ANNEX-I-1.pdf"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "백악관, 포고문 'Adjusting Imports of Unmanned Aircraft Systems…'(2026.08.13)",
+          "source_url": "https://www.whitehouse.gov/presidential-actions/2026/08/adjusting-imports-of-unmanned-aircraft-systems-and-unmanned-aircraft-systems-components-into-the-united-states/",
+          "source_owner": "The White House",
+          "claim": "서명일, 세율과 대상, 발효 시각, 부속서 III 2027년 2월 9일, 동맹국 15%·영국 10% 상한과 조건, 180일 지연 조항, 국내 생산 계획 면제, 부품 추가 권한, 다른 관세와의 관계, 리튬이온 배터리를 의존 부품으로 든 대목",
+          "source_quote": "no higher than 15 percent ad valorem",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2026-08-13",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T10:15:00Z"
+        },
+        {
+          "source_name": "미 연방관보 공람본, 문서번호 2026-16979(포고문 11055호와 부속서 I~IV)",
+          "source_url": "https://public-inspection.federalregister.gov/2026-16979.pdf",
+          "source_owner": "Office of the Federal Register",
+          "claim": "포고문 번호, 부속서 I~III의 HTS 품목 줄, 8507 줄 없음, 부속서 III의 'UAS용으로 수입될 때' 조건",
+          "source_quote": "when imported for use in UAS",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "fact",
+            "gate",
+            "implication"
+          ],
+          "source_published_date": "2026-08-19",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T10:15:00Z"
+        },
+        {
+          "source_name": "백악관, 포고문 부속서 I(PDF)",
+          "source_url": "https://www.whitehouse.gov/wp-content/uploads/2026/08/ANNEX-I-1.pdf",
+          "source_owner": "The White House",
+          "claim": "부속서 I의 100% 세율, 'Part' 표시 줄은 25kg 초과 무인기용 부품에 한정되고 소매 배송·농업·전쟁부 판매용은 제외, 품목 줄 24개, 8507과 battery 없음",
+          "source_quote": "includes only parts for UAS listed in the Annex that have a maximum take-off weight exceeding 25 kg",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "fact",
+            "gate"
+          ],
+          "source_published_date": "2026-08-13",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "web_fetch_tool_readback",
+          "checked_at": "2026-12-23T11:20:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 3,
+      "source_unique_url_count": 3,
+      "source_unique_domain_count": 2,
+      "source_independent_owner_count": 2,
+      "source_diversity_status": "PASS_OFFICIAL_OR_PRIMARY_SINGLE_SOURCE_EXCEPTION",
+      "single_source_exception": {
+        "allowed": true,
+        "reason": "사건은 발표 주체의 1차 자료(법령·포고문·회사 발표·회사 질의응답)가 직접 확립한다.",
+        "scope_limits": "1차 자료가 적지 않은 고객·물량·시장 전체 효과는 주장하지 않는다.",
+        "mitigation": "독립 검토자가 1차 자료를 따로 열어 수치와 귀속을 대조했다(2026-12-23)."
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 3,
+        "source_unique_url_count": 3,
+        "source_unique_domain_count": 2,
+        "source_independent_owner_count": 2
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.whitehouse.gov/presidential-actions/2026/08/adjusting-imports-of-unmanned-aircraft-systems-and-unmanned-aircraft-systems-components-into-the-united-states/",
+          "source_name": "백악관, 포고문 'Adjusting Imports of Unmanned Aircraft Systems…'(2026.08.13)",
+          "source_owner": "The White House",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "서명일, 세율과 대상, 발효 시각, 부속서 III 2027년 2월 9일, 동맹국 15%·영국 10% 상한과 조건, 180일 지연 조항, 국내 생산 계획 면제, 부품 추가 권한, 다른 관세와의 관계, 리튬이온 배터리를 의존 부품으로 든 대목",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T10:15:00Z",
+          "source_domain": "whitehouse.gov",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://public-inspection.federalregister.gov/2026-16979.pdf",
+          "source_name": "미 연방관보 공람본, 문서번호 2026-16979(포고문 11055호와 부속서 I~IV)",
+          "source_owner": "Office of the Federal Register",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "포고문 번호, 부속서 I~III의 HTS 품목 줄, 8507 줄 없음, 부속서 III의 'UAS용으로 수입될 때' 조건",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub"
+          ],
+          "checked_at": "2026-12-23T10:15:00Z",
+          "source_domain": "public-inspection.federalregister.gov",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://www.whitehouse.gov/wp-content/uploads/2026/08/ANNEX-I-1.pdf",
+          "source_name": "백악관, 포고문 부속서 I(PDF)",
+          "source_owner": "The White House",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "부속서 I의 100% 세율, 'Part' 표시 줄은 25kg 초과 무인기용 부품에 한정되고 소매 배송·농업·전쟁부 판매용은 제외, 품목 줄 24개, 8507과 battery 없음",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "sub"
+          ],
+          "checked_at": "2026-12-23T11:20:00Z",
+          "source_domain": "whitehouse.gov",
+          "source_origin_type": "official_or_source_owner_material"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-08-13",
+        "event_date": "2026-08-13",
+        "source_publication_dates": [
+          "2026-08-13",
+          "2026-08-19"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.whitehouse.gov/presidential-actions/2026/08/adjusting-imports-of-unmanned-aircraft-systems-and-unmanned-aircraft-systems-components-into-the-united-states/",
+        "event_date_source_name": "백악관, 포고문 'Adjusting Imports of Unmanned Aircraft Systems…'(2026.08.13)",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "미국 대통령·상무부",
+        "asset_or_policy": "무역확장법 232조 무인항공기 시스템 관세(포고문 11055호)",
+        "location": "US",
+        "event_type": "policy_proclamation",
+        "event_date": "2026-08-13",
+        "source_url_cluster": [
+          "https://www.whitehouse.gov/presidential-actions/2026/08/adjusting-imports-of-unmanned-aircraft-systems-and-unmanned-aircraft-systems-components-into-the-united-states/",
+          "https://public-inspection.federalregister.gov/2026-16979.pdf",
+          "https://www.whitehouse.gov/wp-content/uploads/2026/08/ANNEX-I-1.pdf"
+        ],
+        "factual_anchor": "미국, 드론에 232조 관세 최대 100%…9월 3일 발효, 한국산은 원산지 증명 시 15% 상한",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
+      }
     },
     {
       "source_spec_id": "20260814_161240_STANDARD_NEW_RUN__STD26_A_022",

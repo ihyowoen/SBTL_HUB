@@ -1,9 +1,205 @@
 {
-  "updated": "2026-12-23T11:58:02Z",
-  "total": 1690,
+  "updated": "2026-12-23T14:30:00Z",
+  "total": 1696,
   "schema": "cards_v1",
   "sort": "date_desc_id_desc",
   "cards": [
+    {
+      "id": "2026-12-10_US_01",
+      "region": "US",
+      "date": "2026-12-10",
+      "cat": "PowerGrid",
+      "sub_cat": "데이터센터 전력·현장 배터리",
+      "signal": "high",
+      "title": "텍사스 데이터센터, 현장 배터리 51GW 계획…3분의 2는 고객 계약 없어",
+      "sub": "ERCOT 감사 결과 252건 중 234건 통과. 별도 조사에서는 429개 시설이 177.4GW를 신청",
+      "gate": "배터리 51GW는 사업자가 써낸 계획치이며 ERCOT이 검증한 수치가 아니다. 현장 설비 용량의 약 86%가 아직 계획 단계다.",
+      "fact": "ERCOT은 2026년 12월 10일 첫 대형 수요 심사 묶음(Batch Zero)의 자격 감사 결과를 공공전력위원회에 제출했다. 아직 전력을 공급받지 않은 75MW 이상 사업 252건을 심사해 234건을 통과시키고 18건(11.2GW)을 탈락시켰다. 이미 가동 중인 사업을 합치면 344건, 180.1GW가 자격을 얻었다. 자격은 첫 묶음 연구에 들어갈 요건을 갖췄다는 뜻이며 접속이나 전력 공급 승인은 아니다. 같은 날 낸 별도 조사 보고서에서는 데이터센터 429곳이 전력망에서 177.4GW를 쓰겠다고 신청했고, 약 3분의 2가 최종 고객과 계약하지 않았다고 답했다. 332곳은 현장 발전·저장 설비 약 185GW를 짓고 있거나 지을 계획이다. 디젤 약 71GW, 배터리 약 51GW, 천연가스 약 39GW 순이다. 배터리의 평균 방전 시간은 최대 출력 기준 2시간에 못 미친다. 용도는 정전 때의 공백을 메우고 전압이 흔들릴 때도 접속을 유지하며 재생에너지 출력을 고르는 것으로, 전력망 전력을 대체하는 용도가 아니다.",
+      "implication": [
+        "데이터센터 현장 배터리가 디젤 다음으로 큰 설비로 잡혔다. 평균 방전 시간이 2시간에 못 미쳐, 오래 방전하는 셀보다 짧은 시간에 큰 출력을 내는 셀이 맞는 수요다.",
+        "자격 심사는 대부분 통과했지만 수요가 확정된 것은 아니다. 별도 조사에서 시설의 3분의 2가 고객 계약이 없다고 답해, 배터리 발주로 이어질 물량은 51GW보다 작게 봐야 한다."
+      ],
+      "urls": [
+        "https://www.ercot.com/files/docs/2026/12/10/Batch_Zero_Verification_and_Audit_Report_2026-12-10-.pdf",
+        "https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf",
+        "https://www.cbre.com/insights/reports/ercots-batch-zero-audit"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "ERCOT, Batch Zero Eligibility Verification and Audit Report",
+          "source_url": "https://www.ercot.com/files/docs/2026/12/10/Batch_Zero_Verification_and_Audit_Report_2026-12-10-.pdf",
+          "source_owner": "ERCOT",
+          "claim": "심사 결과(344건 180,072MW 자격, 18건 11,237MW 탈락), 감사 범위",
+          "source_quote": "Large Loads disqualified from Batch Zero may seek interconnection through a future batch study.",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-12-10",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "ERCOT, Data Center State and Community Impact Report 2026",
+          "source_url": "https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf",
+          "source_owner": "ERCOT",
+          "claim": "429곳 177.4GW, 고객 계약 없음 약 3분의 2, 현장 설비 185GW, 배터리 약 51GW와 용도·방전 시간, 자가 보고 한계",
+          "source_quote": "Two-thirds of facilities have no end-use customer under contract.",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-12-10",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "CBRE, ERCOT's Batch Zero Audit",
+          "source_url": "https://www.cbre.com/insights/reports/ercots-batch-zero-audit",
+          "source_owner": "CBRE",
+          "claim": "미공급 사업 252건 심사, 234건 통과",
+          "source_quote": "",
+          "source_quote_status": "not_emitted_paraphrase_only",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "sub",
+            "fact"
+          ],
+          "source_published_date": "2026-12-15",
+          "source_origin_type": "independent_media",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 3,
+      "source_unique_url_count": 3,
+      "source_unique_domain_count": 2,
+      "source_independent_owner_count": 2,
+      "source_diversity_status": "PASS_MULTI_SOURCE",
+      "single_source_exception": {
+        "allowed": false,
+        "type": "not_applicable_multi_source",
+        "reason": "사건을 서로 다른 주체의 자료가 각각 확인한다: CBRE, ERCOT"
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 3,
+        "source_unique_url_count": 3,
+        "source_unique_domain_count": 2,
+        "source_independent_owner_count": 2
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.ercot.com/files/docs/2026/12/10/Batch_Zero_Verification_and_Audit_Report_2026-12-10-.pdf",
+          "source_name": "ERCOT, Batch Zero Eligibility Verification and Audit Report",
+          "source_owner": "ERCOT",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "심사 결과(344건 180,072MW 자격, 18건 11,237MW 탈락), 감사 범위",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "ercot.com",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf",
+          "source_name": "ERCOT, Data Center State and Community Impact Report 2026",
+          "source_owner": "ERCOT",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "429곳 177.4GW, 고객 계약 없음 약 3분의 2, 현장 설비 185GW, 배터리 약 51GW와 용도·방전 시간, 자가 보고 한계",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "ercot.com",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://www.cbre.com/insights/reports/ercots-batch-zero-audit",
+          "source_name": "CBRE, ERCOT's Batch Zero Audit",
+          "source_owner": "CBRE",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "미공급 사업 252건 심사, 234건 통과",
+          "visible_fields_supported": [
+            "fact",
+            "sub"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "cbre.com",
+          "source_origin_type": "independent_media"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-12-10",
+        "event_date": "2026-12-10",
+        "source_publication_dates": [
+          "2026-12-10",
+          "2026-12-15"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.ercot.com/files/docs/2026/12/10/Batch_Zero_Verification_and_Audit_Report_2026-12-10-.pdf",
+        "event_date_source_name": "ERCOT, Batch Zero Eligibility Verification and Audit Report",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "ERCOT",
+        "asset_or_policy": "Batch Zero 자격 감사 보고서와 데이터센터 영향 조사",
+        "location": "US",
+        "event_type": "regulatory_filing",
+        "event_date": "2026-12-10",
+        "source_url_cluster": [
+          "https://www.ercot.com/files/docs/2026/12/10/Batch_Zero_Verification_and_Audit_Report_2026-12-10-.pdf",
+          "https://www.ercot.com/files/docs/2026/12/10/ERCOT-Data-Center-State-and-Community-Impact-Report-2026-.pdf",
+          "https://www.cbre.com/insights/reports/ercots-batch-zero-audit"
+        ],
+        "factual_anchor": "텍사스 데이터센터, 현장 배터리 51GW 계획…3분의 2는 고객 계약 없어",
+        "predecessor_card_id": "2026-08-03_US_03"
+      },
+      "related": [
+        "2026-08-03_US_03"
+      ],
+      "related_lineage": {
+        "relation_type": "distinct_follow_up",
+        "related_ids": [
+          "2026-08-03_US_03"
+        ],
+        "fresh_follow_up_anchor": "ERCOT이 2026년 12월 10일 공공전력위원회에 제출한 감사 보고서와 영향 조사 보고서.",
+        "incremental_fact_vs_predecessor": "심사 252건 중 234건 통과와 18건 탈락, 429개 시설 177.4GW 신청, 현장 배터리 약 51GW 계획. 8월 카드에는 없는 수치다.",
+        "changed_judgment_vs_predecessor": "8월에는 474GW 신청의 내용을 확인할 자료가 부족했다. 12월 감사로 첫 묶음에서 344건, 180.1GW가 자격을 얻었고, 별도 조사에서 고객 계약이 없는 시설이 3분의 2라는 점이 드러났다.",
+        "reason": "8월 3일 주지사 지시가 명령한 데이터센터 전수조사의 결과가 12월 10일 ERCOT 감사 보고서다."
+      }
+    },
     {
       "id": "2026-11-20_CN_05",
       "region": "CN",
@@ -8582,18 +8778,23 @@
       "sub_cat": "aluminum_scrap_trade_policy",
       "signal": "mid",
       "title": "EU 알루미늄 스크랩 15% 수출관세안 철회",
-      "sub": "Reuters “EU 15% 알루미늄 스크랩 수출관세안 철회” 보도…공식 최종공고 전, EGA 독일 재활용 투자에도 변수",
-      "gate": "정책 방향은 관세 도입에서 철회 쪽으로 움직였다는 보도지만 공식 최종 법령이 확인된 상태는 아니다. 보도·업계반응과 확정 규제를 분리해야 한다.",
-      "fact": "Reuters는 복수 소식통을 인용해 EU가 알루미늄 스크랩에 제안했던 15% 수출관세 계획을 철회했다고 보도했다. 이후 Emirates Global Aluminium은 이 변화가 독일 재활용 투자 판단에 불확실성을 줄 수 있다고 밝혔다. 현재 공개근거는 공식 최종 철회 법령이 아니라 소식통 보도와 업계 반응이므로 정책상태를 확정법으로 표현하면 안 된다. 경제적 영향은 공식 결정과 이후 스크랩 가격·수출입 흐름을 함께 확인해야 한다.",
+      "sub": "관세 대신 폐기물 수출 허용국 목록으로 선회…12월 15일 채택된 목록에 최대 구매국 인도 포함",
+      "gate": "관세안은 도입되기 전에 철회됐다. 허용국 목록은 집행위가 12월 15일 채택했고 유럽의회·이사회 심사를 거친다. 적용은 2027년 5월 21일부터다.",
+      "fact": "스테판 세주르네 EU 집행위 부위원장 측은 9월 4일 알루미늄 스크랩 무역조치안을 철회하고, 폐기물 운송 규정으로 일부 EU 후보국을 뺀 비OECD 국가 수출을 막는 방안을 준비한다고 밝혔다. 기존 안으로는 스크랩 수출의 절반가량만 다룰 수 있다는 이유를 들었다. Reuters는 9월 11일 복수 소식통을 인용해 철회된 관세율이 15%였다고 보도했다. 유럽알루미늄협회는 9월 7일 서한에서 철회를 '적어도 일시적'이라고 표현하며 적용 범위를 최대한 넓힌 무역조치를 다시 추진하라고 요구했다. Emirates Global Aluminium은 이 변화가 독일 재활용 투자 판단에 불확실성을 줄 수 있다고 밝혔다. 집행위는 9월 18일 초안에서 인도를 허용국에서 뺐다가 12월 15일 채택한 목록에는 넣었다. 업계 추산으로 인도는 2025년 EU산 알루미늄 스크랩을 약 36만6,000t 수입했고, SMM은 이를 EU 수출의 약 29%로 계산했다. 태국·말레이시아·인도네시아·베트남은 금속 스크랩 수입을 허용받지 못했다.",
       "implication": [
-        "수출관세가 실제 철회되면 유럽 내 알루미늄 스크랩 확보 경쟁과 재활용 원료가격에 영향을 줄 수 있다.",
-        "재활용 알루미늄 투자경제성은 스크랩 가격·에너지비용·탄소정책이 함께 결정하므로 관세 하나만으로 방향을 단정하기 어렵다.",
-        "EU의 공식 최종 문서, 스크랩 수출량·가격, EGA 등 재활용 투자결정 변화가 다음 확인 포인트다."
+        "관세안은 철회됐고 채택된 목록은 인도행 수출을 허용한다. 가장 큰 유출 경로가 열려 있어, 유럽 재활용 업체의 원료 확보 효과는 허용 목록에 들지 못한 나라로 가던 물량에 그친다.",
+        "동남아로 가던 스크랩은 2027년 5월 이후 유럽에 남거나 인도 등 허용국으로 방향을 튼다. 유럽에 남는 물량이 얼마나 되느냐에 따라 유럽 재생 알루미늄의 원가가 갈린다."
       ],
       "urls": [
         "https://www.reuters.com/world/china/eu-dropped-aluminium-scrap-duty-plan-over-india-concerns-sources-say-2026-09-11/",
         "https://www.reuters.com/business/ega-says-eu-aluminium-scrap-u-turn-could-affect-german-expansion-2026-09-16/",
-        "https://www.kelvinreport.com/we-can-no-longer-afford-that-climate-commissioner-blasts-firms-using-ets-savings-to-invest-in-china/"
+        "https://www.kelvinreport.com/we-can-no-longer-afford-that-climate-commissioner-blasts-firms-using-ets-savings-to-invest-in-china/",
+        "https://european-aluminium.eu/wp-content/uploads/2026/09/2026-09-07-European-Aluminium-letter-concerning-the-change-in-approach-to-the-urgent-scrap-leakage-problem.pdf",
+        "https://ca.finance.yahoo.com/news/eu-propose-ban-waste-exports-182731704.html",
+        "https://www.globalbankingandfinance.com/eu-waste-proposal-ban-india-importing-blocs-metal-scrap/",
+        "https://data.consilium.europa.eu/doc/document/ST-17348-2026-INIT/en/pdf",
+        "https://environment.ec.europa.eu/document/download/6d79d70b-29d1-497a-84a0-dd44ed2a9826_en",
+        "https://news.metal.com/newscontent/2OEWMQGPYIWYIKL7IZRPKGDHMANHXV3IPZVIIKY-eu-approves-metal-scrap-exports-to-india-boosting-recyclers-supply-stability"
       ],
       "fact_sources": [
         {
@@ -8643,6 +8844,133 @@
             "date"
           ],
           "source_contribution": "Supports the bounded event identity, visible fact and representative date used by this candidate."
+        },
+        {
+          "source_id": "STD26_NR26_A_023-S4",
+          "source_name": "유럽알루미늄협회(European Aluminium), 집행위원장 등에게 보낸 서한",
+          "source_owner": "European Aluminium",
+          "source_owner_id_normalized": "European Aluminium",
+          "source_url": "https://european-aluminium.eu/wp-content/uploads/2026/09/2026-09-07-European-Aluminium-letter-concerning-the-change-in-approach-to-the-urgent-scrap-leakage-problem.pdf",
+          "url": "https://european-aluminium.eu/wp-content/uploads/2026/09/2026-09-07-European-Aluminium-letter-concerning-the-change-in-approach-to-the-urgent-scrap-leakage-problem.pdf",
+          "claim": "9월 4일 철회 발표, '적어도 일시적', 면담과 무역조치 재추진 요구",
+          "source_quote": "establishing an export duty on aluminium scrap has been (at least temporarily) withdrawn",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-07",
+          "source_type": "official_or_source_owner_material",
+          "is_primary_source": true,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "STD26_NR26_A_023-S5",
+          "source_name": "Reuters(Yahoo Finance 게재), EU to propose ban on waste exports, including aluminium scrap, to non-OECD countries",
+          "source_owner": "Reuters",
+          "source_owner_id_normalized": "Reuters",
+          "source_url": "https://ca.finance.yahoo.com/news/eu-propose-ban-waste-exports-182731704.html",
+          "url": "https://ca.finance.yahoo.com/news/eu-propose-ban-waste-exports-182731704.html",
+          "claim": "9월 4일 세주르네 측 성명: 철회, 이유, 비OECD 폐기물 수출 금지 위임법",
+          "source_quote": "it appeared that the tool proposed could only cover around a half of the scrap export",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-04",
+          "source_type": "independent_media",
+          "is_primary_source": false,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "STD26_NR26_A_023-S6",
+          "source_name": "Reuters(Global Banking and Finance 게재), EU waste proposal would ban India from importing bloc's metal scrap",
+          "source_owner": "Reuters",
+          "source_owner_id_normalized": "Reuters",
+          "source_url": "https://www.globalbankingandfinance.com/eu-waste-proposal-ban-india-importing-blocs-metal-scrap/",
+          "url": "https://www.globalbankingandfinance.com/eu-waste-proposal-ban-india-importing-blocs-metal-scrap/",
+          "claim": "9월 18일 초안의 인도 제외, 2027년 5월 적용, 15% 관세안 폐기",
+          "source_quote": "The Waste Shipment Regulation will take effect in May 2027",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact"
+          ],
+          "source_published_date": "2026-09-18",
+          "source_type": "independent_media",
+          "is_primary_source": false,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "STD26_NR26_A_023-S7",
+          "source_name": "EU 집행위 위임규정 C(2026) 9161 (EU 이사회 문서 17348/26)",
+          "source_owner": "European Commission",
+          "source_owner_id_normalized": "European Commission",
+          "source_url": "https://data.consilium.europa.eu/doc/document/ST-17348-2026-INIT/en/pdf",
+          "url": "https://data.consilium.europa.eu/doc/document/ST-17348-2026-INIT/en/pdf",
+          "claim": "12월 15일 채택, 2027년 5월 21일 적용, 인도의 비철금속 폐기물 요건 충족 판단",
+          "source_quote": "It shall apply from 21 May 2027.",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-12-15",
+          "source_type": "official_or_source_owner_material",
+          "is_primary_source": true,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "STD26_NR26_A_023-S8",
+          "source_name": "EU 집행위 위임규정 C(2026) 9161 부속서",
+          "source_owner": "European Commission",
+          "source_owner_id_normalized": "European Commission",
+          "source_url": "https://environment.ec.europa.eu/document/download/6d79d70b-29d1-497a-84a0-dd44ed2a9826_en",
+          "url": "https://environment.ec.europa.eu/document/download/6d79d70b-29d1-497a-84a0-dd44ed2a9826_en",
+          "claim": "인도 항목에 알루미늄 스크랩 등재, 사전통지 불요",
+          "source_quote": "Aluminium scrap",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-12-16",
+          "source_type": "official_or_source_owner_material",
+          "is_primary_source": true,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "STD26_NR26_A_023-S9",
+          "source_name": "SMM, EU Approves Metal Scrap Exports to India, Boosting Recyclers' Supply Stability",
+          "source_owner": "Shanghai Metals Market",
+          "source_owner_id_normalized": "Shanghai Metals Market",
+          "source_url": "https://news.metal.com/newscontent/2OEWMQGPYIWYIKL7IZRPKGDHMANHXV3IPZVIIKY-eu-approves-metal-scrap-exports-to-india-boosting-recyclers-supply-stability",
+          "url": "https://news.metal.com/newscontent/2OEWMQGPYIWYIKL7IZRPKGDHMANHXV3IPZVIIKY-eu-approves-metal-scrap-exports-to-india-boosting-recyclers-supply-stability",
+          "claim": "9월 초안과 달라진 인도 포함, 2025년 물량과 비중, 동남아 국가의 금속 스크랩 미허용, 의회·이사회 심사",
+          "source_quote": "India's inclusion marks a reversal of the Commission's September 2026 draft proposal",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "independent_event_evidence",
+          "supports": [
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-12-17",
+          "source_type": "independent_media",
+          "is_primary_source": false,
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "date_role": {
@@ -8691,12 +9019,15 @@
       },
       "source_diversity_status": "PASS_MULTI_SOURCE",
       "source_diversity_measure": {
-        "unique_urls": 3,
-        "unique_domains": 2,
-        "independent_owner_count": 2
+        "unique_urls": 9,
+        "unique_domains": 8,
+        "independent_owner_count": 5
       },
       "source_diversity_roles": {
-        "secondary_event_evidence": 3
+        "secondary_event_evidence": 3,
+        "primary_event_evidence": 4,
+        "supporting_evidence": 1,
+        "independent_event_evidence": 1
       },
       "source_synthesis_applied": true,
       "source_synthesis_fields": [
@@ -8814,6 +9145,91 @@
             "date"
           ],
           "checked_at": "2026-09-18"
+        },
+        {
+          "source_url": "https://european-aluminium.eu/wp-content/uploads/2026/09/2026-09-07-European-Aluminium-letter-concerning-the-change-in-approach-to-the-urgent-scrap-leakage-problem.pdf",
+          "source_name": "유럽알루미늄협회(European Aluminium), 집행위원장 등에게 보낸 서한",
+          "source_owner_id": "European Aluminium",
+          "role": "primary_event_evidence",
+          "outcome": "used",
+          "unique_contribution": "9월 4일 철회 발표, '적어도 일시적', 면담과 무역조치 재추진 요구",
+          "visible_fields_supported": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_url": "https://ca.finance.yahoo.com/news/eu-propose-ban-waste-exports-182731704.html",
+          "source_name": "Reuters(Yahoo Finance 게재), EU to propose ban on waste exports, including aluminium scrap, to non-OECD countries",
+          "source_owner_id": "Reuters",
+          "role": "primary_event_evidence",
+          "outcome": "used",
+          "unique_contribution": "9월 4일 세주르네 측 성명: 철회, 이유, 비OECD 폐기물 수출 금지 위임법",
+          "visible_fields_supported": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_url": "https://www.globalbankingandfinance.com/eu-waste-proposal-ban-india-importing-blocs-metal-scrap/",
+          "source_name": "Reuters(Global Banking and Finance 게재), EU waste proposal would ban India from importing bloc's metal scrap",
+          "source_owner_id": "Reuters",
+          "role": "supporting_evidence",
+          "outcome": "used",
+          "unique_contribution": "9월 18일 초안의 인도 제외, 2027년 5월 적용, 15% 관세안 폐기",
+          "visible_fields_supported": [
+            "fact"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_url": "https://data.consilium.europa.eu/doc/document/ST-17348-2026-INIT/en/pdf",
+          "source_name": "EU 집행위 위임규정 C(2026) 9161 (EU 이사회 문서 17348/26)",
+          "source_owner_id": "European Commission",
+          "role": "primary_event_evidence",
+          "outcome": "used",
+          "unique_contribution": "12월 15일 채택, 2027년 5월 21일 적용, 인도의 비철금속 폐기물 요건 충족 판단",
+          "visible_fields_supported": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_url": "https://environment.ec.europa.eu/document/download/6d79d70b-29d1-497a-84a0-dd44ed2a9826_en",
+          "source_name": "EU 집행위 위임규정 C(2026) 9161 부속서",
+          "source_owner_id": "European Commission",
+          "role": "primary_event_evidence",
+          "outcome": "used",
+          "unique_contribution": "인도 항목에 알루미늄 스크랩 등재, 사전통지 불요",
+          "visible_fields_supported": [
+            "sub",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_url": "https://news.metal.com/newscontent/2OEWMQGPYIWYIKL7IZRPKGDHMANHXV3IPZVIIKY-eu-approves-metal-scrap-exports-to-india-boosting-recyclers-supply-stability",
+          "source_name": "SMM, EU Approves Metal Scrap Exports to India, Boosting Recyclers' Supply Stability",
+          "source_owner_id": "Shanghai Metals Market",
+          "role": "independent_event_evidence",
+          "outcome": "used",
+          "unique_contribution": "9월 초안과 달라진 인도 포함, 2025년 물량과 비중, 동남아 국가의 금속 스크랩 미허용, 의회·이사회 심사",
+          "visible_fields_supported": [
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "alternative_source_search_audit": {
@@ -14807,15 +15223,16 @@
       "sub_cat": "financing",
       "signal": "high",
       "title": "EU 전략 핵심광물 프로젝트 23곳, 긴급 자금지원 요구",
-      "sub": "60개 선정 프로젝트 중 일부 유동성 압박…CRMA 실행의 금융 병목 부각",
-      "gate": "EU의 핵심광물 자립정책이 프로젝트 선정에서 실제 FID·자금조달로 넘어가는 과정에서 금융 병목을 드러냈다.",
-      "fact": "Reuters가 확인한 문서에 따르면 EU가 전략 프로젝트로 선정한 60개 핵심광물 사업 가운데 23개 개발사가 긴급 자금지원을 요구했다. 이들은 유동성·시장접근·허가 문제로 일부 사업이 즉각적인 위험에 놓일 수 있다고 지적했으며 EU는 지난해 12월 이후 17억유로의 금융지원 체계를 마련했다고 밝혔다.",
+      "sub": "자금·시장접근·인허가 문제로 '긴급 행동 요청'…비리디안 리튬은 3월 좌초",
+      "gate": "요청서에 개별 기업 이름은 없다. 최종투자결정(FID)을 앞둔 사업의 자금난을 먼저 풀어 달라는 것이 핵심 요구다.",
+      "fact": "Reuters가 9월 8일 보도한 문서에 따르면 EU가 전략 프로젝트로 지정한 핵심광물 사업 60곳 중 23곳이 8월 '긴급 행동 요청'을 내고, 자금 조달과 시장접근, 인허가 문제로 일부 사업이 당장 위험에 놓였다고 경고했다. 한 사업의 이사는 여러 사업이 이미 보류됐다고 말했다. 프랑스 비리디안 리튬(Viridian Lithium)은 3월 무너졌고, 전 최고상업책임자는 EU 자금이 부족했던 점을 한 원인으로 꼽았다. EU는 지난해 12월 이후 전략 프로젝트에 17억유로를 조달하는 체계를 마련했다고 밝혔다. 미국이 승인한 핵심광물 거래는 400억달러에 가깝다.",
       "implication": [
-        "CRMA의 실효성은 프로젝트 지정 자체보다 최종투자결정(FID)까지 버틸 유동성·장기구매계약·시장보호 수단에 달려 있다는 신호다.",
-        "EU의 후속 금융지원 규모와 실제 FID·착공 전환률을 추적해야 공급망 내재화 속도를 평가할 수 있다."
+        "EU의 전략 프로젝트 지정은 자금 조달을 보장하지 못했다. 유럽산 광물을 넣은 조달 계획은 지정 여부가 아니라 투자결정을 마쳤는지로 걸러야 한다.",
+        "미국은 이미 400억달러에 가까운 거래를 승인했고 EU는 17억유로를 조달할 틀을 마련한 단계다. 투자금이 미국으로 먼저 향할 유인이 크다."
       ],
       "urls": [
-        "https://www.reuters.com/world/china/some-critical-mineral-firms-chosen-by-eu-flag-project-liquidity-concerns-2026-09-08/"
+        "https://www.reuters.com/world/china/some-critical-mineral-firms-chosen-by-eu-flag-project-liquidity-concerns-2026-09-08/",
+        "https://www.globalbankingandfinance.com/exclusive-some-critical-mineral-firms-chosen-eu-flag-project/"
       ],
       "fact_sources": [
         {
@@ -14848,6 +15265,28 @@
           "checked_at": "2026-09-09",
           "source_quote": "Some key critical mineral project developers selected by the EU have called for urgent funding.",
           "source_quote_status": "body_quote_verified"
+        },
+        {
+          "source_id": "STD26_0908_A_013-S2",
+          "source_name": "Reuters(Global Banking and Finance 게재), Some critical mineral firms chosen by EU flag project liquidity concerns",
+          "source_owner": "Reuters",
+          "source_owner_id_normalized": "Reuters",
+          "source_url": "https://www.globalbankingandfinance.com/exclusive-some-critical-mineral-firms-chosen-eu-flag-project/",
+          "url": "https://www.globalbankingandfinance.com/exclusive-some-critical-mineral-firms-chosen-eu-flag-project/",
+          "claim": "60곳 중 23곳의 긴급 행동 요청, 보류된 사업, 비리디안 리튬, EU 17억유로와 미국 약 400억달러",
+          "source_quote": "23 of the 60 projects said last month in an \"Urgent Call to Action\"",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-08",
+          "source_type": "independent_media",
+          "is_primary_source": false,
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "date_role": {
@@ -14901,12 +15340,13 @@
       },
       "source_diversity_status": "PASS_OFFICIAL_OR_PRIMARY_SINGLE_SOURCE_EXCEPTION",
       "source_diversity_measure": {
-        "unique_urls": 1,
-        "unique_domains": 1,
+        "unique_urls": 2,
+        "unique_domains": 2,
         "independent_owner_count": 1
       },
       "source_diversity_roles": {
-        "independent_news": 1
+        "independent_news": 1,
+        "primary_event_evidence": 1
       },
       "source_synthesis_applied": true,
       "source_synthesis_fields": [
@@ -15022,6 +15462,21 @@
             "implication"
           ],
           "checked_at": "2026-09-09"
+        },
+        {
+          "source_url": "https://www.globalbankingandfinance.com/exclusive-some-critical-mineral-firms-chosen-eu-flag-project/",
+          "source_name": "Reuters(Global Banking and Finance 게재), Some critical mineral firms chosen by EU flag project liquidity concerns",
+          "source_owner_id": "Reuters",
+          "role": "primary_event_evidence",
+          "outcome": "used",
+          "unique_contribution": "60곳 중 23곳의 긴급 행동 요청, 보류된 사업, 비리디안 리튬, EU 17억유로와 미국 약 400억달러",
+          "visible_fields_supported": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "alternative_source_search_audit": {
@@ -17590,6 +18045,156 @@
       }
     },
     {
+      "id": "2026-09-08_CN_04",
+      "region": "CN",
+      "date": "2026-09-08",
+      "cat": "EV",
+      "sub_cat": "중국 신에너지차 판매",
+      "signal": "high",
+      "title": "중국 8월 신에너지차, 내수 10.1% 줄고 수출은 2.5배로",
+      "sub": "소매 100.5만대, 수출 51.8만대. 공장 출하(도매)는 151.0만대로 16.4% 증가",
+      "gate": "승용차 기준 수치다. 소매는 중국 안에서 팔린 물량, 도매는 수출을 포함한 제조사 출하 물량이다.",
+      "fact": "중국승용차시장정보연석회(CPCA)에 따르면 2026년 8월 중국의 신에너지 승용차 소매 판매는 100.5만대로 전년 동월보다 10.1% 줄었다. 8개월 연속 감소다. 같은 달 수출은 51.8만대로 154.7% 늘었고, 수출을 포함한 도매는 151.0만대로 16.4% 증가했다. 1~8월 누적으로도 소매는 667.4만대로 12.1% 줄고 수출은 332.9만대로 135.1% 늘었다. 소매 침투율은 65.2%로 역대 최고였다. 전체 승용차 소매가 154.1만대로 23.6% 줄어든 가운데 내연기관차가 40% 감소한 영향이다. 차종별 소매는 순수전기차가 0.8% 늘었고 플러그인 하이브리드는 29.6%, 주행거리연장형은 22.2% 줄었다.",
+      "implication": [
+        "중국 신에너지차 도매의 약 34%가 수출이다. 내수가 여덟 달째 줄어도 출하가 늘어난 것은 해외로 나가는 완성차 덕분이다. 그만큼 중국 셀 업체의 차량용 물량도 각국의 중국산 전기차 관세에 민감해진다.",
+        "침투율 65.2%는 신에너지차 판매가 10.1% 주는 동안 내연기관차가 40% 줄어 나온 수치다. 침투율만 보고 중국 내수 회복을 판단하면 방향을 거꾸로 읽게 된다."
+      ],
+      "urls": [
+        "https://www.cada.cn/Trends/info_91_10566.html",
+        "https://cnevpost.com/2026/09/08/china-aug-2026-nev-retail/"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "중국자동차유통협회 승용차시장정보연석분회, 2026년 8월 승용차 시장 분석",
+          "source_url": "https://www.cada.cn/Trends/info_91_10566.html",
+          "source_owner": "중국자동차유통협회(CADA)",
+          "claim": "8월 신에너지 승용차 소매·도매·수출·생산과 누적, 침투율, 내연기관차 소매",
+          "source_quote": "",
+          "source_quote_status": "not_emitted_paraphrase_only",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-09",
+          "source_origin_type": "independent_media",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "CnEVPost, China NEV retail Aug 2026",
+          "source_url": "https://cnevpost.com/2026/09/08/china-aug-2026-nev-retail/",
+          "source_owner": "CnEVPost",
+          "claim": "발표일(9월 8일), 8개월 연속 감소, 침투율 최고, 차종별 소매 증감",
+          "source_quote": "",
+          "source_quote_status": "not_emitted_paraphrase_only",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "sub",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-08",
+          "source_origin_type": "independent_media",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 2,
+      "source_unique_url_count": 2,
+      "source_unique_domain_count": 2,
+      "source_independent_owner_count": 2,
+      "source_diversity_status": "PASS_MULTI_SOURCE",
+      "single_source_exception": {
+        "allowed": false,
+        "type": "not_applicable_multi_source",
+        "reason": "사건을 서로 다른 주체의 자료가 각각 확인한다: CnEVPost, 중국자동차유통협회(CADA)"
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 2,
+        "source_unique_url_count": 2,
+        "source_unique_domain_count": 2,
+        "source_independent_owner_count": 2
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.cada.cn/Trends/info_91_10566.html",
+          "source_name": "중국자동차유통협회 승용차시장정보연석분회, 2026년 8월 승용차 시장 분석",
+          "source_owner": "중국자동차유통협회(CADA)",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "8월 신에너지 승용차 소매·도매·수출·생산과 누적, 침투율, 내연기관차 소매",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "cada.cn",
+          "source_origin_type": "independent_media"
+        },
+        {
+          "source_url": "https://cnevpost.com/2026/09/08/china-aug-2026-nev-retail/",
+          "source_name": "CnEVPost, China NEV retail Aug 2026",
+          "source_owner": "CnEVPost",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "발표일(9월 8일), 8개월 연속 감소, 침투율 최고, 차종별 소매 증감",
+          "visible_fields_supported": [
+            "fact",
+            "implication",
+            "sub"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "cnevpost.com",
+          "source_origin_type": "independent_media"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-09-08",
+        "event_date": "2026-09-08",
+        "source_publication_dates": [
+          "2026-09-08",
+          "2026-09-09"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.cada.cn/Trends/info_91_10566.html",
+        "event_date_source_name": "중국자동차유통협회 승용차시장정보연석분회, 2026년 8월 승용차 시장 분석",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "CPCA",
+        "asset_or_policy": "중국 2026년 8월 신에너지 승용차 판매",
+        "location": "CN",
+        "event_type": "market_data_release",
+        "event_date": "2026-09-08",
+        "source_url_cluster": [
+          "https://www.cada.cn/Trends/info_91_10566.html",
+          "https://cnevpost.com/2026/09/08/china-aug-2026-nev-retail/"
+        ],
+        "factual_anchor": "중국 8월 신에너지차, 내수 10.1% 줄고 수출은 2.5배로",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
+      }
+    },
+    {
       "id": "2026-09-08_CN_01",
       "spec_id": "STD26_0909_A_007",
       "source_spec_id": "STD26_0909_A_007",
@@ -19961,12 +20566,12 @@
       "sub_cat": "market_data",
       "signal": "high",
       "title": "SNE Research, 1~7월 글로벌 EV 배터리 725.2GWh…전년比 20.4% 증가",
-      "sub": "7월 116.0GWh·중국 톱10 점유율 72.8%…H1 608.5GWh 이후 누적 확대",
-      "gate": "글로벌 EV 배터리 사용량은 두 자릿수 성장세를 유지하는 가운데 중국 공급사 집중도가 높게 이어졌다.",
-      "fact": "SNE Research는 2026년 1~7월 전 세계 전기차용 배터리 사용량을 약 725.2GWh로 집계했으며 전년 동기 대비 20.4% 증가했다고 밝혔다. 7월 단월 사용량은 116.0GWh로 22.1% 늘었고, 중국계 상위 10개 공급사의 점유율은 72.8%였다.",
+      "sub": "상위 10개사 중 중국 업체 7곳이 72.8%로 3.1%p 상승…LG에너지솔루션·SK온은 하락",
+      "gate": "전기차·플러그인하이브리드·하이브리드에 탑재된 배터리 기준이다. ESS용은 포함하지 않는다.",
+      "fact": "SNE Research는 2026년 1~7월 세계 전기차용 배터리 사용량이 725.2GWh로 전년 동기보다 20.4% 늘었다고 집계했다. 7월 사용량은 116.0GWh로 22.1% 증가했다. 상위 10개사에 든 중국 업체 7곳의 합산 점유율은 72.8%로 3.1%p 올랐다. CATL은 289.6GWh로 26.6% 늘어 점유율이 38.0%에서 39.9%가 됐고, BYD는 106.7GWh로 4.7% 느는 데 그쳐 16.9%에서 14.7%로 내려갔다. LG에너지솔루션은 60.3GWh로 4.5% 늘었지만 점유율은 9.6%에서 8.3%로 낮아졌다. SK온은 22.3GWh로 9.8% 줄어 4.1%에서 3.1%가 됐다.",
       "implication": [
-        "H1 608.5GWh에서 7개월 누적 725.2GWh로 확대되며 EV 배터리 수요의 성장 흐름이 이어지고 있다.",
-        "중국계 공급사 집중도가 높은 만큼 비중국 공급사의 수주·가동률 변화가 다음 확인 포인트다."
+        "CATL의 상승분(1.9%p)은 BYD의 하락분(2.2%p)에 상쇄됐다. 중국 업체 점유율을 끌어올린 것은 약 3.4%p를 늘린 나머지 다섯 곳이다.",
+        "LG에너지솔루션과 SK온의 합산 점유율은 13.7%에서 11.4%로 낮아졌다. SK온은 사용량까지 줄어, 미국 전기차 배터리 라인을 ESS용으로 돌릴 필요가 더 커졌다."
       ],
       "urls": [
         "https://www.sneresearch.com/en/insight/release_view/727/page/0?s_cat=%7C&s_keyword=CATL",
@@ -21780,6 +22385,120 @@
       }
     },
     {
+      "id": "2026-09-07_CN_03",
+      "region": "CN",
+      "date": "2026-09-07",
+      "cat": "Policy",
+      "sub_cat": "완성차 대금 지급",
+      "signal": "high",
+      "title": "중국, 완성차 업체의 부품 대금 지급 관행 규제…조기 지급 빌미 단가 인하 금지",
+      "sub": "중소 협력사에는 검수 후 30일 내 지급을 권장하고 최장 60일로 제시. 어음 강요도 금지",
+      "gate": "공업정보화부와 시장감독총국의 공동 통지다. 면담·시정 요구와 연 1회 평가 공개로 이행을 압박하고, 법규 위반은 엄중히 처벌한다고 밝혔다.",
+      "fact": "중국 공업정보화부와 시장감독총국은 2026년 9월 7일 완성차 업체의 협력사 대금 지급을 규범화하는 통지(9월 2일자, 공신청연통장함〔2026〕424호)를 공개했다. 지급 기한은 납품이 검수를 통과한 날부터 센다. 자동차 부품은 도착 후 1영업일 안에 인수하고 3영업일 안에 검수를 마쳐야 한다. 중소 협력사 대금은 검수 후 30일 안에 지급하도록 권장하고 최장 60일을 제시했다. 상업어음이나 공급망 어음 같은 비현금 결제를 강요할 수 없고, 지급 기한을 줄여 준다는 이유로 납품 단가를 낮추는 것도 금지했다. 미지급금이 많거나 기한을 고의로 늘린 업체, 중소 협력사 민원이 많은 업체는 두 기관이 불러 시정을 요구한다. 제3의 기관이 해마다 지급 실태를 평가해 결과를 공개한다.",
+      "implication": [
+        "지급 기한과 함께 검수 기한까지 3영업일로 정했다. 기산일이 검수 통과일이어서, 검수를 미루는 방식으로 지급을 늦추기 어려워진다.",
+        "배터리 업체를 따로 지목하지는 않았지만 완성차에 납품하는 셀·팩 업체도 협력사다. 대금 회수가 빨라지면 중소 배터리 업체의 운전자금 부담이 줄고, 완성차 업체가 지급 기한을 빌미로 단가를 깎기도 어려워진다."
+      ],
+      "urls": [
+        "https://www.miit.gov.cn/jgsj/zbys/wjfb/art/2026/art_6043f55908f44a71a3e51236f663356b.html"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "중국 공업정보화부, 완성차 업체의 협력사 대금 지급 규범화에 관한 통지",
+          "source_url": "https://www.miit.gov.cn/jgsj/zbys/wjfb/art/2026/art_6043f55908f44a71a3e51236f663356b.html",
+          "source_owner": "중국 공업정보화부",
+          "claim": "문서번호와 날짜, 기산일, 인수·검수 기한, 30일·60일, 비현금 결제 강요 금지, 단가 인하 금지, 면담과 평가 공개",
+          "source_quote": "不能以缩短账期为由压低供货价格。",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-07",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 1,
+      "source_unique_url_count": 1,
+      "source_unique_domain_count": 1,
+      "source_independent_owner_count": 1,
+      "source_diversity_status": "PASS_OFFICIAL_OR_PRIMARY_SINGLE_SOURCE_EXCEPTION",
+      "single_source_exception": {
+        "allowed": true,
+        "reason": "사건은 발표 주체의 1차 자료(법령·포고문·회사 발표·회사 질의응답)가 직접 확립한다.",
+        "scope_limits": "1차 자료가 적지 않은 고객·물량·시장 전체 효과는 주장하지 않는다.",
+        "mitigation": "독립 검토자가 1차 자료를 따로 열어 수치와 귀속을 대조했다(2026-12-23)."
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 1,
+        "source_unique_url_count": 1,
+        "source_unique_domain_count": 1,
+        "source_independent_owner_count": 1
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.miit.gov.cn/jgsj/zbys/wjfb/art/2026/art_6043f55908f44a71a3e51236f663356b.html",
+          "source_name": "중국 공업정보화부, 완성차 업체의 협력사 대금 지급 규범화에 관한 통지",
+          "source_owner": "중국 공업정보화부",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "문서번호와 날짜, 기산일, 인수·검수 기한, 30일·60일, 비현금 결제 강요 금지, 단가 인하 금지, 면담과 평가 공개",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "miit.gov.cn",
+          "source_origin_type": "official_or_source_owner_material"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-09-07",
+        "event_date": "2026-09-07",
+        "source_publication_dates": [
+          "2026-09-07"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.miit.gov.cn/jgsj/zbys/wjfb/art/2026/art_6043f55908f44a71a3e51236f663356b.html",
+        "event_date_source_name": "중국 공업정보화부, 완성차 업체의 협력사 대금 지급 규범화에 관한 통지",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "공업정보화부·시장감독총국",
+        "asset_or_policy": "완성차 업체의 협력사 대금 지급 통지(공신청연통장함〔2026〕424호)",
+        "location": "CN",
+        "event_type": "policy_notice",
+        "event_date": "2026-09-07",
+        "source_url_cluster": [
+          "https://www.miit.gov.cn/jgsj/zbys/wjfb/art/2026/art_6043f55908f44a71a3e51236f663356b.html"
+        ],
+        "factual_anchor": "중국, 완성차 업체의 부품 대금 지급 관행 규제…조기 지급 빌미 단가 인하 금지",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
+      }
+    },
+    {
       "id": "2026-09-07_CN_01",
       "spec_id": "STD26_0908_A_010",
       "source_spec_id": "STD26_0908_A_010",
@@ -22546,17 +23265,20 @@
       "sub_cat": "capacity_policy",
       "signal": "high",
       "title": "중국, 신규 배터리·ESS 제조 프로젝트 승인 일시중단 보도",
-      "sub": "Reuters·Cailianshe 보도…미착공 신규 프로젝트 심사 보류, 건설 중 프로젝트는 영향 제외",
-      "gate": "중국의 배터리·ESS 공급과잉 대응이 가격경쟁을 넘어 신규 제조능력 승인 단계의 관리로 확대될 가능성이 나타났다.",
-      "fact": "Cailianshe(财联社)는 9월 6일 복수 공급망 관계자를 인용해 관련 당국이 기존·계획 중인 에너지저장 생산능력을 전면 점검하고, ESS용 배터리 셀을 중점 대상으로 삼아 아직 계획 단계이거나 착공하지 않은 신규 프로젝트의 승인·추진을 잠정 보류하고 있다고 보도했다. 이미 신고·등록되어 건설 중인 프로젝트는 영향받지 않으며, 전면 중단이 아니라 시장 수요에 따라 조정될 수 있다고 전했다. Reuters는 9월 7일 이를 재보도했고, Jiemian(界面新闻)은 9월 8일 복수 배터리 기업에 별도 확인해 관련 상황이 존재한다고 보도했다. 공식 부처 규정·공고의 발효일은 확인되지 않았다.",
+      "sub": "ESS용 셀이 중점 대상으로 알려졌으나 후속 보도는 차량용까지 포함…5월부터 이미 시작됐다는 보도",
+      "gate": "근거는 업계 보도와 지방정부 공문이다. 경제관찰보가 인용한 쓰촨성 더양시 공문은 공업정보화부가 전국 생산능력을 조사해 경보 체계를 세울 때까지 사업 수속을 멈추라고 했다. 시작 시점과 범위는 매체마다 다르다.",
+      "fact": "Cailianshe(财联社)는 9월 6일 복수 공급망 관계자를 인용해 관련 당국이 기존·계획 중인 에너지저장 생산능력을 전면 점검하고, ESS용 배터리 셀을 중점 대상으로 삼아 아직 계획 단계이거나 착공하지 않은 신규 프로젝트의 승인·추진을 잠정 보류하고 있다고 보도했다. 이미 신고·등록되어 건설 중인 프로젝트는 영향받지 않으며, 전면 중단이 아니라 시장 수요에 따라 조정될 수 있다고 전했다. Reuters는 9월 7일 이를 재보도했고, Jiemian(界面新闻)은 9월 8일 복수 배터리 기업에 별도 확인해 관련 상황이 존재한다고 보도했다. 차이신은 9월 10일 당국이 5월 중순부터 차량용과 ESS용 배터리 신규 사업을 모두 보류해 왔고, 5월 이전에 환경·에너지 평가 등 인허가를 마친 사업은 영향받지 않는다고 보도했다. 연말 평가에서 가동률이 높은 기업이 다음 단계의 증설 자격을 얻는다고도 전했다. 경제관찰보는 같은 날 여러 선두 업체를 인용해 하반기 들어 각 지방이 신규 증설 신고 접수를 사실상 중단했다고 보도했다. 한 ESS 업체 관리자는 중단이 아니라 승인 권한이 중앙으로 넘어간 것이라고 말했다. 차이신에 따르면 올해 1~7월 중국에서 계약된 증설 사업은 100건, 설계 생산능력은 약 2,608.52GWh로 지난해 전체 생산량의 약 1.5배다.",
       "implication": [
-        "신규 설비 승인 속도가 낮아지면 중국 ESS 셀·시스템의 공급과잉 조정 경로에 영향을 줄 수 있다.",
-        "정책의 공식 문서화 여부와 적용 범위, 향후 승인 재개 기준을 확인해야 한다."
+        "보도대로 연말 평가로 증설 자격을 나누면 가동률이 증설의 기준이 된다. 가동률이 높은 선두 업체에 물량이 몰리고, 증설 계획을 내세워 투자를 받으려던 후발 ESS 업체가 먼저 타격을 받는다.",
+        "이미 인허가를 마쳤거나 짓고 있는 공장은 보류 대상이 아니다. 당장의 공급과잉보다 앞으로 나올 신규 물량을 줄이는 효과가 크다."
       ],
       "urls": [
         "https://www.cls.cn/detail/2475109",
         "https://www.reuters.com/business/energy/china-pauses-approvals-battery-storage-manufacturing-projects-cailianshe-reports-2026-09-07/",
-        "https://www.jiemian.com/article/15067758.html"
+        "https://www.jiemian.com/article/15067758.html",
+        "https://companies.caixin.com/2026-09-10/102483674.html",
+        "https://www.eeo.com.cn/2026/0910/1031306.shtml",
+        "https://www.cnfin.com/gs-lb/detail/20260911/4468380_1.html"
       ],
       "fact_sources": [
         {
@@ -22650,6 +23372,69 @@
           "fetched": true,
           "source_quote": "Jiemian says multiple battery companies independently confirmed the situation and reports that new battery capacity is currently being restricted.",
           "source_quote_status": "body_level_evidence_verified"
+        },
+        {
+          "source_id": "STD26_0907_A_027-S4",
+          "source_name": "차이신, 전력·ESS 배터리 신규 사업 보류 단독 보도",
+          "source_owner": "차이신",
+          "source_owner_id_normalized": "차이신",
+          "source_url": "https://companies.caixin.com/2026-09-10/102483674.html",
+          "url": "https://companies.caixin.com/2026-09-10/102483674.html",
+          "claim": "5월 중순부터 차량용·ESS용 신규 사업 보류, 5월 이전 인허가 완료 사업 제외, 연말 평가와 가동률, 1~7월 100건 2,608.52GWh",
+          "source_quote": "暂缓国内新建动力电池、储能电池项目建设",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-10",
+          "source_type": "independent_media",
+          "is_primary_source": false,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "STD26_0907_A_027-S5",
+          "source_name": "경제관찰보, 배터리 신규 증설 신고 접수 중단",
+          "source_owner": "경제관찰보",
+          "source_owner_id_normalized": "경제관찰보",
+          "source_url": "https://www.eeo.com.cn/2026/0910/1031306.shtml",
+          "url": "https://www.eeo.com.cn/2026/0910/1031306.shtml",
+          "claim": "하반기 신규 증설 신고 접수 중단, 승인 권한의 중앙 이관이라는 업체 관리자 발언, 더양시 공문, 투자 유치 목적 증설 업체의 영향",
+          "source_quote": "基本已经停止受理新增动力电池、储能电池产能备案",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-10",
+          "source_type": "independent_media",
+          "is_primary_source": false,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "STD26_0907_A_027-S6",
+          "source_name": "신화재경(상하이증권보), ESS 배터리 신규 사업 심사 강화",
+          "source_owner": "상하이증권보",
+          "source_owner_id_normalized": "상하이증권보",
+          "source_url": "https://www.cnfin.com/gs-lb/detail/20260911/4468380_1.html",
+          "url": "https://www.cnfin.com/gs-lb/detail/20260911/4468380_1.html",
+          "claim": "착공 사업 제외, 일률 중단이 아니라는 설명",
+          "source_quote": "",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "implication"
+          ],
+          "source_published_date": "2026-09-11",
+          "source_type": "independent_media",
+          "is_primary_source": false,
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "date_role": {
@@ -22708,14 +23493,15 @@
       },
       "source_diversity_status": "PASS_MULTI_SOURCE",
       "source_diversity_measure": {
-        "unique_urls": 3,
-        "unique_domains": 3,
-        "independent_owner_count": 2
+        "unique_urls": 6,
+        "unique_domains": 6,
+        "independent_owner_count": 5
       },
       "source_diversity_roles": {
         "original_domestic_reporting": 1,
         "international_wire_relay": 1,
-        "independent_event_confirmation": 1
+        "independent_event_confirmation": 1,
+        "supporting_evidence": 3
       },
       "source_synthesis_applied": true,
       "source_synthesis_fields": [
@@ -22903,6 +23689,48 @@
             "implication"
           ],
           "checked_at": "2026-09-09"
+        },
+        {
+          "source_url": "https://companies.caixin.com/2026-09-10/102483674.html",
+          "source_name": "차이신, 전력·ESS 배터리 신규 사업 보류 단독 보도",
+          "source_owner_id": "차이신",
+          "role": "supporting_evidence",
+          "outcome": "used",
+          "unique_contribution": "5월 중순부터 차량용·ESS용 신규 사업 보류, 5월 이전 인허가 완료 사업 제외, 연말 평가와 가동률, 1~7월 100건 2,608.52GWh",
+          "visible_fields_supported": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_url": "https://www.eeo.com.cn/2026/0910/1031306.shtml",
+          "source_name": "경제관찰보, 배터리 신규 증설 신고 접수 중단",
+          "source_owner_id": "경제관찰보",
+          "role": "supporting_evidence",
+          "outcome": "used",
+          "unique_contribution": "하반기 신규 증설 신고 접수 중단, 승인 권한의 중앙 이관이라는 업체 관리자 발언, 더양시 공문, 투자 유치 목적 증설 업체의 영향",
+          "visible_fields_supported": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_url": "https://www.cnfin.com/gs-lb/detail/20260911/4468380_1.html",
+          "source_name": "신화재경(상하이증권보), ESS 배터리 신규 사업 심사 강화",
+          "source_owner_id": "상하이증권보",
+          "role": "supporting_evidence",
+          "outcome": "used",
+          "unique_contribution": "착공 사업 제외, 일률 중단이 아니라는 설명",
+          "visible_fields_supported": [
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "evidence_qc": {
@@ -23320,16 +24148,17 @@
       "sub_cat": "copper_foil_supply_chain",
       "signal": "high",
       "title": "CATL, 동박 전략협약…3년 40만t 신규능력 구축 추진",
-      "sub": "Taijin·Huike 등과 협력…설비 공동조달·원가연동 가격·선급금 지원",
-      "gate": "CATL이 동박 공급망을 단순 구매에서 설비·생산능력·가격·자금까지 묶는 장기 공동운영 구조로 확장하고 있다.",
-      "fact": "CATL은 Taijin New Energy, Shenzhen Huike 등과 전략협약을 체결해 동박 설비의 중앙집중 조달, 공동 생산능력 구축, 원가연동(cost-plus) 가격, 공동 R&D와 재생전력 사용 등을 추진하기로 했다. 별도 보도에 따르면 CATL과 2개 파트너는 향후 3년간 신규 동박 생산능력 40만t을 개발할 계획이다.",
+      "sub": "원가연동 가격에 가공비 고정, 선급금까지 제공…동박 설비도 한꺼번에 조달",
+      "gate": "전략 협약 단계다. 40만t은 선전후이커 등 협력사 두 곳과 앞으로 3년간 지을 신규 생산능력의 계획치다.",
+      "fact": "CATL은 9월 6일 시안타이진(TJNE), 선전후이커 등 동박 공급망 업체와 전략 협약을 맺었다고 밝혔다. 선전후이커를 포함한 협력사 두 곳과 3년간 동박 생산능력 40만t을 새로 짓는다. 가격은 원가연동(cost-plus) 방식으로 정하고, 장기 물량을 약속하되 가공비는 고정한다. 선급금과 유연한 결제 조건으로 협력사의 자금 부담을 덜어 준다. 동박 설비는 한꺼번에 조달하고, TJNE가 증설 사업에 표준화한 설비를 공급한다. 공동 연구개발과 재생전력 사용도 협약에 담겼다.",
       "implication": [
-        "셀 메이커가 소재 설비투자와 가격구조에 직접 관여하면 동박 공급망의 비용·가동률·설비투자 결정력이 상류로 확장된다.",
-        "실제 신규 생산능력의 착공·양산 일정과 CATL 구매보장 조건이 다음 핵심 확인점이다."
+        "원가연동에 고정 가공비를 묶어 구리값 변동은 납품가에 반영되고 가공비는 묶인다. 동박 업체는 물량과 자금을 얻는 대신 가공비 인상으로 이익을 늘리기 어려워진다.",
+        "협약 밖의 동박 업체는 장기 물량과 선급금을 갖춘 40만t과 경쟁하게 된다. 한국 동박 업체에는 북미·유럽 고객의 비중이 더 중요해질 수 있다."
       ],
       "urls": [
         "https://www.catl.com/news/10161.html",
-        "https://autonews.gasgoo.com/articles/news/catl-signs-agreements-to-deepen-cooperation-across-battery-copper-foil-supply-chain-2096843803431620609"
+        "https://autonews.gasgoo.com/articles/news/catl-signs-agreements-to-deepen-cooperation-across-battery-copper-foil-supply-chain-2096843803431620609",
+        "https://www.catl.com/en/news/6993.html"
       ],
       "fact_sources": [
         {
@@ -23393,6 +24222,28 @@
           "checked_at": "2026-09-09",
           "source_quote": "CATL plans to work with two partners, including Shenzhen Huike, to develop 400,000 tonnes of new production capacity over the next three years.",
           "source_quote_status": "body_quote_verified"
+        },
+        {
+          "source_id": "STD26_0908_A_009-S3",
+          "source_name": "CATL, 동박 공급망 전략 협약 발표(영문)",
+          "source_owner": "CATL",
+          "source_owner_id_normalized": "CATL",
+          "source_url": "https://www.catl.com/en/news/6993.html",
+          "url": "https://www.catl.com/en/news/6993.html",
+          "claim": "협력사, 3년 40만t, 원가연동 가격, 고정 가공비의 장기 물량, 선급금과 결제 조건, 설비 일괄 조달",
+          "source_quote": "long-term volume commitments with fixed processing fees",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-06",
+          "source_type": "official_or_source_owner_material",
+          "is_primary_source": true,
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "date_role": {
@@ -23447,13 +24298,14 @@
       },
       "source_diversity_status": "PASS_MULTI_SOURCE",
       "source_diversity_measure": {
-        "unique_urls": 2,
+        "unique_urls": 3,
         "unique_domains": 2,
         "independent_owner_count": 2
       },
       "source_diversity_roles": {
         "corporate_official": 1,
-        "independent_news": 1
+        "independent_news": 1,
+        "primary_event_evidence": 1
       },
       "source_synthesis_applied": true,
       "source_synthesis_fields": [
@@ -23591,6 +24443,21 @@
             "implication"
           ],
           "checked_at": "2026-09-09"
+        },
+        {
+          "source_url": "https://www.catl.com/en/news/6993.html",
+          "source_name": "CATL, 동박 공급망 전략 협약 발표(영문)",
+          "source_owner_id": "CATL",
+          "role": "primary_event_evidence",
+          "outcome": "used",
+          "unique_contribution": "협력사, 3년 40만t, 원가연동 가격, 고정 가공비의 장기 물량, 선급금과 결제 조건, 설비 일괄 조달",
+          "visible_fields_supported": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "alternative_source_search_audit": {
@@ -26231,16 +27098,17 @@
       "sub_cat": "supply_chain",
       "signal": "high",
       "title": "중국 희토류 공급사 일부, 제재 리스크 우려로 미국향 출하 거부",
-      "sub": "Reuters: 8월 이후 일부 업체 거래 회피…RBA 제재 이후 공급망 경계 강화",
-      "gate": "희토류 대미 공급 리스크가 공식 수출규제뿐 아니라 공급업체의 자발적 거래 회피로 확장될 가능성이 나타났다.",
-      "fact": "Reuters는 9월 4일 중국 희토류 공급업체 일부가 지정학적·제재 리스크를 우려해 미국 고객에 대한 일부 출하를 거부하고 있다고 보도했다. 보도는 이런 움직임이 8월 초 이후 나타났으며 중국의 Responsible Business Alliance 관련 제재와 맞물렸다고 전했다.",
+      "sub": "8월 초 RBA 제재 이후 일부 업체 거래 회피…1~8월 일본행 이트륨은 98% 감소",
+      "gate": "중국 정부의 수출 금지가 아니라 일부 업체가 스스로 거래를 피한 사례다. 정부의 수출허가 지연은 이와 별개로 이어지고 있다.",
+      "fact": "Reuters는 9월 4일 소식통을 인용해 중국 희토류 업체 일부가 중국 당국의 제재를 우려해 8월 초부터 미국 기업에 대한 출하를 거부하고 있다고 보도했다. 중국이 미국 공급망 감시 단체 Responsible Business Alliance(RBA)를 제재한 시점과 맞물린다. 수출허가도 늦어져 일부 미국 기업은 6개월 넘게 기다렸다. 소식통들은 인도와 일본 구매자에 대한 허가가 더 제한적이라고 전했다. 중국 세관 통계로 1~8월 일본행 이트륨 수출은 98%, 갈륨은 65% 줄었으며 터븀은 전년 20t에서 한 건도 없었다. 미국행 이트륨은 올해 늘었지만 2024년의 절반 수준이다.",
       "implication": [
-        "공식 허가 여부와 별개로 공급업체의 리스크 회피가 발생하면 미국 제조사의 조달기간과 재고전략에 추가 변동성이 생길 수 있다.",
-        "거부 사례의 확산 범위와 대체조달·재고 대응이 후속 확인 포인트다."
+        "수출허가 건수만으로는 실제 공급을 가늠하기 어려워졌다. 허가가 나와도 업체가 출하를 거부할 수 있어, 미국 구매사는 허가 지연과 거래 거부를 따로 대비해야 한다.",
+        "물량 감소는 일본에서 더 컸다. 미국행 이트륨이 늘어나는 동안 일본행은 거의 끊겨, 중국 밖에서 자석과 내열 소재를 만드는 일본 업체의 원료 확보가 더 급하다."
       ],
       "urls": [
         "https://www.reuters.com/business/aerospace-defense/china-rare-earth-firms-halt-some-us-shipments-over-geopolitical-worries-sources-2026-09-04",
-        "https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_4028b8300fa24a0399f7da26e4939b20.html"
+        "https://aqygzj.mofcom.gov.cn/flzc/gzjgfxwj/art/2026/art_4028b8300fa24a0399f7da26e4939b20.html",
+        "https://www.engineeringnews.co.za/article/china-rare-earth-firms-halt-some-us-shipments-over-geopolitical-worries-sources-say-2026-09-04"
       ],
       "fact_sources": [
         {
@@ -26304,6 +27172,28 @@
           "fetched": true,
           "source_quote": "Official MOFCOM countermeasure decision listing RBA, supporting the policy context only.",
           "source_quote_status": "body_level_evidence_verified"
+        },
+        {
+          "source_id": "STD26_0907_A_018-S3",
+          "source_name": "Reuters(Engineering News 게재), China rare earth firms halt some US shipments over geopolitical worries, sources say",
+          "source_owner": "Reuters",
+          "source_owner_id_normalized": "Reuters",
+          "source_url": "https://www.engineeringnews.co.za/article/china-rare-earth-firms-halt-some-us-shipments-over-geopolitical-worries-sources-say-2026-09-04",
+          "url": "https://www.engineeringnews.co.za/article/china-rare-earth-firms-halt-some-us-shipments-over-geopolitical-worries-sources-say-2026-09-04",
+          "claim": "출하 거부, 허가 대기 6개월 이상, 인도·일본 구매자 허가 제한, 일본행 이트륨·갈륨·터븀과 미국행 이트륨 물량",
+          "source_quote": "China exported no terbium to Japan between January and August of this year",
+          "source_quote_status": "body_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-04",
+          "source_type": "independent_media",
+          "is_primary_source": false,
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "date_role": {
@@ -26362,13 +27252,14 @@
       },
       "source_diversity_status": "PASS_MULTI_SOURCE",
       "source_diversity_measure": {
-        "unique_urls": 2,
-        "unique_domains": 2,
+        "unique_urls": 3,
+        "unique_domains": 3,
         "independent_owner_count": 2
       },
       "source_diversity_roles": {
         "independent_news": 1,
-        "government_rule": 1
+        "government_rule": 1,
+        "supporting_evidence": 1
       },
       "source_synthesis_applied": true,
       "source_synthesis_fields": [
@@ -26533,6 +27424,21 @@
             "implication"
           ],
           "checked_at": "2026-09-08"
+        },
+        {
+          "source_url": "https://www.engineeringnews.co.za/article/china-rare-earth-firms-halt-some-us-shipments-over-geopolitical-worries-sources-say-2026-09-04",
+          "source_name": "Reuters(Engineering News 게재), China rare earth firms halt some US shipments over geopolitical worries, sources say",
+          "source_owner_id": "Reuters",
+          "role": "supporting_evidence",
+          "outcome": "used",
+          "unique_contribution": "출하 거부, 허가 대기 6개월 이상, 인도·일본 구매자 허가 제한, 일본행 이트륨·갈륨·터븀과 미국행 이트륨 물량",
+          "visible_fields_supported": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "evidence_qc": {
@@ -26611,12 +27517,12 @@
       "sub_cat": "pricing",
       "signal": "high",
       "title": "인도네시아 MHP 코발트 payable 90%대→67~70%…중국 구매협상 할인 확대",
-      "sub": "Reuters 시장소식통 인용…니켈 생산자의 코발트 부산물 수익성 압박",
-      "gate": "인도네시아 MHP 가치평가에서 코발트 payable 급락이 니켈 프로젝트의 부산물 수익성을 압박하는 새 가격 변수로 부상했다.",
-      "fact": "Reuters는 9월 4일 시장 관계자들을 인용해 인도네시아 MHP에 포함된 코발트의 payable이 전월 초 약 90% 수준에서 67~70%까지 낮아졌다고 보도했다. 보도에 따르면 일부 중국 구매업체가 67% 또는 약 70% 수준을 제시했다.",
+      "sub": "CATL 계열 브룬프 67%, CNGR 약 70%에 매입…4분기 공급계약 협상으로 번질 가능성",
+      "gate": "매입 조건은 익명 소식통의 말이다. 브룬프와 CNGR은 논평 요청에 답하지 않았고, 거래상 샤먼샹위는 보도가 실제 상황과 다르다고 밝혔다.",
+      "fact": "Reuters는 9월 4일 소식통을 인용해 인도네시아산 니켈·코발트 중간재(MHP)에 든 코발트의 지급률이 한 달 전 약 90%에서 67~70%로 떨어졌다고 보도했다. 지급률은 코발트 금속 가격 가운데 구매자가 실제로 내는 비율이다. CATL의 원료 조달 계열사 브룬프(Brunp)는 67%, CNGR은 약 70%에 샀다. 지금까지는 중간 거래상이 손실을 떠안았지만, 4분기 공급계약 협상에서는 인도네시아 생산업체로 옮겨갈 가능성이 크다고 전했다. 인도네시아 생산업체는 광석과 황 가격 상승으로 이미 마진이 줄었으며, 코발트 수입 감소가 길어지면 원가가 높은 곳은 감산에 나설 수 있다.",
       "implication": [
-        "MHP 프로젝트 경제성은 니켈 가격뿐 아니라 코발트 payable과 부산물 정산조건의 변화에도 민감해질 수 있다.",
-        "할인폭의 지속 여부와 장기계약 재협상, 프로젝트 마진 영향이 다음 확인 포인트다."
+        "코발트는 MHP 생산업체의 부산물 수입이다. 낮아진 지급률이 4분기 계약에 반영되면 니켈 가격이 그대로여도 생산업체의 실질 원가가 오른다.",
+        "중국 양극재 업체의 원료비는 당장 낮아진다. 인도네시아 고원가 업체가 감산해 니켈 공급이 줄면 이 이득은 줄어들 수 있다."
       ],
       "urls": [
         "https://www.kitco.com/news/off-the-wire/2026-09-04/deeper-cobalt-discounts-add-squeeze-indonesian-nickel-producers"
@@ -37126,6 +38032,307 @@
       }
     },
     {
+      "id": "2026-09-01_US_06",
+      "region": "US",
+      "date": "2026-09-01",
+      "cat": "ESS",
+      "sub_cat": "미국 ESS 설치량",
+      "signal": "high",
+      "title": "미국 ESS 설치, 2분기 20.2GWh로 분기 최대…가정용은 27% 감소",
+      "sub": "전력회사용이 17.9GWh로 약 89%. GWh급 사업 7건이 한 분기에 몰렸다",
+      "gate": "2분기 증가율은 전 분기 대비 약 2배, 전년 동기 대비 11%다. 분기 기록에는 대형 사업의 가동 시점이 크게 작용했다.",
+      "fact": "미국 태양광산업협회(SEIA)와 Benchmark Mineral Intelligence는 2026년 9월 1일 미국의 2분기 ESS 신규 설치가 20.2GWh(6.7GW)로 분기 기준 역대 최대라고 발표했다. 전년 동기보다 11% 늘었고 1분기의 약 두 배다. 전력회사용이 17.9GWh로 대부분을 차지했다. 상업·산업용은 1.8GWh, 가정용은 657MWh이며 가정용은 전년 동기보다 27% 줄었다. 1GWh 이상 사업 7건이 애리조나(4건), 캘리포니아(2건), 유타(1건)에서 가동됐다. 애리조나의 6.2GWh는 한 주의 분기 설치량으로 가장 많다. 상반기 합계는 30.8GWh다. 두 기관은 2030년까지의 누적 전망을 11.5% 올려 683GWh로 제시했다. SEIA는 오하이오·테네시 셀 공장 2곳과 텍사스의 연 50GWh 모듈 공장이 문을 열어 생산능력도 최대가 됐다고 밝혔다.",
+      "implication": [
+        "전 분기 대비로는 두 배지만 전년 대비로는 11%다. 시장이 갑자기 커졌다기보다 대형 사업 7건의 가동이 겹친 분기로, 3분기 수치가 내려가도 수요 둔화로 읽기 어렵다.",
+        "물량은 전력회사용에 몰리고 가정용은 줄고 있다. 미국 ESS를 겨냥한 셀 업체에는 GWh급 사업 수주의 비중이 커지고, 가정용에 기댄 업체는 줄어드는 시장에서 경쟁해야 한다."
+      ],
+      "urls": [
+        "https://seia.org/research-resources/energy-storage-market-outlook-q3-2026/",
+        "https://seia.org/news/largest-quarter-on-record-for-energy-storage/",
+        "https://www.energy-storage.news/us-utility-scale-battery-energy-storage-capacity-almost-doubled-during-first-18-months-of-trumps-second-term/"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "SEIA, Energy Storage Market Outlook Q3 2026",
+          "source_url": "https://seia.org/research-resources/energy-storage-market-outlook-q3-2026/",
+          "source_owner": "SEIA",
+          "claim": "2분기 20.2GWh/6.7GW, 전년 대비 11%, 부문별 설치량, 가정용 27% 감소, GWh급 7건의 주별 분포",
+          "source_quote": "In Q2, the U.S. added an all-time record of 20.2 GWh/ 6.7 GW.",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-01",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "SEIA, REPORT: U.S. Adds 20 GWh of Energy Storage Capacity in Q2",
+          "source_url": "https://seia.org/news/largest-quarter-on-record-for-energy-storage/",
+          "source_owner": "SEIA",
+          "claim": "상반기 30.8GWh, 2030년 683GWh 전망(11.5% 상향), 신규 셀·모듈 공장",
+          "source_quote": "The U.S. also set domestic manufacturing records",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-01",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "Energy-Storage.News, US utility-scale battery energy storage capacity almost doubled",
+          "source_url": "https://www.energy-storage.news/us-utility-scale-battery-energy-storage-capacity-almost-doubled-during-first-18-months-of-trumps-second-term/",
+          "source_owner": "Energy-Storage.News",
+          "claim": "전력회사용 17.9GWh, 1GWh 이상 사업 7건, 애리조나 6.2GWh가 주별 분기 최대",
+          "source_quote": "",
+          "source_quote_status": "not_emitted_paraphrase_only",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "gate",
+            "fact"
+          ],
+          "source_published_date": "2026-09-01",
+          "source_origin_type": "independent_media",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 3,
+      "source_unique_url_count": 3,
+      "source_unique_domain_count": 2,
+      "source_independent_owner_count": 2,
+      "source_diversity_status": "PASS_MULTI_SOURCE",
+      "single_source_exception": {
+        "allowed": false,
+        "type": "not_applicable_multi_source",
+        "reason": "사건을 서로 다른 주체의 자료가 각각 확인한다: Energy-Storage.News, SEIA"
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 3,
+        "source_unique_url_count": 3,
+        "source_unique_domain_count": 2,
+        "source_independent_owner_count": 2
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://seia.org/research-resources/energy-storage-market-outlook-q3-2026/",
+          "source_name": "SEIA, Energy Storage Market Outlook Q3 2026",
+          "source_owner": "SEIA",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "2분기 20.2GWh/6.7GW, 전년 대비 11%, 부문별 설치량, 가정용 27% 감소, GWh급 7건의 주별 분포",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "seia.org",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://seia.org/news/largest-quarter-on-record-for-energy-storage/",
+          "source_name": "SEIA, REPORT: U.S. Adds 20 GWh of Energy Storage Capacity in Q2",
+          "source_owner": "SEIA",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "상반기 30.8GWh, 2030년 683GWh 전망(11.5% 상향), 신규 셀·모듈 공장",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "seia.org",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://www.energy-storage.news/us-utility-scale-battery-energy-storage-capacity-almost-doubled-during-first-18-months-of-trumps-second-term/",
+          "source_name": "Energy-Storage.News, US utility-scale battery energy storage capacity almost doubled",
+          "source_owner": "Energy-Storage.News",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "전력회사용 17.9GWh, 1GWh 이상 사업 7건, 애리조나 6.2GWh가 주별 분기 최대",
+          "visible_fields_supported": [
+            "fact",
+            "gate"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "energy-storage.news",
+          "source_origin_type": "independent_media"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-09-01",
+        "event_date": "2026-09-01",
+        "source_publication_dates": [
+          "2026-09-01"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://seia.org/research-resources/energy-storage-market-outlook-q3-2026/",
+        "event_date_source_name": "SEIA, Energy Storage Market Outlook Q3 2026",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "SEIA·Benchmark Mineral Intelligence",
+        "asset_or_policy": "미국 2026년 2분기 ESS 설치 실적",
+        "location": "US",
+        "event_type": "market_data_release",
+        "event_date": "2026-09-01",
+        "source_url_cluster": [
+          "https://seia.org/research-resources/energy-storage-market-outlook-q3-2026/",
+          "https://seia.org/news/largest-quarter-on-record-for-energy-storage/",
+          "https://www.energy-storage.news/us-utility-scale-battery-energy-storage-capacity-almost-doubled-during-first-18-months-of-trumps-second-term/"
+        ],
+        "factual_anchor": "미국 ESS 설치, 2분기 20.2GWh로 분기 최대…가정용은 27% 감소",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
+      }
+    },
+    {
+      "id": "2026-09-01_KR_02",
+      "region": "KR",
+      "date": "2026-09-01",
+      "cat": "Policy",
+      "sub_cat": "배터리 산업 인프라",
+      "signal": "mid",
+      "title": "산업부, 충청·영남·호남 '배터리 삼각벨트' 신규사업 검토 착수",
+      "sub": "전고체 성능평가, 나트륨 실증센터, 재활용 소재 안전성 평가, 특화단지 전력시설이 후보",
+      "gate": "지자체가 낸 사업을 함께 검토하는 단계다. 보완이 필요한 사업은 12월까지 기획을 다시 짜 재검토한다.",
+      "fact": "산업통상부는 2026년 9월 1일 세종에서 충청북도·경상북도·전라북도 등 지방자치단체와 배터리 삼각벨트 인프라 간담회를 열었다. 삼각벨트는 충청권의 셀, 영남권의 핵심소재, 호남권의 원료 제조 거점을 이어 국내에서 배터리 공급망을 완결하려는 구상이다. 산업부는 지자체가 제출한 신규사업을 공동으로 검토해 추진하기로 했다. 전고체 배터리 성능 평가 인프라, 나트륨 배터리 실증 센터, 재활용 소재를 쓴 배터리의 안전성 평가 인프라, 국가첨단전략산업 특화단지 내 전력 공급시설이 포함됐다. 세부 구체화가 필요한 사업은 12월까지 기획을 보완해 재검토하고, 지방정부와 정례 협의를 이어 간다.",
+      "implication": [
+        "후보 네 가지 중 세 가지가 평가·실증 시설이다. 채택되면 자체 평가 설비가 없는 중소 소재·부품 업체의 활용도가 높다.",
+        "셀 외장재 업체가 볼 곳은 전고체 성능평가와 재활용 소재 안전성평가다. 세부 기획에서 평가 대상에 외장재가 들어가면 파우치 필름 업체도 이 인프라를 쓸 수 있다."
+      ],
+      "urls": [
+        "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156776369"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "산업통상부, 충청-영남-호남을 잇는 '배터리 삼각벨트' 본격 가동",
+          "source_url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156776369",
+          "source_owner": "산업통상부",
+          "claim": "간담회 개최, 삼각벨트 구상, 신규사업 후보 네 가지, 12월까지 기획 보완 후 재검토",
+          "source_quote": "각 지자체가 제출한 신규사업을 공동으로 적극 검토하여 추진하기로 하였다",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-09-01",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 1,
+      "source_unique_url_count": 1,
+      "source_unique_domain_count": 1,
+      "source_independent_owner_count": 1,
+      "source_diversity_status": "PASS_OFFICIAL_OR_PRIMARY_SINGLE_SOURCE_EXCEPTION",
+      "single_source_exception": {
+        "allowed": true,
+        "reason": "사건은 발표 주체의 1차 자료(법령·포고문·회사 발표·회사 질의응답)가 직접 확립한다.",
+        "scope_limits": "1차 자료가 적지 않은 고객·물량·시장 전체 효과는 주장하지 않는다.",
+        "mitigation": "독립 검토자가 1차 자료를 따로 열어 수치와 귀속을 대조했다(2026-12-23)."
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 1,
+        "source_unique_url_count": 1,
+        "source_unique_domain_count": 1,
+        "source_independent_owner_count": 1
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156776369",
+          "source_name": "산업통상부, 충청-영남-호남을 잇는 '배터리 삼각벨트' 본격 가동",
+          "source_owner": "산업통상부",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "간담회 개최, 삼각벨트 구상, 신규사업 후보 네 가지, 12월까지 기획 보완 후 재검토",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "korea.kr",
+          "source_origin_type": "official_or_source_owner_material"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-09-01",
+        "event_date": "2026-09-01",
+        "source_publication_dates": [
+          "2026-09-01"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156776369",
+        "event_date_source_name": "산업통상부, 충청-영남-호남을 잇는 '배터리 삼각벨트' 본격 가동",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "산업통상부",
+        "asset_or_policy": "배터리 삼각벨트 인프라 신규사업 검토",
+        "location": "KR",
+        "event_type": "policy_consultation",
+        "event_date": "2026-09-01",
+        "source_url_cluster": [
+          "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156776369"
+        ],
+        "factual_anchor": "산업부, 충청·영남·호남 '배터리 삼각벨트' 신규사업 검토 착수",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
+      }
+    },
+    {
       "id": "2026-09-01_KR_01",
       "region": "KR",
       "date": "2026-09-01",
@@ -41570,12 +42777,12 @@
       "sub_cat": "LFP cell supply / US manufacturing",
       "signal": "top",
       "title": "SK온, 네오볼타에 미국산 LFP 9GWh 공급…ESS 현지생산 전환 계약화",
-      "sub": "2027~2031년 5년 계약…추가 9GWh·팩 역구매 협력은 별도 프레임워크",
-      "gate": "미국 ESS용 LFP 셀 공급이 실제 장기계약으로 전환됐다.",
-      "fact": "SK온과 NeoVolta Power는 미국산 LFP 셀 9GWh를 2027~2031년 공급하는 5년 계약을 체결했다. 양사는 추가 9GWh 셀 공급과 NeoVolta가 생산한 ESS 팩을 SK온이 구매하는 확대 협력 프레임워크도 공개했지만, 추가 9GWh는 초기 9GWh와 동일한 확정계약으로 취급하지 않는다.",
+      "sub": "조지아 공장에서 만드는 파우치형 LFP 셀, 2027~2031년 공급…추가 9GWh는 별도 계약으로 추진",
+      "gate": "확정 물량은 9GWh다. 추가 9GWh는 SK온이 셀을 대고 네오볼타가 만든 팩을 되사는 방식으로, 별도 계약을 맺어야 확정된다.",
+      "fact": "SK온과 네오볼타 파워(NeoVolta Power)는 2027년부터 2031년까지 5년간 LFP 파우치 셀 9GWh를 공급하는 계약을 맺었다고 8월 31일 발표했다. 셀은 SK온의 미국 조지아 공장에서 생산한다. SK온은 네오볼타 파워가 만드는 파우치 셀 기반 ESS 제품의 주 공급사가 된다. 네오볼타 파워는 조지아주 펜더그래스 ESS 공장에 파우치형 LFP 셀에 맞춘 둘째 라인을 검토하고 있으며, 두 라인 체제로 2028년 연 최대 8GWh를 목표로 한다. 두 회사는 SK온이 LFP 셀 9GWh를 더 공급하고 이 셀로 만든 팩을 되사는 협력도 추진해 전체 규모를 최대 18GWh로 넓힐 계획이다.",
       "implication": [
-        "미국 내 EV 배터리 생산자산을 ESS·LFP 수요로 다변화하는 전략이 계약 단계로 진입했다.",
-        "총 18GWh를 전부 확정 공급물량으로 표현하면 안 되며, 추가 9GWh·팩 구매는 후속 계약 여부를 추적해야 한다."
+        "미국 ESS 시장에 파우치형 LFP 셀의 5년 치 물량이 생겼다. 고객사가 검토하는 둘째 라인도 파우치 규격이어서, 증설이 확정되면 파우치 수요가 더 굳어진다.",
+        "알루미늄 파우치 필름에는 전기차가 아닌 미국 ESS에서 나오는 수요다. 셀 생산지가 조지아여서, 필름을 한국에서 보내면 미국 관세 여부가 원가를 가른다."
       ],
       "urls": [
         "https://neovolta.com/blog/neovolta-announces-strategic-u-s-battery-cell-supply-and-bess-manufacturing-coll",
@@ -101156,6 +102363,186 @@
         "source_spec_id": "REC26_A2_024",
         "r5_full_object_stable_sha256": "69cfa58f0c24c63680d284110b90b817b298f4d66bbbfa549a473841e7e04752",
         "visible_evidence_locked": true
+      }
+    },
+    {
+      "id": "2026-08-03_US_03",
+      "region": "US",
+      "date": "2026-08-03",
+      "cat": "PowerGrid",
+      "sub_cat": "데이터센터 전력망 접속",
+      "signal": "high",
+      "title": "텍사스, 데이터센터 전력망 접속 승인 멈추고 전수조사…신청 474GW",
+      "sub": "주지사 명령으로 새 데이터센터 접속 승인 보류. 신청의 약 90%가 데이터센터이고 총량은 사상 최대 수요의 5배를 넘는다",
+      "gate": "감사가 끝날 때까지 새 데이터센터는 승인받지 못한다. 요건을 지키지 못한 사업은 접속이 거부된다.",
+      "fact": "그레그 애벗 텍사스 주지사는 2026년 8월 3일 공공전력위원회(PUC)와 텍사스 전력계통 운영기관 ERCOT에 접속 절차를 밟는 모든 데이터센터를 검증·감사하라고 지시했다. 서한에 따르면 ERCOT이 검토 중인 접속 신청은 약 474GW로 텍사스 사상 최대 전력수요의 5배를 넘고, 약 90%가 데이터센터다. 사업자는 소유·지배 구조, 받았거나 받을 공공 지원, 연간·최대 전력과 물 사용량, 자체 발전 설비를 짓거나 조달하려는 계획과 발전 방식을 내야 한다. Reuters는 대형 수요처의 접속 신청이 2023년 약 48GW에서 474GW 이상으로 늘었다고 전했다.",
+      "implication": [
+        "474GW는 수요 전망이 아니라 신청서의 합계다. 텍사스 데이터센터 수요를 근거로 세운 ESS 사업 계획은 조사를 통과하는 물량이 나와야 기준을 잡을 수 있다.",
+        "주정부는 전력망에 기대는 사업과 스스로 전력을 마련하는 사업을 구분해 묻는다. 자체 발전을 갖춘 사업이 심사에서 유리해질 여지가 생겼다."
+      ],
+      "urls": [
+        "https://gov.texas.gov/uploads/files/press/Thomas_Gleeson_Pablo_Vegas_Data_Centers_Directive_Letter_to_PUCT_ERCOT_August_2026_.pdf",
+        "https://gov.texas.gov/news/post/governor-abbott-directs-comprehensive-data-center-audit",
+        "https://ca.finance.yahoo.com/news/analysis-texas-halt-powering-data-100250823.html"
+      ],
+      "fact_sources": [
+        {
+          "source_name": "텍사스 주지사실, PUCT·ERCOT에 보낸 지시 서한",
+          "source_url": "https://gov.texas.gov/uploads/files/press/Thomas_Gleeson_Pablo_Vegas_Data_Centers_Directive_Letter_to_PUCT_ERCOT_August_2026_.pdf",
+          "source_owner": "Office of the Texas Governor",
+          "claim": "474GW, 최대 수요의 5배 초과, 약 90% 데이터센터, 감사 완료 전 승인 금지, 제출 항목",
+          "source_quote": "any effort and progress to construct or procure on-site electric generation",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "title",
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-08-03",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "텍사스 주지사실, Governor Abbott Directs Comprehensive Data Center Audit",
+          "source_url": "https://gov.texas.gov/news/post/governor-abbott-directs-comprehensive-data-center-audit",
+          "source_owner": "Office of the Texas Governor",
+          "claim": "명령 발표일과 감사 완료 전 진행 금지",
+          "source_quote": "Audit Must Be Completed Before Any Data Center Project Moves Forward",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact",
+            "gate"
+          ],
+          "source_published_date": "2026-08-03",
+          "source_origin_type": "official_or_source_owner_material",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_name": "Reuters(Yahoo Finance 게재), Texas' halt on powering data centers reflects US reckoning over 'ghost' demand",
+          "source_url": "https://ca.finance.yahoo.com/news/analysis-texas-halt-powering-data-100250823.html",
+          "source_owner": "Reuters",
+          "claim": "2023년 약 48GW에서 474GW 이상으로 증가",
+          "source_quote": "",
+          "source_quote_status": "not_emitted_paraphrase_only",
+          "evidence_role": "supporting_evidence",
+          "supports": [
+            "fact"
+          ],
+          "source_published_date": "2026-09-01",
+          "source_origin_type": "independent_media",
+          "fetch_method": "page_body_readback",
+          "checked_at": "2026-12-23T12:00:00Z"
+        }
+      ],
+      "source_evidence_entry_count": 3,
+      "source_unique_url_count": 3,
+      "source_unique_domain_count": 2,
+      "source_independent_owner_count": 2,
+      "source_diversity_status": "PASS_MULTI_SOURCE",
+      "single_source_exception": {
+        "allowed": false,
+        "type": "not_applicable_multi_source",
+        "reason": "사건을 서로 다른 주체의 자료가 각각 확인한다: Office of the Texas Governor, Reuters"
+      },
+      "source_diversity_measure": {
+        "source_evidence_entry_count": 3,
+        "source_unique_url_count": 3,
+        "source_unique_domain_count": 2,
+        "source_independent_owner_count": 2
+      },
+      "source_discovery_ledger": [
+        {
+          "source_url": "https://gov.texas.gov/uploads/files/press/Thomas_Gleeson_Pablo_Vegas_Data_Centers_Directive_Letter_to_PUCT_ERCOT_August_2026_.pdf",
+          "source_name": "텍사스 주지사실, PUCT·ERCOT에 보낸 지시 서한",
+          "source_owner": "Office of the Texas Governor",
+          "source_role": "primary_event_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "474GW, 최대 수요의 5배 초과, 약 90% 데이터센터, 감사 완료 전 승인 금지, 제출 항목",
+          "visible_fields_supported": [
+            "fact",
+            "gate",
+            "implication",
+            "sub",
+            "title"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "gov.texas.gov",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://gov.texas.gov/news/post/governor-abbott-directs-comprehensive-data-center-audit",
+          "source_name": "텍사스 주지사실, Governor Abbott Directs Comprehensive Data Center Audit",
+          "source_owner": "Office of the Texas Governor",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "명령 발표일과 감사 완료 전 진행 금지",
+          "visible_fields_supported": [
+            "fact",
+            "gate"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "gov.texas.gov",
+          "source_origin_type": "official_or_source_owner_material"
+        },
+        {
+          "source_url": "https://ca.finance.yahoo.com/news/analysis-texas-halt-powering-data-100250823.html",
+          "source_name": "Reuters(Yahoo Finance 게재), Texas' halt on powering data centers reflects US reckoning over 'ghost' demand",
+          "source_owner": "Reuters",
+          "source_role": "supporting_evidence",
+          "outcome": "used_in_fact_sources",
+          "unique_contribution": "2023년 약 48GW에서 474GW 이상으로 증가",
+          "visible_fields_supported": [
+            "fact"
+          ],
+          "checked_at": "2026-12-23T12:00:00Z",
+          "source_domain": "ca.finance.yahoo.com",
+          "source_origin_type": "independent_media"
+        }
+      ],
+      "source_synthesis_applied": true,
+      "source_synthesis_fields": [
+        "title",
+        "sub",
+        "gate",
+        "fact",
+        "implication"
+      ],
+      "date_role": {
+        "representative_date": "2026-08-03",
+        "event_date": "2026-08-03",
+        "source_publication_dates": [
+          "2026-08-03",
+          "2026-09-01"
+        ],
+        "earliest_same_event_date_checked": true,
+        "event_date_source_url": "https://gov.texas.gov/uploads/files/press/Thomas_Gleeson_Pablo_Vegas_Data_Centers_Directive_Letter_to_PUCT_ERCOT_August_2026_.pdf",
+        "event_date_source_name": "텍사스 주지사실, PUCT·ERCOT에 보낸 지시 서한",
+        "event_date_confidence": "high"
+      },
+      "event_fingerprint": {
+        "actor": "텍사스 주지사·PUC·ERCOT",
+        "asset_or_policy": "데이터센터 전력망 접속 신청 전수 감사",
+        "location": "US",
+        "event_type": "governor_directive",
+        "event_date": "2026-08-03",
+        "source_url_cluster": [
+          "https://gov.texas.gov/uploads/files/press/Thomas_Gleeson_Pablo_Vegas_Data_Centers_Directive_Letter_to_PUCT_ERCOT_August_2026_.pdf",
+          "https://gov.texas.gov/news/post/governor-abbott-directs-comprehensive-data-center-audit",
+          "https://ca.finance.yahoo.com/news/analysis-texas-halt-powering-data-100250823.html"
+        ],
+        "factual_anchor": "텍사스, 데이터센터 전력망 접속 승인 멈추고 전수조사…신청 474GW",
+        "predecessor_card_id": null
+      },
+      "related": [],
+      "related_lineage": {
+        "relation_type": "new_unrelated_event",
+        "related_ids": []
       }
     },
     {
@@ -335283,19 +336670,21 @@
       "sub_cat": "EU산업가속법",
       "signal": "top",
       "title": "EU 산업가속법(IAA) 제안 심의 — EV 역내 원산·외국인투자 조건 추진",
-      "sub": "3월 4일 집행위원회 제안; 10월 8일 기준 위원회 결정 대기, IAA 요건 미시행",
-      "gate": "입법 제안 단계: 공공조달·지원제도 원산 요건과 특정 외국인직접투자 조건을 구분",
-      "fact": "집행위원회는 2026년 3월 4일 COM(2026)100을 제안했다. 유럽의회 절차 2026/0068(COD)는 10월 8일 기준 Awaiting committee decision 상태로, IAA는 채택·발효된 규정이 아니다. 제안은 2035년 제조업의 EU GDP 비중 20%를 목표로 한다. 부속서 III Part I은 특정 신규 전기차 공공조달에 EU 조립·비배터리 부품 역내 원산 비율과 배터리 셀을 포함한 최소 3개 핵심부품의 EU 원산 요건을 제안한다. 같은 Part I의 5개 요건은 셀·양극활물질·BMS를 포함하며 발효 후 3년을 기준으로 설계됐다. Part II의 공적 지원·기업차량 지원 및 Part III의 소형차 기준은 별도 범위·예외를 둔다. 이는 EU 판매 EV 전체의 일반 판매금지나 특정 배터리 화학계 의무가 아니다. 제안 제17조는 지정 신흥 전략 제조업에서 투자자 본국의 세계 제조능력 비중이 40%를 초과하고 투자액이 1억 유로를 초과하는 외국인직접투자를 대상으로 하며, 협정상 약속에 따른 제외 등 예외가 있다. 제18조는 발효 후 12개월부터 직접 투자자에 6개 조건 중 최소 4개를 적용하는 안이며, EU 근로자 최소 50% 조건은 필수로 제안한다. 합작·기술이전이 모든 대상 투자에 각각 필수라는 뜻은 아니다. 확정 시행일은 없으며 기존 EU 규정의 현행 의무와 IAA의 제안 요건을 구분해야 한다.",
+      "sub": "전기차 배터리뿐 아니라 ESS에도 EU산 셀·BMS 요건…FTA 체결국 제품은 EU산으로 인정",
+      "gate": "입법 제안이며 시행 중인 규정이 아니다. 원산지 요건은 공공조달·경매·지원제도에 걸리고, EU 안의 일반 판매를 막는 조항은 아니다.",
+      "fact": "EU 집행위원회는 2026년 3월 4일 산업가속법안(COM(2026)100)을 제안했다. 2035년까지 제조업 비중을 EU GDP의 20%로 높이는 것이 목표다. 전기차 공공조달에는 EU 조립, 배터리를 뺀 부품 가치의 70% 이상 EU산, 셀을 포함한 배터리 핵심부품 3개 이상의 EU산을 요구한다. 발효 3년 뒤에는 셀·양극활물질·배터리관리시스템(BMS)을 포함해 5개 이상으로 늘어난다. ESS는 공공조달과 재생에너지 경매, 지원제도가 대상이다. 발효 1년 뒤부터 시스템이 EU산이어야 하고, 1MWh를 넘는 사업은 BMS도 EU산이어야 한다. 3년 뒤부터는 셀과 BMS, 그 밖의 핵심부품 1개까지 EU산이어야 한다. EU와 자유무역협정(FTA)을 맺은 나라의 제품은 EU산으로 인정하고, 공공조달에서는 정부조달협정 가입국 제품도 인정한다. 집행위는 공급 의존 위험 등을 이유로 특정 국가를 제외할 수 있다. 공공조달에서 공급자가 한 곳뿐이거나 비용 차이가 25%를 넘으면(경매는 20%) 요건을 적용하지 않을 수 있다. 외국인투자 조항은 투자자 본국의 세계 제조능력 비중이 40%를 넘고 투자액이 1억유로를 넘는 건이 대상이며, 협정상 약속에 따른 예외를 둔다. 투자자는 6개 조건 중 최소 4개를 지켜야 하며 EU 근로자 50% 이상 고용은 필수다. 유럽의회 절차는 10월 8일 기준 위원회 심의 단계였다.",
       "implication": [
-        "입법 추적: 의회·이사회 심의, 최종 채택문, 관보 게재와 조항별 적용일을 확인한다. 제안안의 상대기간을 확정 시행일로 사용하지 않는다.",
-        "사업 검토: 공공조달·지원제도별 원산 요건과 외국인직접투자 적용범위·예외를 나눠 확인한다. NCM 전환 의무나 한국 업체의 자동 경쟁 우위를 이 제안에서 도출하지 않는다."
+        "한국은 EU와 FTA를 맺고 있어 제안대로면 한국산 셀도 요건을 채울 수 있다. 중국산 셀은 발효 3년 뒤부터 비용·공급 예외를 인정받지 않는 한 공공조달과 경매에서 요건을 채우지 못한다. 한국 업체의 이점은 집행위가 특정 국가를 제외하는 권한을 어떻게 쓰느냐에 달렸다.",
+        "전기차 쪽은 양극활물질까지 요건에 들어가 소재의 원산지가 중요해진다. ESS는 셀과 BMS가 우선이어서 셀·시스템 업체가 먼저 영향을 받는다."
       ],
       "urls": [
         "https://single-market-economy.ec.europa.eu/publications/industrial-accelerator-act_en",
         "https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2026%2F0068%28COD%29",
         "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A52026PC0100",
         "https://single-market-economy.ec.europa.eu/document/download/99174b0d-bcda-4039-9157-62725439d010_en?filename=Annexes+to+the+proposal.pdf",
-        "https://libattery.ofweek.com/2026-05/ART-36001-8480-30687365.html"
+        "https://libattery.ofweek.com/2026-05/ART-36001-8480-30687365.html",
+        "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/south-korea_en",
+        "https://www.wto.org/english/tratop_e/gproc_e/memobs_e.htm"
       ],
       "related": [],
       "fact_sources": [
@@ -335342,6 +336731,66 @@
           "audit_fetched_at": "2026-10-08T06:35:17Z",
           "source_published_date": "2026-03-04",
           "source_published_date_basis": "official_document_date"
+        },
+        {
+          "source_id": "2026-05-13_EU_01-S5",
+          "source_name": "EU 집행위, COM(2026)100 규정 (EU) 2024/1735 부속서 II 개정안",
+          "source_owner": "European Commission",
+          "source_owner_id_normalized": "European Commission",
+          "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A52026PC0100",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A52026PC0100",
+          "claim": "ESS의 EU 원산지 요건: 발효 1년 뒤 시스템과 1MWh 초과 사업의 BMS, 3년 뒤 셀·BMS·추가 핵심부품 1개. 조달(제25a조)·경매(제26조)·지원제도(제28a·28b조) 적용과 25% 비용 차이 예외. FTA·관세동맹 체결국과 정부조달협정 가입국 제품의 EU산 간주(제28e~28g조), 특정국 제외 권한",
+          "source_quote": "shall be deemed to be of Union origin",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "primary_event_evidence",
+          "supports": [
+            "sub",
+            "gate",
+            "fact",
+            "implication"
+          ],
+          "source_published_date": "2026-03-04",
+          "source_type": "official_or_source_owner_material",
+          "is_primary_source": true,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "2026-05-13_EU_01-S6",
+          "source_name": "EU 집행위 통상총국, EU–대한민국 통상 관계",
+          "source_owner": "European Commission",
+          "source_owner_id_normalized": "European Commission",
+          "source_url": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/south-korea_en",
+          "url": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/south-korea_en",
+          "claim": "한·EU FTA 발효(2011년 7월 잠정 적용, 2015년 12월 비준)",
+          "source_quote": "provisionally applied since July 2011 and formally ratified in December 2015",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "policy_market_context",
+          "supports": [
+            "implication"
+          ],
+          "source_published_date": null,
+          "source_type": "official_or_source_owner_material",
+          "is_primary_source": true,
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        {
+          "source_id": "2026-05-13_EU_01-S7",
+          "source_name": "WTO, 정부조달협정 가입국과 참관국",
+          "source_owner": "WTO",
+          "source_owner_id_normalized": "WTO",
+          "source_url": "https://www.wto.org/english/tratop_e/gproc_e/memobs_e.htm",
+          "url": "https://www.wto.org/english/tratop_e/gproc_e/memobs_e.htm",
+          "claim": "한국은 가입국, 중국은 가입 협상 중인 참관국",
+          "source_quote": "",
+          "source_quote_status": "official_material_quote_verified",
+          "evidence_role": "policy_market_context",
+          "supports": [
+            "implication"
+          ],
+          "source_published_date": null,
+          "source_type": "official_or_source_owner_material",
+          "is_primary_source": true,
+          "checked_at": "2026-12-23T12:00:00Z"
         }
       ],
       "baseline_id_assignment": {

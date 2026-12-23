@@ -83,6 +83,7 @@ Each edge must declare:
 - `source_id` — a card this manifest adds or updates; `target_id` — a card present in the committed full dataset (an existing card or another card added by the same manifest);
 - `relation_type` — `distinct_follow_up` or `program_lineage` only. Duplicate, reinforcement, and uncertain relations never create an edge;
 - `direct_lineage_reason` — why this is direct event lineage for this specific pair;
+- for `distinct_follow_up`, the predecessor-specific assertions of `docs/RELATED_LIFECYCLE_CONTRACT.md` section 5: `fresh_follow_up_anchor`, `incremental_fact_vs_predecessor`, `changed_judgment_vs_predecessor`, `why_reinforcement_insufficient` — four distinct statements, each about this pair;
 - `evidence[]` — at least one `{source_url, locator_or_quote}` that a reviewer can open;
 - `independent_review` — `{reviewer, reviewed_at, verdict: "PASS", record}` from a reviewer who did not author the card or the edge.
 
@@ -90,7 +91,9 @@ The validators bind the attestation to the committed cards:
 
 - an added card's `related[]` must equal exactly the edges attested for it; an unattested edge or an attested-but-missing edge fails;
 - an updated card is add-only: its existing `related[]` entries stay in place and the appended entries must equal exactly the attested edges. Removing or reordering an existing edge is not available through direct-add;
-- the source card's `related_lineage` must carry an attested `relation_type` and `related_ids` equal to `related[]`; `related_ids[]`, when present, mirrors `related[]` on an added card and is unchanged on an updated card;
+- all audited edges of one card share a single `relation_type`, because one published `related_lineage` object labels every target of that card;
+- an audited update of a card that already has edges is allowed only when those edges already carry the same `relation_type`; relabelling existing edges needs formal Related review;
+- the source card's `related_lineage` must carry the attested `relation_type` and `related_ids` equal to `related[]`, and for `distinct_follow_up` also `fresh_follow_up_anchor`, `incremental_fact_vs_predecessor`, `changed_judgment_vs_predecessor`; `related_ids[]`, when present, mirrors `related[]` on an added card and is unchanged on an updated card;
 - a `distinct_follow_up` source may not be dated before its predecessor;
 - self edges, duplicate edges, and edges to missing cards fail.
 

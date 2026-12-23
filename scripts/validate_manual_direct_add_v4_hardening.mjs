@@ -24,6 +24,10 @@ const DATE_ROLE_SYNC_KEYS = new Set(["representative_event_date", "representativ
 const RELATED_CONTAINERS = ["related", "related_ids", "related_lineage"];
 const AUDITED_RELATED_POLICY = "DIRECT_ADD_AUDITED_RELATED_V1";
 const AUDITED_RELATION_TYPES = new Set(["distinct_follow_up", "program_lineage"]);
+// docs/RELATED_LIFECYCLE_CONTRACT.md section 5: every distinct follow-up proves these against its predecessor.
+const FOLLOW_UP_EDGE_ASSERTIONS = ["fresh_follow_up_anchor","incremental_fact_vs_predecessor","changed_judgment_vs_predecessor","why_reinforcement_insufficient"];
+const FOLLOW_UP_LINEAGE_ASSERTIONS = ["fresh_follow_up_anchor", "incremental_fact_vs_predecessor", "changed_judgment_vs_predecessor"];
+const specificAssertion = (value) => typeof value === "string" && value.trim().length >= 20;
 const FORMAL_RUN_FIELDS = new Set([
   "stage_a_validity_status",
   "stage_b_validity_status",
@@ -221,17 +225,31 @@ function auditedRelatedEdges(manifest, fullMap) {
     if (type === "distinct_follow_up" && !(typeof sourceDate === "string" && typeof targetDate === "string" && sourceDate >= targetDate)) {
       fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: distinct_follow_up source ${source} is dated before predecessor ${target}`);
     }
+    if (type === "distinct_follow_up") {
+      const said = FOLLOW_UP_EDGE_ASSERTIONS.map((field) => edge[field]);
+      if (said.some((value) => !specificAssertion(value)) || new Set([...said, edge.direct_lineage_reason].map((value) => value.trim())).size !== said.length + 1) {
+        fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: distinct_follow_up needs distinct predecessor-specific ${FOLLOW_UP_EDGE_ASSERTIONS.join(", ")}`);
+      }
+    }
     if (!bySource.has(source)) bySource.set(source, { targets: [], types: new Set() });
     bySource.get(source).targets.push(target);
     bySource.get(source).types.add(type);
+  }
+  for (const [source, audited] of bySource.entries()) {
+    // One published related_lineage object labels every target of a card, so a card cannot mix relation types.
+    if (audited.types.size !== 1) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${source}: audited edges of one card must share a single relation_type`);
   }
   return bySource;
 }
 
 function validateAuditedLineage(card, id, audited) {
   const lineage = card.related_lineage;
-  if (!isObject(lineage) || !audited.types.has(lineage.relation_type) || !same(lineage.related_ids, card.related)) {
-    fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: related_lineage must carry an attested relation_type and related_ids equal to related`);
+  const [type] = [...audited.types];
+  if (!isObject(lineage) || lineage.relation_type !== type || !same(lineage.related_ids, card.related)) {
+    fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: related_lineage must carry the attested relation_type and related_ids equal to related`);
+  }
+  if (type === "distinct_follow_up" && FOLLOW_UP_LINEAGE_ASSERTIONS.some((field) => !specificAssertion(lineage[field]))) {
+    fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: distinct_follow_up related_lineage must state ${FOLLOW_UP_LINEAGE_ASSERTIONS.join(", ")}`);
   }
 }
 
@@ -285,6 +303,9 @@ function validateUpdatedCards(manifest, baseMap, fullMap, auditedEdges = new Map
       }
       if (!same(before?.related_ids, after?.related_ids)) {
         fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: direct update cannot change related_ids`);
+      }
+      if (beforeRelated.length > 0 && before?.related_lineage?.relation_type !== [...audited.types][0]) {
+        fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: existing edges carry a different or unstated relation_type; relabelling them needs formal Related review`);
       }
       validateAuditedLineage(after, id, audited);
     } else {
@@ -391,6 +412,10 @@ function selfTest() {
 
   const auditedEdge = (source_id, target_id) => ({
     source_id, target_id, relation_type: "distinct_follow_up", direct_lineage_reason: "same project, next stage",
+    fresh_follow_up_anchor: "commissioning notice dated after the predecessor",
+    incremental_fact_vs_predecessor: "line 1 output figure not in the predecessor card",
+    changed_judgment_vs_predecessor: "moves the project from plan to operating asset",
+    why_reinforcement_insufficient: "new stage with its own date and evidence",
     evidence: [{ source_url: "https://b.example", locator_or_quote: "paragraph 2" }],
     independent_review: { reviewer: "independent-reviewer", reviewed_at: "2026-08-29T22:00:00+09:00", verdict: "PASS", record: "review-1" },
   });
@@ -399,9 +424,9 @@ function selfTest() {
   const auditedFull = structuredClone(good);
   auditedFull.cards[2].related = ["2025-12-31_KR_01"];
   auditedFull.cards[2].related_ids = ["2025-12-31_KR_01"];
-  auditedFull.cards[2].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2025-12-31_KR_01"] };
+  auditedFull.cards[2].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2025-12-31_KR_01"], fresh_follow_up_anchor: "commissioning notice dated after the predecessor", incremental_fact_vs_predecessor: "line 1 output figure not in the predecessor card", changed_judgment_vs_predecessor: "moves the project from plan to operating asset" };
   auditedFull.cards[1].related = ["2026-01-02_KR_01"];
-  auditedFull.cards[1].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2026-01-02_KR_01"] };
+  auditedFull.cards[1].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2026-01-02_KR_01"], fresh_follow_up_anchor: "commissioning notice dated after the predecessor", incremental_fact_vs_predecessor: "line 1 output figure not in the predecessor card", changed_judgment_vs_predecessor: "moves the project from plan to operating asset" };
   validate(auditedManifest, base, auditedFull);
   const expectRelatedBlock = (label, m, f) => {
     let blocked = false;
@@ -422,11 +447,35 @@ function selfTest() {
   backwards.related_attestation.edges = [auditedEdge("2026-01-02_KR_01", "2026-01-03_KR_01")];
   const backwardsFull = structuredClone(good);
   backwardsFull.cards[2].related = ["2026-01-03_KR_01"];
-  backwardsFull.cards[2].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2026-01-03_KR_01"] };
+  backwardsFull.cards[2].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2026-01-03_KR_01"], fresh_follow_up_anchor: "commissioning notice dated after the predecessor", incremental_fact_vs_predecessor: "line 1 output figure not in the predecessor card", changed_judgment_vs_predecessor: "moves the project from plan to operating asset" };
   expectRelatedBlock("follow-up dated before its predecessor", backwards, backwardsFull);
   const unreviewed = structuredClone(auditedManifest);
   unreviewed.related_attestation.edges[0].independent_review.verdict = "PENDING";
   expectRelatedBlock("audited edge without passing independent review", unreviewed, auditedFull);
+  const thinEdge = structuredClone(auditedManifest);
+  delete thinEdge.related_attestation.edges[0].changed_judgment_vs_predecessor;
+  expectRelatedBlock("follow-up edge without predecessor-specific assertions", thinEdge, auditedFull);
+  const thinLineage = structuredClone(auditedFull);
+  thinLineage.cards[2].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2025-12-31_KR_01"] };
+  expectRelatedBlock("follow-up lineage without published assertions", auditedManifest, thinLineage);
+  const mixed = structuredClone(auditedManifest);
+  mixed.related_attestation.edges.push({ ...auditedEdge("2026-01-02_KR_01", "2026-01-03_KR_01"), relation_type: "program_lineage" });
+  const mixedFull = structuredClone(auditedFull);
+  mixedFull.cards[2].related.push("2026-01-03_KR_01");
+  mixedFull.cards[2].related_ids.push("2026-01-03_KR_01");
+  mixedFull.cards[2].related_lineage.related_ids.push("2026-01-03_KR_01");
+  expectRelatedBlock("mixed relation types on one card", mixed, mixedFull);
+  const relabelBase = structuredClone(base);
+  relabelBase.cards[1].related = ["2026-01-01_KR_01"];
+  relabelBase.cards[1].related_lineage = { related_ids: ["2026-01-01_KR_01"] };
+  const relabelFull = structuredClone(auditedFull);
+  relabelFull.cards[1].related = ["2026-01-01_KR_01", "2026-01-02_KR_01"];
+  relabelFull.cards[1].related_lineage.related_ids = ["2026-01-01_KR_01", "2026-01-02_KR_01"];
+  let relabelBlocked = false;
+  try { validate(auditedManifest, relabelBase, relabelFull); }
+  catch (error) { relabelBlocked = error instanceof ValidationError && error.code === "BLOCKED_MANUAL_DIRECT_ADD_RELATED"; }
+  if (!relabelBlocked) throw new Error("self-test failed to reject relabelling existing edges through an audited update");
+
   const droppedBase = structuredClone(base);
   droppedBase.cards[1].related = ["2026-01-01_KR_01"];
   droppedBase.cards[1].related_lineage = { related_ids: ["2026-01-01_KR_01"] };

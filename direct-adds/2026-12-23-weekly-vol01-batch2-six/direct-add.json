@@ -1,14 +1,14 @@
 {
   "schema": "manual_direct_add_v2",
   "status": "PASS",
-  "direct_add_id": "WEEKLY_VOL01_BATCH2_SIX_TWO_UPDATES_20261223",
+  "direct_add_id": "WEEKLY_VOL01_BATCH2_SIX_NINE_UPDATES_20261223",
   "review_mode": "already_reviewed_bounded_direct_add",
   "formal_full_run_claimed": false,
   "base_main_commit_sha": "a7c371d46e6325f223be3665527f49ebc5f7d7e0",
   "base_full_blob_sha": "d0759b7cca0fab5405624e53f98b456af3897414",
   "expected_before": 1690,
   "expected_after": 1696,
-  "output_updated": "2026-12-23T12:30:00Z",
+  "output_updated": "2026-12-23T14:30:00Z",
   "operations": {
     "add": [
       "2026-08-03_US_03",
@@ -19,7 +19,14 @@
       "2026-12-10_US_01"
     ],
     "update": [
+      "2026-05-13_EU_01",
+      "2026-08-31_US_01",
+      "2026-09-04_GL_02",
+      "2026-09-04_GL_04",
       "2026-09-06_CN_02",
+      "2026-09-06_CN_03",
+      "2026-09-07_GL_01",
+      "2026-09-08_EU_01",
       "2026-09-11_EU_02"
     ],
     "id_migration": []
@@ -282,6 +289,35 @@
         "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
       },
       {
+        "id": "2026-09-08_EU_01",
+        "change_type": "reinforcement",
+        "changed_fields": [
+          "fact",
+          "fact_sources",
+          "gate",
+          "implication",
+          "source_discovery_ledger",
+          "source_diversity_measure",
+          "source_diversity_roles",
+          "sub",
+          "urls"
+        ],
+        "reason": "보류된 사업, 비리디안 리튬, 미국과의 비교를 더하고 함의를 다시 썼다.",
+        "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
+      },
+      {
+        "id": "2026-09-07_GL_01",
+        "change_type": "correction",
+        "changed_fields": [
+          "fact",
+          "gate",
+          "implication",
+          "sub"
+        ],
+        "reason": "기존 문구 \"중국계 상위 10개 공급사의 점유율 72.8%\"는 틀렸다. SNE 원문은 상위 10개사에 든 중국 업체 7곳의 합산이다. 업체별 수치를 더하고 함의를 다시 썼다.",
+        "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
+      },
+      {
         "id": "2026-09-06_CN_02",
         "change_type": "reinforcement",
         "changed_fields": [
@@ -296,6 +332,78 @@
           "urls"
         ],
         "reason": "9월 10~11일 후속 보도(보류 시작 시점, 대상 범위, 인허가 완료 사업 제외, 계약 증설 규모)로 같은 사건의 근거와 맥락을 더하고 함의를 다시 썼다.",
+        "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
+      },
+      {
+        "id": "2026-09-06_CN_03",
+        "change_type": "reinforcement",
+        "changed_fields": [
+          "fact",
+          "fact_sources",
+          "gate",
+          "implication",
+          "source_discovery_ledger",
+          "source_diversity_measure",
+          "source_diversity_roles",
+          "sub",
+          "urls"
+        ],
+        "reason": "가공비 고정, 장기 물량, 선급금, 결제 조건을 더하고 함의를 다시 썼다.",
+        "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
+      },
+      {
+        "id": "2026-09-04_GL_02",
+        "change_type": "reinforcement",
+        "changed_fields": [
+          "fact",
+          "fact_sources",
+          "gate",
+          "implication",
+          "source_discovery_ledger",
+          "source_diversity_measure",
+          "source_diversity_roles",
+          "sub",
+          "urls"
+        ],
+        "reason": "인도·일본 구매자의 허가 상황과 1~8월 물량을 더하고 함의를 다시 썼다.",
+        "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
+      },
+      {
+        "id": "2026-09-04_GL_04",
+        "change_type": "reinforcement",
+        "changed_fields": [
+          "fact",
+          "gate",
+          "implication",
+          "sub"
+        ],
+        "reason": "구매자별 매입 조건과 4분기 계약 전이 경로를 더하고 함의를 다시 썼다.",
+        "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
+      },
+      {
+        "id": "2026-08-31_US_01",
+        "change_type": "reinforcement",
+        "changed_fields": [
+          "fact",
+          "gate",
+          "implication",
+          "sub"
+        ],
+        "reason": "셀 형태(파우치)와 생산지(SK온 조지아 공장)가 빠져 있어 기존 출처의 사실로 보강하고 함의를 다시 썼다.",
+        "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
+      },
+      {
+        "id": "2026-05-13_EU_01",
+        "change_type": "reinforcement",
+        "changed_fields": [
+          "fact",
+          "fact_sources",
+          "gate",
+          "implication",
+          "sub",
+          "urls"
+        ],
+        "reason": "제안서의 ESS 원산지 요건과 FTA 체결국 간주 조항이 빠져 있어 보강하고 함의를 다시 썼다.",
         "evidence_review_summary": "작성자가 추가 원문을 열어 대조했고, 독립 검토자가 원문을 따로 열어 바뀐 문장의 사실 안전을 판정했다(2026-12-23)."
       }
     ]

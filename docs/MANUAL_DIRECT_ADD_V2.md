@@ -72,7 +72,32 @@ A deliberately included lower-value card is allowed only as `owner_override_incl
 
 ### Direct-add provenance and Related boundary
 
-A direct-added card must start with `related[]` empty (and `related_ids[]` empty when that compatibility field exists). A direct-add manifest does not carry the predecessor evidence, relation type, fresh-anchor review, and lineage lock required to create a production Related edge. Establish any new relation through the formal Related lifecycle after the card exists.
+Unless the audited exception below applies, a direct-added card must start with `related[]` empty (and `related_ids[]` empty when that compatibility field exists). By default a direct-add manifest does not carry the predecessor evidence, relation type, fresh-anchor review, and lineage lock required to create a production Related edge. Without the audited exception below, establish any new relation through the formal Related lifecycle after the card exists.
+
+#### Audited Related exception (`related_attestation`)
+
+A direct-add manifest may create Related edges only when it carries the optional top-level `related_attestation` object with `policy_version: "DIRECT_ADD_AUDITED_RELATED_V1"` and one `edges[]` entry per edge. The exception exists so that an independently reviewed, direct-lineage edge can ship with the card instead of being left as an unlinked "candidate" note. It does not relax the Related standard in `docs/RELATED_LIFECYCLE_CONTRACT.md`: same company, sector, chemistry, country, or theme is still not lineage.
+
+Each edge must declare:
+
+- `source_id` — a card this manifest adds or updates; `target_id` — a card present in the committed full dataset (an existing card or another card added by the same manifest);
+- `relation_type` — `distinct_follow_up` or `program_lineage` only. Duplicate, reinforcement, and uncertain relations never create an edge;
+- `direct_lineage_reason` — why this is direct event lineage for this specific pair;
+- for `distinct_follow_up`, the predecessor-specific assertions of `docs/RELATED_LIFECYCLE_CONTRACT.md` section 5: `fresh_follow_up_anchor`, `incremental_fact_vs_predecessor`, `changed_judgment_vs_predecessor`, `why_reinforcement_insufficient` — four distinct statements, each about this pair;
+- `evidence[]` — at least one `{source_url, locator_or_quote}` that a reviewer can open;
+- `independent_review` — `{reviewer, reviewed_at, verdict: "PASS", record}` from a reviewer who did not author the card or the edge.
+
+The validators bind the attestation to the committed cards:
+
+- an added card's `related[]` must equal exactly the edges attested for it; an unattested edge or an attested-but-missing edge fails;
+- an updated card is add-only: its existing `related[]` entries stay in place and the appended entries must equal exactly the attested edges. Removing or reordering an existing edge is not available through direct-add;
+- all audited edges of one card share a single `relation_type`, because one published `related_lineage` object labels every target of that card;
+- an audited update of a card that already has edges is allowed only when those edges already carry the same `relation_type`; relabelling existing edges needs formal Related review;
+- the source card's `related_lineage` must carry the attested `relation_type` and `related_ids` equal to `related[]`, and for `distinct_follow_up` also `fresh_follow_up_anchor`, `incremental_fact_vs_predecessor`, `changed_judgment_vs_predecessor`; `related_ids[]`, when present, mirrors `related[]` on an added card and is unchanged on an updated card;
+- a `distinct_follow_up` source may not be dated before its predecessor;
+- self edges, duplicate edges, and edges to missing cards fail.
+
+An update whose only purpose is to append audited edges uses `change_type: "related_link"` and may list only `related` and `related_lineage` in `changed_fields`. Other update types may also append audited edges when they declare those fields. A manifest without `related_attestation` behaves exactly as before: no Related edge may be created or changed.
 
 A direct-added card must not contain formal-run state/provenance fields such as `stage_a_validity_status`, `stage_b_validity_status`, `stage_c_validity_status`, `final_qc_status`, `merge_status`, or `pipeline_lineage`. `formal_full_run_claimed=false` and the published card must tell the same audit story.
 
@@ -80,12 +105,12 @@ A direct-added card must not contain formal-run state/provenance fields such as 
 
 Every `operations.update` ID has exactly one bounded update attestation with:
 
-- `change_type = reinforcement|correction|evidence_update|content_correction`;
+- `change_type = reinforcement|correction|evidence_update|content_correction|related_link`;
 - exact `changed_fields[]`;
 - item-specific reason;
 - evidence-review summary.
 
-The validator recomputes the actual before/after top-level changed fields and requires exact equality with `changed_fields[]`. An update must preserve the existing card ID, representative date, region, and production `related[]`; date/ID/region correction uses `id_migration`, and relation changes use the governed relation path.
+The validator recomputes the actual before/after top-level changed fields and requires exact equality with `changed_fields[]`. An update must preserve the existing card ID, representative date, region, and production `related[]`; date/ID/region correction uses `id_migration`, and relation changes use the governed relation path or the add-only audited Related exception in section 4.
 
 Every update must preserve both stable event identity and at least one durable event anchor from the existing title/source URL/fact-source URL/event fingerprint set. A declaration cannot reuse an old ID while replacing the represented event.
 
@@ -95,6 +120,7 @@ Additional update-type boundaries:
 - `reinforcement` may add/strengthen evidence and bounded fact/context, but may not change title/taxonomy/signal/event fingerprint;
 - `content_correction` may repair visible wording but may not change taxonomy/event fingerprint;
 - `correction` is the broadest update type, but the immutable-field and stable-event-anchor checks still apply.
+- `related_link` may change only `related` and `related_lineage`, and only to append edges attested in `related_attestation`.
 
 Updates do not require an artificial new-card news-value score.
 
@@ -120,7 +146,7 @@ The production direct-add gate proves:
 6. each added/updated card has exactly one required V2 attestation;
 7. score/classification/route/override rules are internally coherent;
 8. ID migration is restricted to identity correction; representative-date changes must atomically synchronize existing `date_role` / `event_fingerprint.event_date` through declared `synchronized_fields`, while all non-date content remains immutable;
-9. direct-added cards contain no unaudited Related edge;
+9. direct-added and directly updated cards contain no unaudited Related edge, and every audited edge matches `related_attestation` exactly;
 10. direct-added cards contain no fabricated formal-run state/provenance;
 11. no new dangling Related edge is introduced;
 12. counts and output timestamp match;

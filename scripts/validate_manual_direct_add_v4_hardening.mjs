@@ -22,6 +22,8 @@ const MIGRATION_MUTABLE_FIELDS = new Set(["id", "date", "region"]);
 const MIGRATION_SYNCHRONIZED_FIELDS = new Set(["date_role", "event_fingerprint"]);
 const DATE_ROLE_SYNC_KEYS = new Set(["representative_event_date", "representative_date", "event_date"]);
 const RELATED_CONTAINERS = ["related", "related_ids", "related_lineage"];
+const AUDITED_RELATED_POLICY = "DIRECT_ADD_AUDITED_RELATED_V1";
+const AUDITED_RELATION_TYPES = new Set(["distinct_follow_up", "program_lineage"]);
 const FORMAL_RUN_FIELDS = new Set([
   "stage_a_validity_status",
   "stage_b_validity_status",
@@ -182,21 +184,81 @@ function validateUnrelatedLineage(lineage, id) {
   }
 }
 
-function validateAddedCards(manifest, baseMap, fullMap) {
+// Audited Related exception. Without related_attestation every rule below falls back to
+// the original boundary: direct-add creates and changes no Related edge.
+function auditedRelatedEdges(manifest, fullMap) {
+  const bySource = new Map();
+  if (!Object.prototype.hasOwnProperty.call(manifest, "related_attestation")) return bySource;
+  const attestation = manifest.related_attestation;
+  if (!isObject(attestation) || attestation.policy_version !== AUDITED_RELATED_POLICY || !Array.isArray(attestation.edges) || attestation.edges.length === 0) {
+    fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `related_attestation must declare ${AUDITED_RELATED_POLICY} and a non-empty edges array`);
+  }
+  const declared = new Set([...(manifest.operations?.add || []), ...(manifest.operations?.update || [])]);
+  const seen = new Set();
+  for (const [index, edge] of attestation.edges.entries()) {
+    const label = `related_attestation.edges[${index}]`;
+    if (!isObject(edge)) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label} must be an object`);
+    const { source_id: source, target_id: target, relation_type: type } = edge;
+    if (typeof source !== "string" || typeof target !== "string" || !source || !target) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: source_id and target_id are required`);
+    if (!declared.has(source)) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: source ${source} is not added or updated by this manifest`);
+    if (source === target) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: self edge`);
+    if (!fullMap.has(source) || !fullMap.has(target)) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: source and target must both exist in the committed full dataset`);
+    if (!AUDITED_RELATION_TYPES.has(type)) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: relation_type must be distinct_follow_up or program_lineage`);
+    const key = `${source}→${target}`;
+    if (seen.has(key)) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: duplicate edge ${key}`);
+    seen.add(key);
+    if (typeof edge.direct_lineage_reason !== "string" || !edge.direct_lineage_reason.trim()) fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: direct_lineage_reason is required`);
+    if (!Array.isArray(edge.evidence) || edge.evidence.length === 0 || edge.evidence.some((item) => !isObject(item) || !/^https?:\/\//.test(String(item.source_url || "")) || typeof item.locator_or_quote !== "string" || !item.locator_or_quote.trim())) {
+      fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: evidence must list at least one http(s) source_url with locator_or_quote`);
+    }
+    const review = edge.independent_review;
+    if (!isObject(review) || review.verdict !== "PASS" || typeof review.reviewer !== "string" || !review.reviewer.trim() || typeof review.record !== "string" || !review.record.trim()) {
+      fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: independent_review must name a reviewer and record with verdict PASS`);
+    }
+    validateStrictRfc3339(review.reviewed_at);
+    const sourceDate = fullMap.get(source)?.date;
+    const targetDate = fullMap.get(target)?.date;
+    if (type === "distinct_follow_up" && !(typeof sourceDate === "string" && typeof targetDate === "string" && sourceDate >= targetDate)) {
+      fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${label}: distinct_follow_up source ${source} is dated before predecessor ${target}`);
+    }
+    if (!bySource.has(source)) bySource.set(source, { targets: [], types: new Set() });
+    bySource.get(source).targets.push(target);
+    bySource.get(source).types.add(type);
+  }
+  return bySource;
+}
+
+function validateAuditedLineage(card, id, audited) {
+  const lineage = card.related_lineage;
+  if (!isObject(lineage) || !audited.types.has(lineage.relation_type) || !same(lineage.related_ids, card.related)) {
+    fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: related_lineage must carry an attested relation_type and related_ids equal to related`);
+  }
+}
+
+function validateAddedCards(manifest, baseMap, fullMap, auditedEdges = new Map()) {
   for (const id of manifest.operations?.add || []) {
     if (baseMap.has(id) || !fullMap.has(id)) fail("BLOCKED_MANUAL_DIRECT_ADD_V4_HARDENING", `invalid added card ${id}`);
     const card = fullMap.get(id);
-    if (Object.prototype.hasOwnProperty.call(card, "related")) {
+    const audited = auditedEdges.get(id);
+    if (audited) {
+      if (!Array.isArray(card.related) || new Set(card.related).size !== card.related.length || !same([...card.related].sort(), [...audited.targets].sort())) {
+        fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: related must equal the audited edges attested for this card`);
+      }
+      if (Object.prototype.hasOwnProperty.call(card, "related_ids") && !same(card.related_ids, card.related)) {
+        fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: related_ids must mirror related when present`);
+      }
+      validateAuditedLineage(card, id, audited);
+    } else if (Object.prototype.hasOwnProperty.call(card, "related")) {
       if (!Array.isArray(card.related) || card.related.length !== 0) {
         fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: direct-added card must leave related empty; establish lineage through formal Related review`);
       }
     }
-    if (Object.prototype.hasOwnProperty.call(card, "related_ids")) {
+    if (!audited && Object.prototype.hasOwnProperty.call(card, "related_ids")) {
       if (!Array.isArray(card.related_ids) || card.related_ids.length !== 0) {
         fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: direct-added card must leave related_ids empty`);
       }
     }
-    if (Object.prototype.hasOwnProperty.call(card, "related_lineage")) validateUnrelatedLineage(card.related_lineage, id);
+    if (!audited && Object.prototype.hasOwnProperty.call(card, "related_lineage")) validateUnrelatedLineage(card.related_lineage, id);
     const fabricated = fabricatedFormalFields(card);
     if (fabricated.length) {
       fail(
@@ -207,14 +269,29 @@ function validateAddedCards(manifest, baseMap, fullMap) {
   }
 }
 
-function validateUpdatedCards(manifest, baseMap, fullMap) {
+function validateUpdatedCards(manifest, baseMap, fullMap, auditedEdges = new Map()) {
   for (const id of manifest.operations?.update || []) {
     const before = baseMap.get(id);
     const after = fullMap.get(id);
     if (!before || !after) fail("BLOCKED_MANUAL_DIRECT_ADD_V4_HARDENING", `update card missing ${id}`);
-    for (const field of RELATED_CONTAINERS) {
-      if (!same(before?.[field], after?.[field])) {
-        fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: direct update cannot change ${field}; use formal Related review`);
+    const audited = auditedEdges.get(id);
+    if (audited) {
+      const beforeRelated = Array.isArray(before.related) ? before.related : [];
+      if (!Array.isArray(after.related) || new Set(after.related).size !== after.related.length || !same(after.related.slice(0, beforeRelated.length), beforeRelated)) {
+        fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: audited update is add-only; existing related edges must stay in place`);
+      }
+      if (!same([...after.related.slice(beforeRelated.length)].sort(), [...audited.targets].sort())) {
+        fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: new related edges must equal the audited edges attested for this card`);
+      }
+      if (!same(before?.related_ids, after?.related_ids)) {
+        fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: direct update cannot change related_ids`);
+      }
+      validateAuditedLineage(after, id, audited);
+    } else {
+      for (const field of RELATED_CONTAINERS) {
+        if (!same(before?.[field], after?.[field])) {
+          fail("BLOCKED_MANUAL_DIRECT_ADD_RELATED", `${id}: direct update cannot change ${field}; use formal Related review`);
+        }
       }
     }
     const changedFormal = [...FORMAL_RUN_FIELDS].filter((field) => !same(before?.[field], after?.[field]));
@@ -242,8 +319,9 @@ function validate(manifest, base, full) {
   const baseMap = cardMap(base, "base");
   const fullMap = cardMap(full, "full");
   validateMigrationContent(manifest, baseMap, fullMap);
-  validateAddedCards(manifest, baseMap, fullMap);
-  validateUpdatedCards(manifest, baseMap, fullMap);
+  const auditedEdges = auditedRelatedEdges(manifest, fullMap);
+  validateAddedCards(manifest, baseMap, fullMap, auditedEdges);
+  validateUpdatedCards(manifest, baseMap, fullMap, auditedEdges);
   return {
     migrations_checked: (manifest.operations?.id_migration || []).length,
     additions_checked: (manifest.operations?.add || []).length,
@@ -310,6 +388,52 @@ function selfTest() {
   try { validate(manifest, base, updateLineageMutation); }
   catch (error) { updateLineageBlocked = error instanceof ValidationError && error.code === "BLOCKED_MANUAL_DIRECT_ADD_RELATED"; }
   if (!updateLineageBlocked) throw new Error("self-test failed to reject related_lineage mutation on declared direct update");
+
+  const auditedEdge = (source_id, target_id) => ({
+    source_id, target_id, relation_type: "distinct_follow_up", direct_lineage_reason: "same project, next stage",
+    evidence: [{ source_url: "https://b.example", locator_or_quote: "paragraph 2" }],
+    independent_review: { reviewer: "independent-reviewer", reviewed_at: "2026-08-29T22:00:00+09:00", verdict: "PASS", record: "review-1" },
+  });
+  const auditedManifest = structuredClone(manifest);
+  auditedManifest.related_attestation = { policy_version: "DIRECT_ADD_AUDITED_RELATED_V1", edges: [auditedEdge("2026-01-02_KR_01", "2025-12-31_KR_01"), auditedEdge("2026-01-03_KR_01", "2026-01-02_KR_01")] };
+  const auditedFull = structuredClone(good);
+  auditedFull.cards[2].related = ["2025-12-31_KR_01"];
+  auditedFull.cards[2].related_ids = ["2025-12-31_KR_01"];
+  auditedFull.cards[2].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2025-12-31_KR_01"] };
+  auditedFull.cards[1].related = ["2026-01-02_KR_01"];
+  auditedFull.cards[1].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2026-01-02_KR_01"] };
+  validate(auditedManifest, base, auditedFull);
+  const expectRelatedBlock = (label, m, f) => {
+    let blocked = false;
+    try { validate(m, base, f); }
+    catch (error) { blocked = error instanceof ValidationError && error.code === "BLOCKED_MANUAL_DIRECT_ADD_RELATED"; }
+    if (!blocked) throw new Error(`self-test failed to reject ${label}`);
+  };
+  const extraEdge = structuredClone(auditedFull);
+  extraEdge.cards[2].related.push("2026-01-03_KR_01");
+  extraEdge.cards[2].related_ids.push("2026-01-03_KR_01");
+  extraEdge.cards[2].related_lineage.related_ids.push("2026-01-03_KR_01");
+  expectRelatedBlock("unattested extra edge beside an audited edge", auditedManifest, extraEdge);
+  const missingEdge = structuredClone(auditedFull);
+  missingEdge.cards[2].related = [];
+  missingEdge.cards[2].related_lineage = { relation_type: "new_unrelated_event", related_ids: [] };
+  expectRelatedBlock("attested edge missing from the card", auditedManifest, missingEdge);
+  const backwards = structuredClone(auditedManifest);
+  backwards.related_attestation.edges = [auditedEdge("2026-01-02_KR_01", "2026-01-03_KR_01")];
+  const backwardsFull = structuredClone(good);
+  backwardsFull.cards[2].related = ["2026-01-03_KR_01"];
+  backwardsFull.cards[2].related_lineage = { relation_type: "distinct_follow_up", related_ids: ["2026-01-03_KR_01"] };
+  expectRelatedBlock("follow-up dated before its predecessor", backwards, backwardsFull);
+  const unreviewed = structuredClone(auditedManifest);
+  unreviewed.related_attestation.edges[0].independent_review.verdict = "PENDING";
+  expectRelatedBlock("audited edge without passing independent review", unreviewed, auditedFull);
+  const droppedBase = structuredClone(base);
+  droppedBase.cards[1].related = ["2026-01-01_KR_01"];
+  droppedBase.cards[1].related_lineage = { related_ids: ["2026-01-01_KR_01"] };
+  let droppedBlocked = false;
+  try { validate(auditedManifest, droppedBase, auditedFull); }
+  catch (error) { droppedBlocked = error instanceof ValidationError && error.code === "BLOCKED_MANUAL_DIRECT_ADD_RELATED"; }
+  if (!droppedBlocked) throw new Error("self-test failed to reject audited update that drops an existing edge");
 
   const withFormalState = structuredClone(good);
   withFormalState.cards[2].state = "github_merge_ready";

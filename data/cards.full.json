@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T07:45:00Z",
+  "updated": "2026-12-24T08:24:00Z",
   "total": 1696,
   "schema": "cards_v1",
   "sort": "date_desc_id_desc",
@@ -40414,7 +40414,8 @@
         "https://cj.sina.com.cn/articles/view/5126633262/13192372e00101j1t2"
       ],
       "related": [
-        "2026-08-27_CN_02"
+        "2026-08-27_CN_02",
+        "2026-07-16_CN_01"
       ],
       "fact_sources": [
         {
@@ -40785,9 +40786,10 @@
         "status": "PASS",
         "relation_type": "program_lineage",
         "related_ids": [
-          "2026-08-27_CN_02"
+          "2026-08-27_CN_02",
+          "2026-07-16_CN_01"
         ],
-        "reason": "The Sep. 1 statutory effective-date event and the Aug. 27 administration Q&A are distinct events in the same Notice No.20 battery-consumption-tax program; the later effective-date card links back to the earlier implementation clarification.",
+        "reason": "The Sep. 1 statutory effective-date event and the Aug. 27 administration Q&A are distinct events in the same Notice No.20 battery-consumption-tax program; the later effective-date card links back to the earlier implementation clarification. The Jul. 16 promulgation card is the first stage of the same Notice No.20 program.",
         "event_stage_relationship": "same_program_distinct_event",
         "direction": "directional",
         "same_event_checked": true,
@@ -44821,7 +44823,9 @@
         "https://m.ddaily.co.kr/page/view/2026083109530439727",
         "https://inews24.com/view/2000239"
       ],
-      "related": [],
+      "related": [
+        "2026-06-22_US_04"
+      ],
       "fact_sources": [
         {
           "id": "S2-P1",
@@ -45215,20 +45219,22 @@
       "github_merge_ready": true,
       "related_lineage": {
         "status": "PASS",
-        "relation_type": "new_unrelated_event",
-        "related_ids": [],
+        "relation_type": "distinct_follow_up",
+        "related_ids": [
+          "2026-06-22_US_04"
+        ],
         "provisional_current_batch_candidate_ids": [],
-        "reason": "R6 baseline/current-batch evidence did not identify a direct auditable predecessor or same-event representative card for this event.",
-        "fresh_follow_up_anchor_class": null,
-        "fresh_follow_up_anchor": null,
-        "incremental_fact": null,
-        "changed_judgment": null,
+        "reason": "두 카드 모두 NeoVolta의 조지아주 펜더그래스 ESS 공장을 다룬다. 6월 카드는 이 공장의 FEOC 법률의견과 시운전 일정을, 8월 카드는 같은 공장의 증산에 쓸 LFP 셀 공급계약을 담았다.",
+        "fresh_follow_up_anchor_class": "execution_event_anchor",
+        "fresh_follow_up_anchor": "2026년 8월 31일 발표된 SK온과 네오볼타 파워의 LFP 셀 9GWh 공급계약.",
         "same_event_check": "PASS",
         "earliest_date_check": "PASS",
         "rejected_relation_candidates": [],
         "chronology_exception": null,
         "same_event_checked": true,
-        "earliest_same_event_date_checked": true
+        "earliest_same_event_date_checked": true,
+        "incremental_fact_vs_predecessor": "2027~2031년 미국산 LFP 파우치 셀 9GWh 공급, 9GWh 추가 계약 추진, 두 라인으로 2028년 연 최대 8GWh 생산 목표. 6월 카드에는 셀 공급사와 증산 규모가 없다.",
+        "changed_judgment_vs_predecessor": "6월에는 공장의 FEOC 적합성과 가동 일정만 확인됐다. 8월 계약으로 펜더그래스 공장이 쓸 미국산 셀의 공급사와 5년 물량이 정해졌다."
       },
       "event_fingerprint": {
         "candidate_id": "2026-08-31_US_01",
@@ -46172,7 +46178,9 @@
         "https://finviz.com/news/395775/smackover-lithium-exceeds-targeted-customer-offtake-volumes-for-south-west-arkansas-project",
         "https://www.financialcontent.com/article/gnwcq-2026-11-12-standard-lithium-reports-third-quarter-2026-results"
       ],
-      "related": [],
+      "related": [
+        "2026-08-13_US_01"
+      ],
       "fact_sources": [
         {
           "id": "S5-P1",
@@ -46535,10 +46543,12 @@
       "github_merge_ready": true,
       "related_lineage": {
         "status": "PASS",
-        "relation_type": "new_unrelated_event",
-        "related_ids": [],
+        "relation_type": "program_lineage",
+        "related_ids": [
+          "2026-08-13_US_01"
+        ],
         "provisional_current_batch_candidate_ids": [],
-        "reason": "R6 baseline/current-batch evidence did not identify a direct auditable predecessor or same-event representative card for this event.",
+        "reason": "두 카드 모두 사우스웨스트아칸소(SWA) 리튬 사업을 다룬다. 8월 13일 카드는 SWA 염수로 만든 탄산리튬의 LFP 셀 시험을, 8월 31일 카드는 같은 사업에서 나올 탄산리튬의 공급계약을 담았다. 시험이 계약으로 이어졌다는 뜻은 아니다.",
         "fresh_follow_up_anchor_class": null,
         "fresh_follow_up_anchor": null,
         "incremental_fact": null,

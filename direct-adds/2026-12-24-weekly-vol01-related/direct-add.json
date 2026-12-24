@@ -1,20 +1,36 @@
 {
   "schema": "manual_direct_add_v2",
   "status": "PASS",
-  "direct_add_id": "WEEKLY_VOL01_RELATED_3_LINKS_20261224",
+  "direct_add_id": "WEEKLY_VOL01_RELATED_31_LINKS_20261224",
   "review_mode": "already_reviewed_bounded_direct_add",
   "formal_full_run_claimed": false,
   "base_main_commit_sha": "ebec4500a9a993ba52bcdd6455f72098d042c178",
   "base_full_blob_sha": "80f2f54b5570fba2a0a6bb4249d2c58b56b92568",
   "expected_before": 1696,
   "expected_after": 1696,
-  "output_updated": "2026-12-24T08:24:00Z",
+  "output_updated": "2026-12-24T08:46:00Z",
   "operations": {
     "add": [],
     "update": [
       "2026-08-31_US_01",
       "2026-08-31_US_02",
-      "2026-09-01_CN_01"
+      "2026-09-01_CN_01",
+      "2026-09-04_US_02",
+      "2026-08-27_CN_02",
+      "2026-09-09_CN_01",
+      "2026-08-27_CN_01",
+      "2026-09-04_CN_02",
+      "2026-09-01_US_06",
+      "2026-09-04_GL_02",
+      "2026-09-08_CN_01",
+      "2026-09-04_GL_04",
+      "2026-09-04_JP_02",
+      "2026-09-04_JP_01",
+      "2026-09-07_CN_03",
+      "2026-09-08_US_01",
+      "2026-05-13_EU_01",
+      "2026-09-08_KR_01",
+      "2026-09-22_KR_01"
     ],
     "id_migration": []
   },
@@ -29,8 +45,8 @@
           "related",
           "related_lineage"
         ],
-        "reason": "2026-06-22_US_04과의 직접 계보를 연결한다. 두 카드 모두 NeoVolta의 조지아주 펜더그래스 ESS 공장을 다룬다. 6월 카드는 이 공장의 FEOC 법률의견과 시운전 일정을, 8월 카드는 같은 공장의 증산에 쓸 LFP 셀 공급계약을 담았다.",
-        "evidence_review_summary": "2026-12-24 별도 검토자가 연결안 9건을 따로 판정해 이 연결을 승인했다. 근거 문구는 작성자나 별도 검토자가 원문에서 확인했다(저장된 사본 포함)."
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-06-22_US_04] 두 카드 모두 NeoVolta의 조지아주 펜더그래스 ESS 공장을 다룬다. 6월 카드는 이 공장의 FEOC 법률의견과 시운전 일정을, 8월 카드는 같은 공장의 증산에 쓸 LFP 셀 공급계약을 담았다. [2026-07-30_KR_02] SK온이 7월 30일 2분기 실적발표에서 밝힌 ESS 추가 수주 계획이 한 달 뒤 네오볼타 파워와의 9GWh 계약으로 이어졌다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
       },
       {
         "id": "2026-08-31_US_02",
@@ -39,8 +55,8 @@
           "related",
           "related_lineage"
         ],
-        "reason": "2026-08-13_US_01과의 직접 계보를 연결한다. 두 카드 모두 사우스웨스트아칸소(SWA) 리튬 사업을 다룬다. 8월 13일 카드는 SWA 염수로 만든 탄산리튬의 LFP 셀 시험을, 8월 31일 카드는 같은 사업에서 나올 탄산리튬의 공급계약을 담았다. 시험이 계약으로 이어졌다는 뜻은 아니다.",
-        "evidence_review_summary": "2026-12-24 별도 검토자가 연결안 9건을 따로 판정해 이 연결을 승인했다. 근거 문구는 작성자나 별도 검토자가 원문에서 확인했다(저장된 사본 포함)."
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-08-13_US_01] 두 카드 모두 사우스웨스트아칸소(SWA) 리튬 사업을 다룬다. 8월 13일 카드는 SWA 염수로 만든 탄산리튬의 LFP 셀 시험을, 8월 31일 카드는 같은 사업에서 나올 탄산리튬의 공급계약을 담았다. 시험이 계약으로 이어졌다는 뜻은 아니다. [2026-04-22_US_04] 4월 카드의 데모플랜트는 사우스웨스트아칸소(SWA) 사업에 쓸 리튬 추출 공정을 실증했고, 8월 계약 물량은 그 SWA 사업에서 나올 탄산리튬이다. 실증 실적 때문에 계약이 성사됐다는 뜻은 아니다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
       },
       {
         "id": "2026-09-01_CN_01",
@@ -49,8 +65,168 @@
           "related",
           "related_lineage"
         ],
-        "reason": "2026-07-16_CN_01과의 직접 계보를 연결한다. 같은 법령인 재정부·해관총서·세무총국 공고 2026년 제20호의 공포(7월 16일)와 시행(9월 1일)이다.",
-        "evidence_review_summary": "2026-12-24 별도 검토자가 연결안 9건을 따로 판정해 이 연결을 승인했다. 근거 문구는 작성자나 별도 검토자가 원문에서 확인했다(저장된 사본 포함)."
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-07-16_CN_01] 같은 법령인 재정부·해관총서·세무총국 공고 2026년 제20호의 공포(7월 16일)와 시행(9월 1일)이다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-04_US_02",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-08-31_US_01] SK온에서 셀 9GWh를 공급받기로 한 NeoVolta 측이 계약 직후 미국 ESS 제조에 쓸 자금을 빌렸다. 두 카드 모두 펜더그래스 공장을 둔 같은 회사의 증산 과정이다. [2026-06-22_US_04] 6월에 가동 일정을 밝힌 조지아주 펜더그래스 공장과 9월 차입 보도가 증산 거점으로 든 공장이 같다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-08-27_CN_02",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. 8월 27일 국가세무총국 Q&A는 7월 16일 공포된 공고 2026년 제20호의 과세 대상을 설명한 것이다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-09_CN_01",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-09-01_CN_01] 9월 1일 시행된 소비세 2%가 ESS 셀 가격에 어떻게 반영됐는지를 다룬다. EVE Energy는 시행일부터 내수 가격에 2%를 더해 받겠다고 알렸다. [2026-07-22_GL_03] 9월 카드가 셀 가격 하락의 원인으로 든 탄산리튬 약세를 7월 카드가 먼저 다뤘다. InfoLink는 탄산리튬 저가가 이어지자 일부 셀 업체가 신규 주문 가격을 조정했다고 설명했다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-08-27_CN_01",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-04-04_CN_01] 두 카드 모두 중국에너지저장산업협회(CNESA)의 신형 ESS 누적 설치 통계를 쓴다. 2025년 말 144.7GW에서 2026년 6월 말 168.3GW로 이어지는 수치다. [2026-07-06_CN_04] 같은 협회가 같은 기간인 2026년 상반기의 중국 ESS 입찰·낙찰과 신규 설치를 각각 집계했다. 발주 물량과 가동 물량을 나란히 볼 수 있다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-04_CN_02",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. CNESA의 같은 상반기 발표에서 나온 해외 수주(298GWh)와 중국 내 신규 설치(58.60GWh)다. 9월 카드는 두 수치를 직접 비교한다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-01_US_06",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. 같은 2026년 2분기의 미국 전력망용 ESS 신규 설치를 두 기관이 따로 집계했다. 8월은 S&P Global의 출력(4.883GW), 9월은 SEIA·Benchmark의 용량(17.9GWh)이다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-04_GL_02",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-06-08_GL_01] 두 카드 모두 중국 세관의 일본행 희토류 수출 통계를 쓴다. 6월 카드는 1~4월, 9월 카드는 1~8월 수치이고 이트륨과 터븀이 겹친다. [2026-06-22_GL_02] 중국의 일본행 갈륨 수출을 같은 세관 통계로 이어 볼 수 있다. 6월 카드는 5월의 수출 재개를, 9월 카드는 8월까지의 누적 감소를 담았다. [2026-05-29_GL_02] 5월 베이징 미중 정상회담 뒤 백악관은 중국이 이트륨 등 미국의 핵심광물 공급 우려를 다루기로 했다고 밝혔고, 9월 보도는 미국이 부산과 베이징에서 나온 약속을 지키라고 거듭 요구하는 상황을 전한다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-08_CN_01",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. 8월 희토류 수출 통계를 전한 Reuters 기사가 나흘 전 보도된 중국 업체의 미국행 출하 거부를 직접 언급한다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-04_GL_04",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-07-03_GL_03] 두 카드 모두 콩고민주공화국의 코발트 수출쿼터제를 다룬다. 7월은 남은 쿼터의 회수, 9월은 쿼터제 전환 뒤 중국행 공급이 회복되는 가운데 인도네시아산 중간재의 코발트 지급률이 내린 상황이다. 회수 조치가 지급률을 움직였다는 뜻은 아니다. [GL16] 3월 카드는 콩고의 수출 규제로 코발트 부족이 2030년까지 이어진다는 전망이고, 9월 카드는 콩고의 공급 부족으로 이례적으로 높았던 코발트 지급률이 콩고산 공급이 회복되는 가운데 떨어진 상황을 다룬다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-04_JP_02",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-04-30_JP_02] 9월 핵심광물 방침 개정안의 근거 조항이 4월 카드가 다룬 경제안전보장추진법 개정안에서 신설된 제9조의2다. 법 개정이 품목별 방침으로 내려온 것이다. [2026-09-04_JP_01] 같은 경제안전보장추진법 개정에 맞춰 경제산업성이 같은 날 공개한 품목별 안정공급 방침 개정안이다. 하나는 핵심광물, 하나는 배터리다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-04_JP_01",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-04-30_JP_02] 9월 배터리 방침 개정은 4월 카드가 다룬 경제안전보장추진법·JBIC법 개정에 맞추는 것이 중심이다. 사이버 사고 보고 의무가 이 법 개정에서 나왔다는 뜻은 아니다. [2026-04-24_JP_01] 9월에 개정하는 방침은 배터리 공급확보계획의 인정 기준이고, 제온의 단층 CNT 증설은 그 계획으로 인정받아 보조금을 받는 사업이다. [2026-06-02_JP_01] 개정안이 생산능력 목표의 근거로 드는 2022년 축전지산업전략을 6월에 축전지·전원 산업전략으로 개정했다. 목표는 같은 연 150GWh지만 시한은 방침이 2030년, 6월 전략이 2030년~2030년대 중반이다. 개정안은 6월 전략을 언급하지 않는다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-07_CN_03",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. 중소기업 대금지급 보장조례에 따른 60일 지급 규범이 완성차와 배터리 업계에 나란히 적용되는 과정이다. 6월 배터리업계 선언은 앞선 완성차 업계의 60일 약속을 이어받았고, 9월 통지는 완성차 업체의 지급 방식을 구체화했다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-08_US_01",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. [2026-05-11_US_01] 5월 카드의 Ford ESS 사업이 9월 카드에서 세액공제 쟁점이 된다. ESS를 추가하며 CATL 라이선스 조건을 바꿨는지가 45X 자격의 쟁점이다. [2026-06-17_US_01] 교통부가 비판한 Ford 마셜 공장은 6월 카드에서 LFP 셀 조립을 시작한 바로 그 공장이다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-05-13_EU_01",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. 두 카드 모두 EU 산업가속화법안을 다룬다. 한국 정부가 5월 26일 의견 반영을 요청한 FTA 체결국 원산지 인정 범위가, 5월 13일 카드가 설명하는 한국산 셀 인정 여부의 쟁점이다. 5월 13일 카드는 날짜가 앞서지만 12월 유럽의회 협상안까지 담고 있다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-08_KR_01",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. 4월 에너지 대전환 추진계획의 2030년 재생에너지 100GW 목표가 9월 카드의 중심인 제12차 전력수급기본계획 논의에 그대로 들어갔다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
+      },
+      {
+        "id": "2026-09-22_KR_01",
+        "change_type": "related_link",
+        "changed_fields": [
+          "related",
+          "related_lineage"
+        ],
+        "reason": "앞선 카드와의 직접 관계를 연결한다. 포스코퓨처엠이 SK온에 공급할 LFP 양극재의 투입처가 8월 카드의 9GWh 셀을 만드는 조지아 공장이고, 용도도 같은 ESS용 LFP다. 이 양극재가 네오볼타 물량에 들어간다는 뜻은 아니다.",
+        "evidence_review_summary": "2026-12-24 별도 검토자가 관계와 근거를 판정해 승인했고, 검토자의 문구 수정 의견을 반영했다. 근거 문구는 작성자나 별도 검토자가 원문(저장된 사본 포함)이나 카드에 저장된 출처 기록에서 확인했다."
       }
     ]
   },
@@ -78,9 +254,35 @@
         ],
         "independent_review": {
           "reviewer": "independent reviewer subagent (did not author the cards or the edges)",
-          "reviewed_at": "2026-12-24T08:24:00Z",
+          "reviewed_at": "2026-12-24T08:46:00Z",
           "verdict": "PASS",
           "record": "related_review_20261224.md sha256 0129f0620783fb2a9435e71f47541706505589bc1476096471824830daa9e5f0; pair 1"
+        }
+      },
+      {
+        "source_id": "2026-08-31_US_01",
+        "target_id": "2026-07-30_KR_02",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "SK온이 7월 30일 2분기 실적발표에서 밝힌 ESS 추가 수주 계획이 한 달 뒤 네오볼타 파워와의 9GWh 계약으로 이어졌다.",
+        "fresh_follow_up_anchor": "2026년 8월 31일 SK온이 발표한 네오볼타 파워 9GWh 공급계약.",
+        "incremental_fact_vs_predecessor": "고객사와 물량(9GWh), 기간(2027~2031년), 생산지(조지아 공장)가 정해졌다. 7월 카드에는 수주 확대 계획만 있다.",
+        "changed_judgment_vs_predecessor": "7월에는 ESS 수주 확대가 계획이었다. 8월 계약으로 SK온의 계획 가운데 9GWh가 실제 수주로 확인됐다.",
+        "why_reinforcement_insufficient": "7월 카드는 2분기 실적 발표이고 8월 카드는 특정 고객과 맺은 계약이다. 날짜와 상대방이 달라 실적 카드에 합칠 수 없다.",
+        "evidence": [
+          {
+            "source_url": "https://askinno.com/global/archives/156625",
+            "locator_or_quote": "secure additional energy storage system (ESS) orders"
+          },
+          {
+            "source_url": "https://inews24.com/view/2000239",
+            "locator_or_quote": "이번 네오볼타와의 9GWh 계약으로 목표 달성에 한 걸음 더 다가선 가운데"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 1"
         }
       },
       {
@@ -100,9 +302,27 @@
         ],
         "independent_review": {
           "reviewer": "independent reviewer subagent (did not author the cards or the edges)",
-          "reviewed_at": "2026-12-24T08:24:00Z",
+          "reviewed_at": "2026-12-24T08:46:00Z",
           "verdict": "PASS",
           "record": "related_review_20261224.md sha256 0129f0620783fb2a9435e71f47541706505589bc1476096471824830daa9e5f0; pair 3"
+        }
+      },
+      {
+        "source_id": "2026-08-31_US_02",
+        "target_id": "2026-04-22_US_04",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "4월 카드의 데모플랜트는 사우스웨스트아칸소(SWA) 사업에 쓸 리튬 추출 공정을 실증했고, 8월 계약 물량은 그 SWA 사업에서 나올 탄산리튬이다. 실증 실적 때문에 계약이 성사됐다는 뜻은 아니다.",
+        "evidence": [
+          {
+            "source_url": "https://www.globenewswire.com/news-release/2026/04/22/3278951/0/en/Standard-Lithium-Reaches-Major-Operational-Milestones-at-Arkansas-Demonstration-Plant.html",
+            "locator_or_quote": "Completed 15,000 cycles of DLE using the same process to be implemented at the South West Arkansas Project"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 4"
         }
       },
       {
@@ -118,9 +338,617 @@
         ],
         "independent_review": {
           "reviewer": "independent reviewer subagent (did not author the cards or the edges)",
-          "reviewed_at": "2026-12-24T08:24:00Z",
+          "reviewed_at": "2026-12-24T08:46:00Z",
           "verdict": "PASS",
           "record": "related_review_20261224.md sha256 0129f0620783fb2a9435e71f47541706505589bc1476096471824830daa9e5f0; pair 4"
+        }
+      },
+      {
+        "source_id": "2026-09-04_US_02",
+        "target_id": "2026-08-31_US_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "SK온에서 셀 9GWh를 공급받기로 한 NeoVolta 측이 계약 직후 미국 ESS 제조에 쓸 자금을 빌렸다. 두 카드 모두 펜더그래스 공장을 둔 같은 회사의 증산 과정이다.",
+        "fresh_follow_up_anchor": "2026년 9월 4일 NeoVolta의 신용한도 계약과 초기 2,000만달러 인출.",
+        "incremental_fact_vs_predecessor": "초기 2,000만달러를 받았고 양측이 합의하면 한도가 3,000만달러까지 늘어난다. 8월 카드에는 자금 조달 내용이 없다.",
+        "changed_judgment_vs_predecessor": "8월에는 셀 공급만 확보된 상태였다. 9월 차입으로 회사가 쓸 운영자금 일부도 마련됐다.",
+        "why_reinforcement_insufficient": "차입은 셀 공급계약과 상대방도 계약도 다르다. SEC 공시상 자금 용도는 운영자금과 일반 사업자금이어서 별도 사건으로 남겨야 한다.",
+        "evidence": [
+          {
+            "source_url": "https://www.ess-news.com/2026/09/11/neovolta-secures-up-to-30m-via-credit-to-expand-u-s-bess-manufacturing",
+            "locator_or_quote": "to supply 9 GWh of lithium iron phosphate (LFP) pouch cells between 2027 and 2031"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 2"
+        }
+      },
+      {
+        "source_id": "2026-09-04_US_02",
+        "target_id": "2026-06-22_US_04",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "6월에 가동 일정을 밝힌 조지아주 펜더그래스 공장과 9월 차입 보도가 증산 거점으로 든 공장이 같다.",
+        "fresh_follow_up_anchor": "NeoVolta가 2026년 9월 4일 확보한 미국 ESS 제조용 신용자금.",
+        "incremental_fact_vs_predecessor": "6월 카드에는 FEOC 법률의견과 현장인수시험·생산 개시 일정만 있다. 9월에는 2,000만달러의 자금 조달이 더해졌다.",
+        "changed_judgment_vs_predecessor": "공장의 적격성과 일정을 확인하던 단계에서 증산에 필요한 유동성을 확보하는 단계로 넘어갔다.",
+        "why_reinforcement_insufficient": "법률의견 확보와 차입은 날짜와 근거 문서가 서로 달라 6월 카드 보강으로 처리하면 시점이 섞인다.",
+        "evidence": [
+          {
+            "source_url": "https://www.ess-news.com/2026/09/11/neovolta-secures-up-to-30m-via-credit-to-expand-u-s-bess-manufacturing",
+            "locator_or_quote": "is building a 210,600-square-foot manufacturing facility in Pendergrass, Georgia"
+          },
+          {
+            "source_url": "https://neovolta.com/blog/neovolta-confirms-feoc-compliance-at-georgia-manufacturing-facility-commissionin",
+            "locator_or_quote": "its Pendergrass, Georgia battery manufacturing facility is structured to meet applicable FEOC eligibility requirements"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 3"
+        }
+      },
+      {
+        "source_id": "2026-08-27_CN_02",
+        "target_id": "2026-07-16_CN_01",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "8월 27일 국가세무총국 Q&A는 7월 16일 공포된 공고 2026년 제20호의 과세 대상을 설명한 것이다.",
+        "evidence": [
+          {
+            "source_url": "https://www.chinatax.gov.cn/chinatax/c102414/c5252006/content.html",
+            "locator_or_quote": "（2026年第20号），明确自2026年9月1日起电池消费税政策调整"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 5"
+        }
+      },
+      {
+        "source_id": "2026-09-09_CN_01",
+        "target_id": "2026-09-01_CN_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "9월 1일 시행된 소비세 2%가 ESS 셀 가격에 어떻게 반영됐는지를 다룬다. EVE Energy는 시행일부터 내수 가격에 2%를 더해 받겠다고 알렸다.",
+        "fresh_follow_up_anchor": "InfoLink의 314Ah 셀 가격: 9월 2일 Wh당 0.365위안, 12월 16일 0.340위안.",
+        "incremental_fact_vs_predecessor": "9월 2일부터 12월 16일까지 셀 가격은 0.025위안 내려, 소비세 카드에 나온 원가 상승 추산치(약 0.008위안)의 약 3배가 됐다. 소비세 카드에는 시행 뒤 가격이 없다.",
+        "changed_judgment_vs_predecessor": "시행 당시에는 세금이 판매가에 전가될지가 관심사였다. 연말까지는 탄산리튬 약세와 업체 간 경쟁에 따른 하락폭이 전가분보다 컸다.",
+        "why_reinforcement_insufficient": "법령 시행과 시장가격 변화는 다른 사건이고, 가격에는 소비세 말고도 여러 요인이 작용해 소비세 카드에 합칠 수 없다.",
+        "evidence": [
+          {
+            "source_url": "https://www.energy-storage.news/catl-eve-energy-lead-chinese-manufacturers-battery-storage-cell-price-hikes/",
+            "locator_or_quote": "a 2% consumption tax surcharge will be added to the base price of all domestic battery products"
+          },
+          {
+            "source_url": "https://www.infolink-group.com/energy-article/cn/ess-spot-price-20260902",
+            "locator_or_quote": "近期部分电池企业已通过调价联络函将新增税费更多传导至客户侧"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 6"
+        }
+      },
+      {
+        "source_id": "2026-09-09_CN_01",
+        "target_id": "2026-07-22_GL_03",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "9월 카드가 셀 가격 하락의 원인으로 든 탄산리튬 약세를 7월 카드가 먼저 다뤘다. InfoLink는 탄산리튬 저가가 이어지자 일부 셀 업체가 신규 주문 가격을 조정했다고 설명했다.",
+        "fresh_follow_up_anchor": "InfoLink가 11월 보고서에서 밝힌 셀 업체의 신규 주문 가격 조정.",
+        "incremental_fact_vs_predecessor": "탄산리튬 가격이 11월 초 t당 9만위안까지 내렸고, 314Ah 셀 평균 가격은 12월 16일 0.340위안으로 떨어졌다. 7월 카드는 선물 13만6,800위안까지만 담았다.",
+        "changed_judgment_vs_predecessor": "7월에는 리튬 선물의 조정으로만 보였다. 이후 InfoLink는 원료 약세를 업체 간 경쟁과 함께 ESS 셀 가격 하락의 요인으로 꼽았다.",
+        "why_reinforcement_insufficient": "7월 카드는 리튬 선물, 9월 카드는 셀 가격을 다룬다. 품목과 가격 기준이 달라 한 카드로 묶을 수 없다.",
+        "evidence": [
+          {
+            "source_url": "https://www.infolink-group.com/energy-article/cn/ess-spot-price-20261118",
+            "locator_or_quote": "随着碳酸锂价格持续处于低位，磷酸铁锂正极材料成本支撑进一步减弱，部分电芯企业开始主动调整新签订单报价"
+          },
+          {
+            "source_url": "https://mining.com/lithium-price-sinks-to-five-month-low-as-restarts-stoke-2027-glut-fears",
+            "locator_or_quote": "fell to 136,800 yuan ($20,210) a tonne"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 33"
+        }
+      },
+      {
+        "source_id": "2026-08-27_CN_01",
+        "target_id": "2026-04-04_CN_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "두 카드 모두 중국에너지저장산업협회(CNESA)의 신형 ESS 누적 설치 통계를 쓴다. 2025년 말 144.7GW에서 2026년 6월 말 168.3GW로 이어지는 수치다.",
+        "fresh_follow_up_anchor": "CNESA가 2026년 8월 27일 발표한 상반기 설치 통계.",
+        "incremental_fact_vs_predecessor": "6월 말 누적 168.3GW/448.7GWh, 상반기 신규 설치 21.81GW/58.60GWh로 전년보다 감소. 4월 카드는 2025년 말 수치까지다.",
+        "changed_judgment_vs_predecessor": "2025년 말까지는 누적 규모의 확대가 중심이었다. 2026년 상반기에는 신규 설치가 전년보다 줄었다가 3분기에 반등해, 누적 증가만으로는 설치 속도를 판단하기 어렵다는 점이 드러났다.",
+        "why_reinforcement_insufficient": "백서와 상반기 통계는 기준 기간과 발표일이 다르다. 상반기 감소는 연간 누적 카드에 담을 수 없는 새 결과다.",
+        "evidence": [
+          {
+            "source_url": "https://en.cnesa.org/china-market-update/2026/8/27/cnesa-releases-2026-h1-energy-storage-data-new-installations-down-18-sending-new-signals-for-the-industry",
+            "locator_or_quote": "cumulative installed capacity of new energy storage reached 168.3 GW / 448.7 GWh"
+          },
+          {
+            "source_url": "https://china5e.com/news/news-1206767-1.html",
+            "locator_or_quote": "新型储能累计装机规模达到144.7GW"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 7"
+        }
+      },
+      {
+        "source_id": "2026-08-27_CN_01",
+        "target_id": "2026-07-06_CN_04",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "같은 협회가 같은 기간인 2026년 상반기의 중국 ESS 입찰·낙찰과 신규 설치를 각각 집계했다. 발주 물량과 가동 물량을 나란히 볼 수 있다.",
+        "fresh_follow_up_anchor": "CNESA의 2026년 상반기 신규 가동 통계(8월 27일 발표).",
+        "incremental_fact_vs_predecessor": "상반기 실제 가동은 58.60GWh로 용량 기준 16% 줄었다. 7월 카드에는 입찰 148.1GWh와 낙찰 96.1GWh만 있다.",
+        "changed_judgment_vs_predecessor": "입찰만 보면 수요가 강했지만 같은 기간 설치는 감소했다. 발주 물량을 설치량으로 읽으면 안 된다는 점이 수치로 확인됐다.",
+        "why_reinforcement_insufficient": "입찰·낙찰과 가동은 단계와 집계 범위가 다르다. 한 카드에 합치면 두 물량이 같은 사업으로 오해된다.",
+        "evidence": [
+          {
+            "source_url": "https://en.cnesa.org/china-market-update/2026/8/27/cnesa-releases-2026-h1-energy-storage-data-new-installations-down-18-sending-new-signals-for-the-industry",
+            "locator_or_quote": "newly commissioned new energy storage capacity in the first half of 2026 reached 21.81 GW / 58.60 GWh"
+          },
+          {
+            "source_url": "https://www.news.cn/energy/20260828/9a63f0b477f247eab756720e16ab7bd3/c.html",
+            "locator_or_quote": "2026年上半年，储能招标需求仍保持活跃。"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 8"
+        }
+      },
+      {
+        "source_id": "2026-09-04_CN_02",
+        "target_id": "2026-08-27_CN_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "CNESA의 같은 상반기 발표에서 나온 해외 수주(298GWh)와 중국 내 신규 설치(58.60GWh)다. 9월 카드는 두 수치를 직접 비교한다.",
+        "fresh_follow_up_anchor": "CESA가 집계한 1~9월 해외 수주 584.6GWh와 미국 222GWh.",
+        "incremental_fact_vs_predecessor": "CNESA 집계 상반기 해외 수주 298GWh(83% 증가)와, 별도 단체 CESA가 집계한 3분기 295.9GWh가 더해졌다. 8월 카드는 중국 내 설치만 다룬다.",
+        "changed_judgment_vs_predecessor": "내수 설치가 줄어 성장이 꺾인 것처럼 보였지만, 해외 수주까지 보면 중국 업체의 성장을 해외가 이끌고 있다.",
+        "why_reinforcement_insufficient": "국내 설치와 해외 수주는 시장과 집계 대상이 다르고 해외 카드에는 별도 단체의 1~9월 집계도 들어 있다.",
+        "evidence": [
+          {
+            "source_url": "https://www.energy-storage.news/chinas-half-year-energy-storage-deployments-post-first-ever-decline-to-22gw-59gwh-while-overseas-orders-surge-83",
+            "locator_or_quote": "Chinese enterprises secured 298GWh in overseas contracts in H1 2026"
+          },
+          {
+            "source_url": "https://en.cnesa.org/china-market-update/2026/8/27/cnesa-releases-2026-h1-energy-storage-data-new-installations-down-18-sending-new-signals-for-the-industry",
+            "locator_or_quote": "overseas energy storage orders signed by Chinese enterprises reached 298 GWh, up 83% year-on-year"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 10"
+        }
+      },
+      {
+        "source_id": "2026-09-01_US_06",
+        "target_id": "2026-08-14_US_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "같은 2026년 2분기의 미국 전력망용 ESS 신규 설치를 두 기관이 따로 집계했다. 8월은 S&P Global의 출력(4.883GW), 9월은 SEIA·Benchmark의 용량(17.9GWh)이다.",
+        "fresh_follow_up_anchor": "SEIA와 Benchmark가 2026년 9월 1일 발표한 2분기 시장 집계.",
+        "incremental_fact_vs_predecessor": "용량 기준 수치와 상업·산업용, 가정용 설치, 주별 대형 사업이 추가됐다. 8월 카드는 전력망용 출력만 담았다.",
+        "changed_judgment_vs_predecessor": "8월에는 추가된 출력만 알 수 있었다. 9월 집계로 2분기가 분기 최대이면서 가정용은 줄었다는 점까지 드러났다.",
+        "why_reinforcement_insufficient": "집계 기관과 단위, 포함 범위가 달라 수치를 한 카드에 섞으면 서로 다른 통계를 같은 값으로 읽게 된다.",
+        "evidence": [
+          {
+            "source_url": "https://seia.org/research-resources/energy-storage-market-outlook-q3-2026/",
+            "locator_or_quote": "In Q2, the U.S. added an all-time record of 20.2 GWh/ 6.7 GW."
+          },
+          {
+            "source_url": "https://www.spglobal.com/energy/en/news-research/latest-news/electric-power/081426-us-battery-storage-wecc-leads-us-battery-storage-additions-with-22-gw-in-q2",
+            "locator_or_quote": "4.883 GW installed across the US"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 11"
+        }
+      },
+      {
+        "source_id": "2026-09-04_GL_02",
+        "target_id": "2026-06-08_GL_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "두 카드 모두 중국 세관의 일본행 희토류 수출 통계를 쓴다. 6월 카드는 1~4월, 9월 카드는 1~8월 수치이고 이트륨과 터븀이 겹친다.",
+        "fresh_follow_up_anchor": "Reuters가 2026년 9월 4일 보도한 1~8월 중국 세관 통계와 일부 업체의 미국행 출하 거부.",
+        "incremental_fact_vs_predecessor": "1~8월 일본행 이트륨은 98% 줄고 터븀은 20t에서 0이 됐다. 일부 업체가 미국행 출하도 거절했다.",
+        "changed_judgment_vs_predecessor": "봄에는 3~4월의 급감으로 볼 수 있었다. 8월까지 일본행 물량은 회복되지 않았고, 8월 초부터는 미국행 출하를 거절하는 업체도 나왔다.",
+        "why_reinforcement_insufficient": "9월 보도에는 미국행 출하 거부라는 새 사건이 있어 일본 수출 통계 카드의 수치 갱신으로 처리할 수 없다.",
+        "evidence": [
+          {
+            "source_url": "https://www.engineeringnews.co.za/article/china-rare-earth-firms-halt-some-us-shipments-over-geopolitical-worries-sources-say-2026-09-04",
+            "locator_or_quote": "yttrium was down 98%, Chinese customs data showed"
+          },
+          {
+            "source_url": "https://www.ajunews.com/view/20260608103918993",
+            "locator_or_quote": "올해 1~4월 중국의 대일 이트륨 수출은 전년 동기 대비 90% 이상 줄었다."
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 12"
+        }
+      },
+      {
+        "source_id": "2026-09-04_GL_02",
+        "target_id": "2026-06-22_GL_02",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "중국의 일본행 갈륨 수출을 같은 세관 통계로 이어 볼 수 있다. 6월 카드는 5월의 수출 재개를, 9월 카드는 8월까지의 누적 감소를 담았다.",
+        "fresh_follow_up_anchor": "1~8월 일본행 갈륨 수출이 65% 줄었다는 중국 세관 통계.",
+        "incremental_fact_vs_predecessor": "5월에 6,000kg이 나간 뒤에도 1~8월 누적은 전년보다 65% 적었다.",
+        "changed_judgment_vs_predecessor": "6월에는 수출 재개가 완화 신호로 읽혔다. 8월까지의 누적치를 보면 재개가 예년 수준의 회복으로 이어지지 않았다.",
+        "why_reinforcement_insufficient": "9월 카드는 희토류와 미국행 거래까지 다루는 별도 보도다. 갈륨 한 달 치 재개 카드에 넣을 범위를 넘는다.",
+        "evidence": [
+          {
+            "source_url": "https://www.engineeringnews.co.za/article/china-rare-earth-firms-halt-some-us-shipments-over-geopolitical-worries-sources-say-2026-09-04",
+            "locator_or_quote": "Gallium shipments were 65% down in the same period"
+          },
+          {
+            "source_url": "https://www.hellot.net/news/article.html?no=113334",
+            "locator_or_quote": "중국은 지난 5월 일본에 갈륨 6000kg을 수출"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 13"
+        }
+      },
+      {
+        "source_id": "2026-09-04_GL_02",
+        "target_id": "2026-05-29_GL_02",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "5월 베이징 미중 정상회담 뒤 백악관은 중국이 이트륨 등 미국의 핵심광물 공급 우려를 다루기로 했다고 밝혔고, 9월 보도는 미국이 부산과 베이징에서 나온 약속을 지키라고 거듭 요구하는 상황을 전한다.",
+        "fresh_follow_up_anchor": "8월 초부터 이어진 중국 업체의 미국행 출하 거부와 6개월 넘는 허가 지연.",
+        "incremental_fact_vs_predecessor": "미국행 이트륨은 올해 늘었어도 2024년의 절반 수준이고, 출하를 거절한 사례가 네 건 나왔다.",
+        "changed_judgment_vs_predecessor": "5월에는 정상 간 합의로 공급이 나아질 여지가 있었다. 9월에는 합의 뒤에도 허가 지연과 업체의 기피가 남아 있음이 확인됐다.",
+        "why_reinforcement_insufficient": "정상회담 결과와 그 뒤의 거래 기피는 날짜와 행위 주체가 다르다. 회담 카드에 합치면 합의 내용과 이행 상황이 섞인다.",
+        "evidence": [
+          {
+            "source_url": "https://www.engineeringnews.co.za/article/china-rare-earth-firms-halt-some-us-shipments-over-geopolitical-worries-sources-say-2026-09-04",
+            "locator_or_quote": "US officials have repeatedly asked China to stick to commitments made in Busan and Beijing"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 14"
+        }
+      },
+      {
+        "source_id": "2026-09-08_CN_01",
+        "target_id": "2026-09-04_GL_02",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "8월 희토류 수출 통계를 전한 Reuters 기사가 나흘 전 보도된 중국 업체의 미국행 출하 거부를 직접 언급한다.",
+        "fresh_follow_up_anchor": "중국 세관이 발표한 8월 희토류 수출 4,735t.",
+        "incremental_fact_vs_predecessor": "전체 수출은 7월보다 12.1% 늘었지만 올해 월평균에는 못 미쳤다. 9월 4일 카드에는 8월 전체 물량이 없다.",
+        "changed_judgment_vs_predecessor": "출하 거부만 보면 수출 전체가 막힌 것처럼 보인다. 그러나 8월 총량은 전월보다 늘어, 일부 업체의 거래 거부가 전체 수출의 전월 대비 감소로 이어지지는 않았다.",
+        "why_reinforcement_insufficient": "전체 수출 통계와 개별 업체의 거래 거부는 측정 대상이 다르므로 서로의 수치 보강으로 처리할 수 없다.",
+        "evidence": [
+          {
+            "source_url": "https://ima-api.org/china-august-rare-earths-exports-stay-below-year-to-date-monthly-average/",
+            "locator_or_quote": "Some Chinese rare earth suppliers are declining to ship to the U.S"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 15"
+        }
+      },
+      {
+        "source_id": "2026-09-04_GL_04",
+        "target_id": "2026-07-03_GL_03",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "두 카드 모두 콩고민주공화국의 코발트 수출쿼터제를 다룬다. 7월은 남은 쿼터의 회수, 9월은 쿼터제 전환 뒤 중국행 공급이 회복되는 가운데 인도네시아산 중간재의 코발트 지급률이 내린 상황이다. 회수 조치가 지급률을 움직였다는 뜻은 아니다.",
+        "fresh_follow_up_anchor": "9월 4일 보도된 MHP 코발트 지급률 하락(약 90%→67~70%).",
+        "incremental_fact_vs_predecessor": "중국의 7월 콩고산 코발트 중간재 수입이 1만5,970t으로 늘고 인도네시아산 MHP의 코발트 지급률이 떨어졌다.",
+        "changed_judgment_vs_predecessor": "7월에는 콩고 정부의 물량 통제력이 초점이었다. 9월에는 콩고산 공급이 회복되는 가운데 인도네시아산 중간재의 할인 폭이 커졌고, 지금까지 주로 거래상이 진 부담이 4분기 계약부터 생산업체로 옮겨갈 것이라는 전망이 나왔다.",
+        "why_reinforcement_insufficient": "콩고의 행정 조치와 인도네시아 중간재 거래가격은 지역과 당사자가 다른 사건이라 따로 두어야 한다.",
+        "evidence": [
+          {
+            "source_url": "https://www.kitco.com/news/off-the-wire/2026-09-04/deeper-cobalt-discounts-add-squeeze-indonesian-nickel-producers",
+            "locator_or_quote": "as supplies to China recover after a quota system replaced the ban in October"
+          },
+          {
+            "source_url": "https://www.reuters.com/world/africa/congo-withdraws-unused-cobalt-export-quotas-2026-06-29/",
+            "locator_or_quote": "Unused first-half cobalt export quotas remaining on June 30 will be forfeited and reassigned to the strategic quota pool."
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 16"
+        }
+      },
+      {
+        "source_id": "2026-09-04_GL_04",
+        "target_id": "GL16",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "3월 카드는 콩고의 수출 규제로 코발트 부족이 2030년까지 이어진다는 전망이고, 9월 카드는 콩고의 공급 부족으로 이례적으로 높았던 코발트 지급률이 콩고산 공급이 회복되는 가운데 떨어진 상황을 다룬다.",
+        "fresh_follow_up_anchor": "중국 구매업체의 코발트 지급률이 한 달 새 67~70%로 내렸다는 9월 4일 보도.",
+        "incremental_fact_vs_predecessor": "지급률은 11월 55%까지 내렸다가 콩고의 수출 중단 발표 뒤 70%로 올랐다. 3월 카드에는 전망만 있다.",
+        "changed_judgment_vs_predecessor": "장기 부족 전망에도 중간재의 코발트 지급률은 단기간에 크게 떨어질 수 있고, 콩고의 수출 결정에 따라 다시 오를 수 있다는 점이 드러났다.",
+        "why_reinforcement_insufficient": "장기 수급 전망과 실제 거래 지급률은 시점과 지표가 다르다. 전망 카드에 덧붙이면 예측과 실적이 섞인다.",
+        "evidence": [
+          {
+            "source_url": "https://www.kitco.com/news/off-the-wire/2026-09-04/deeper-cobalt-discounts-add-squeeze-indonesian-nickel-producers",
+            "locator_or_quote": "sustained by tight supplies from Democratic Republic of Congo after the world's top cobalt producer curbed exports"
+          },
+          {
+            "source_url": "https://www.bloomberg.com/news/articles/2026-03-17/cobalt-shortages-driven-by-congo-curbs-seen-lasting-through-2030",
+            "locator_or_quote": "A global cobalt shortage is expected to persist through the end of this decade."
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 17"
+        }
+      },
+      {
+        "source_id": "2026-09-04_JP_02",
+        "target_id": "2026-04-30_JP_02",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "9월 핵심광물 방침 개정안의 근거 조항이 4월 카드가 다룬 경제안전보장추진법 개정안에서 신설된 제9조의2다. 법 개정이 품목별 방침으로 내려온 것이다.",
+        "evidence": [
+          {
+            "source_url": "https://public-comment.e-gov.go.jp/pcm/download?seqNo=0000320344",
+            "locator_or_quote": "法第９条の２の規定に基づき、当該事業の廃止等が重要鉱物の安定供給確保に及ぼす影響を調査"
+          },
+          {
+            "source_url": "https://www.sangiin.go.jp/japanese/annai/chousa/rippou_chousa/backnumber/2026pdf/20260430003.pdf",
+            "locator_or_quote": "推進法改正案第９条の２、第11条の２"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 18"
+        }
+      },
+      {
+        "source_id": "2026-09-04_JP_02",
+        "target_id": "2026-09-04_JP_01",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "같은 경제안전보장추진법 개정에 맞춰 경제산업성이 같은 날 공개한 품목별 안정공급 방침 개정안이다. 하나는 핵심광물, 하나는 배터리다.",
+        "evidence": [
+          {
+            "source_url": "https://public-comment.e-gov.go.jp/pcm/download?seqNo=0000320344",
+            "locator_or_quote": "法第９条の２の規定に基づき、当該事業の廃止等が重要鉱物の安定供給確保に及ぼす影響を調査"
+          },
+          {
+            "source_url": "https://bessnews.jp/institutional/proffessional/4627203102001/",
+            "locator_or_quote": "株式会社国際協力銀行法の一部を改正する法律」への対応が中心にある"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 20"
+        }
+      },
+      {
+        "source_id": "2026-09-04_JP_01",
+        "target_id": "2026-04-30_JP_02",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "9월 배터리 방침 개정은 4월 카드가 다룬 경제안전보장추진법·JBIC법 개정에 맞추는 것이 중심이다. 사이버 사고 보고 의무가 이 법 개정에서 나왔다는 뜻은 아니다.",
+        "evidence": [
+          {
+            "source_url": "https://bessnews.jp/institutional/proffessional/4627203102001/",
+            "locator_or_quote": "株式会社国際協力銀行法の一部を改正する法律」への対応が中心にある"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 19"
+        }
+      },
+      {
+        "source_id": "2026-09-04_JP_01",
+        "target_id": "2026-04-24_JP_01",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "9월에 개정하는 방침은 배터리 공급확보계획의 인정 기준이고, 제온의 단층 CNT 증설은 그 계획으로 인정받아 보조금을 받는 사업이다.",
+        "evidence": [
+          {
+            "source_url": "https://prtimes.jp/main/html/rd/p/000000107.000103820.html",
+            "locator_or_quote": "本件は経済産業省から「蓄電池に係る供給確保計画」として認定を受けております"
+          },
+          {
+            "source_url": "https://bessnews.jp/institutional/proffessional/4627203102001/",
+            "locator_or_quote": "取組方針は、経済安全保障推進法に基づく供給確保計画の認定の判断基準"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 22"
+        }
+      },
+      {
+        "source_id": "2026-09-04_JP_01",
+        "target_id": "2026-06-02_JP_01",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "개정안이 생산능력 목표의 근거로 드는 2022년 축전지산업전략을 6월에 축전지·전원 산업전략으로 개정했다. 목표는 같은 연 150GWh지만 시한은 방침이 2030년, 6월 전략이 2030년~2030년대 중반이다. 개정안은 6월 전략을 언급하지 않는다.",
+        "evidence": [
+          {
+            "source_url": "https://www.meti.go.jp/press/2026/06/20260602001/20260602001.html",
+            "locator_or_quote": "2030年から2030年代半ばに国内製造基盤150GWh/年を確立"
+          },
+          {
+            "source_url": "https://public-comment.e-gov.go.jp/pcm/download?seqNo=0000320300",
+            "locator_or_quote": "遅くとも 2030 年までに、蓄電池・材料の国内製造基盤 150ＧＷｈ/年の確立"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 23"
+        }
+      },
+      {
+        "source_id": "2026-09-07_CN_03",
+        "target_id": "2026-06-29_CN_03",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "중소기업 대금지급 보장조례에 따른 60일 지급 규범이 완성차와 배터리 업계에 나란히 적용되는 과정이다. 6월 배터리업계 선언은 앞선 완성차 업계의 60일 약속을 이어받았고, 9월 통지는 완성차 업체의 지급 방식을 구체화했다.",
+        "evidence": [
+          {
+            "source_url": "https://libattery.ofweek.com/2026-06/ART-36001-8480-30692614.html",
+            "locator_or_quote": "整车行业此前已全面推行60天账期自律承诺，本次动力电池、储能产业同步出台统一规范，形成整车—电池—材料设备上下游贯通的账款治理闭环"
+          },
+          {
+            "source_url": "https://www.miit.gov.cn/jgsj/zbys/wjfb/art/2026/art_6043f55908f44a71a3e51236f663356b.html",
+            "locator_or_quote": "鼓励汽车企业自货物验收合格之日起30天内完成中小企业供应商货款支付，最长在60天内完成支付"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 24"
+        }
+      },
+      {
+        "source_id": "2026-09-08_US_01",
+        "target_id": "2026-05-11_US_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "5월 카드의 Ford ESS 사업이 9월 카드에서 세액공제 쟁점이 된다. ESS를 추가하며 CATL 라이선스 조건을 바꿨는지가 45X 자격의 쟁점이다.",
+        "fresh_follow_up_anchor": "교통부 장관이 Ford의 CATL 기술 사용을 공개 비판한 9월 8일 서한.",
+        "incremental_fact_vs_predecessor": "교통부의 비판에도 Ford는 계약을 유지한다고 밝혔다. 9월 카드는 ESS 사업 추가로 계약이 바뀌었는지 물은 1월 의원 질의도 함께 담아 45X 자격이 남은 쟁점임을 보여준다.",
+        "changed_judgment_vs_predecessor": "5월 카드는 켄터키 공장의 양산 일정에 초점을 뒀다. 9월 카드를 함께 보면 라이선스 조건에 따른 세액공제 여부도 사업성의 변수다.",
+        "why_reinforcement_insufficient": "자회사 출범과 정부의 정치적 압박은 주체와 날짜가 다르다. 출범 카드에 합치면 정책 쟁점이 드러나지 않는다.",
+        "evidence": [
+          {
+            "source_url": "https://finance.yahoo.com/news/us-lawmaker-scrutinizes-ford-plan-182334858.html",
+            "locator_or_quote": "Ford's revised business plan raises important questions about whether the original licensing terms have been updated"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 25"
+        }
+      },
+      {
+        "source_id": "2026-09-08_US_01",
+        "target_id": "2026-06-17_US_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "교통부가 비판한 Ford 마셜 공장은 6월 카드에서 LFP 셀 조립을 시작한 바로 그 공장이다.",
+        "fresh_follow_up_anchor": "교통부 장관이 마셜 공장의 CATL 기술 사용을 지적한 9월 8일 서한.",
+        "incremental_fact_vs_predecessor": "교통부의 비판에도 Ford는 계획을 유지했고 11월 18일 첫 셀을 출하한다고 밝혔다. 6월 카드는 셀 조립 개시까지다.",
+        "changed_judgment_vs_predecessor": "6월 카드는 미국 내 LFP 생산의 시작에 초점을 뒀다. 9월에는 교통부 장관까지 CATL 기술 의존을 공개 비판했지만 생산은 11월 첫 셀 출하까지 나아갔다.",
+        "why_reinforcement_insufficient": "셀 조립 개시와 정부 서한은 성격이 다른 사건이다. 생산 카드에 합치면 비판과 출하의 시점이 사라진다.",
+        "evidence": [
+          {
+            "source_url": "https://www.transportation.gov/briefing-room/trumps-transportation-secretary-sean-p-duffy-urges-ford-cut-ties-china-and-prioritize",
+            "locator_or_quote": "at its BlueOval Battery Park facility in Marshall, Michigan."
+          },
+          {
+            "source_url": "https://electrek.co/2026/06/17/ford-begins-building-low-cost-lfp-batteries-for-30k-ev-pickup",
+            "locator_or_quote": "is now assembling lithium iron phosphate (LFP) prismatic cells"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 26"
+        }
+      },
+      {
+        "source_id": "2026-05-13_EU_01",
+        "target_id": "2026-05-28_KR_01",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "두 카드 모두 EU 산업가속화법안을 다룬다. 한국 정부가 5월 26일 의견 반영을 요청한 FTA 체결국 원산지 인정 범위가, 5월 13일 카드가 설명하는 한국산 셀 인정 여부의 쟁점이다. 5월 13일 카드는 날짜가 앞서지만 12월 유럽의회 협상안까지 담고 있다.",
+        "evidence": [
+          {
+            "source_url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/171867/view",
+            "locator_or_quote": "FTA 체결국 원산지 인정 범위 등 불명확한 사항"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 27"
+        }
+      },
+      {
+        "source_id": "2026-09-08_KR_01",
+        "target_id": "W6C_01",
+        "relation_type": "program_lineage",
+        "direct_lineage_reason": "4월 에너지 대전환 추진계획의 2030년 재생에너지 100GW 목표가 9월 카드의 중심인 제12차 전력수급기본계획 논의에 그대로 들어갔다.",
+        "evidence": [
+          {
+            "source_url": "https://zdnet.co.kr/view?no=20260406113153",
+            "locator_or_quote": "2030년까지 100GW로 잡은 재생에너지 보급 목표를 조기 달성해"
+          },
+          {
+            "source_url": "https://www.newsis.com/view/NISX20260828_0003767233",
+            "locator_or_quote": "지난해 33.4GW에서 2030년 100GW"
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 28"
+        }
+      },
+      {
+        "source_id": "2026-09-22_KR_01",
+        "target_id": "2026-08-31_US_01",
+        "relation_type": "distinct_follow_up",
+        "direct_lineage_reason": "포스코퓨처엠이 SK온에 공급할 LFP 양극재의 투입처가 8월 카드의 9GWh 셀을 만드는 조지아 공장이고, 용도도 같은 ESS용 LFP다. 이 양극재가 네오볼타 물량에 들어간다는 뜻은 아니다.",
+        "fresh_follow_up_anchor": "2026년 9월 22일 포스코퓨처엠과 SK온의 1.1조원 LFP 양극재 본계약.",
+        "incremental_fact_vs_predecessor": "2027~2029년 조지아 공장 ESS용 LFP 라인에 쓸 양극재의 공급사와 계약 금액이 정해졌다.",
+        "changed_judgment_vs_predecessor": "8월에는 셀의 판매처가 확보됐다. 9월 계약으로 같은 공장에서 쓸 LFP 양극재의 2027~2029년 공급사도 정해졌다.",
+        "why_reinforcement_insufficient": "셀 판매와 양극재 구매는 상대방과 품목, 기간이 다른 계약이라 셀 공급 카드의 보강으로 처리할 수 없다.",
+        "evidence": [
+          {
+            "source_url": "https://www.mt.co.kr/article/2026092217383577166",
+            "locator_or_quote": "SK온의 경우 미국 조지아 공장 ESS용 LFP 배터리 생산에 이 양극재를 투입할 예정이다."
+          }
+        ],
+        "independent_review": {
+          "reviewer": "independent reviewer subagents (did not author the cards or the edges)",
+          "reviewed_at": "2026-12-24T08:46:00Z",
+          "verdict": "PASS",
+          "record": "related_review_r2_20261224.md sha256 cb42d3902cbd878fe2ae7041657a5b529a4c5f457211ca05e2bc9d1340afe52f; pair 32"
         }
       }
     ]

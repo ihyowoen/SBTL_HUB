@@ -407,7 +407,10 @@ _KO_LIMIT = re.compile(
     r"넘지\s*않|초과하지\s*않|미만|이하|이상|초과|최대|최소|상한|하한|이내|"
     r"넘는|넘었|웃돌|밑돌|적어도|가량|수준|안팎|내외|(?<![가-힣])약(?=\s*\d)|(?<=원)대|(?<=달러)대"
 )
+# Korean attributive future forms end in jongseong rieul (including 을).
+_KO_FUTURE_END = "[" + "".join(chr(i) for i in range(0xAC00 + 8, 0xD7A4, 28)) + "]"
 _KO_PHASE = re.compile(
+    _KO_FUTURE_END + r"\s*(?:것|거(?:다|예요|야)|듯|수(?:도|가|는)?\s*(?:있|없)|지도\s*모르|지도\s*모른)|겠|"
     r"지급|납부|집행(?!액)|수령|지출|상환|교부|청구|책정|배정|송금|"
     r"검토|제안|예정|예고|목표|계획|전망|예상|추정|가능|확정|승인|발표|체결|착공|준공|가동(?!률)|"
     r"출하|양산|준비|추진|예비|시행|보류|허가|완료|중단|중지|때문에|원인으로|실적|과거|현재|향후|내년|지난해|올해|누적|연간|월간|(?<![가-힣])연(?=\s*\d)|연평균|월평균|평균|"
@@ -581,6 +584,26 @@ def _ko_range_roles(clause, quantities):
     return roles
 
 
+def _correction_clauses(sentence):
+    """Project only a direct same-basis correction with a plain affirmative tail."""
+    if not re.search(r"아니라|아닌", sentence):
+        return None
+    values = _semantic_atoms.quantitative_observations(sentence, include_temporal=True)
+    if len(values) != 2:
+        return None
+    old, new = values
+    if (old.identity[3:] != new.identity[3:] or old.bound or new.bound
+            or old.signal == new.signal or _KO_LIMIT.search(sentence)
+            or _KO_PHASE.search(sentence) or _ko.polarity(sentence[:old.start])):
+        return None
+    if not re.fullmatch(r"\s*[이가]?\s*(?:아니라|아닌)\s*,?\s*", sentence[old.end:new.start]):
+        return None
+    if not re.fullmatch(r"\s*(?:이다|다|입니다)\s*", sentence[new.end:]):
+        return None
+    prefix = sentence[:old.start].rstrip()
+    return (sentence[:old.end] + "이 아니다", prefix + " " + sentence[new.start:].lstrip())
+
+
 def _ko_clauses(text):
     for sentence in _KO_SENTENCE.split(text):
         # A presentation comma directly after a partitive does not begin
@@ -590,6 +613,8 @@ def _ko_clauses(text):
         if _KO_CHOICE.search(sentence) or _ko.condition(sentence):
             # A comma can introduce the final option of a longer list.
             yield sentence
+        elif correction := _correction_clauses(sentence):
+            yield from correction
         else:
             for scope in _KO_SCOPE.split(sentence):
                 yield from _metric_clauses(scope)

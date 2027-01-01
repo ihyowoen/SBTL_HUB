@@ -384,17 +384,17 @@ def _raw_unsupported_spans(text):
 
 # Only decimal integers followed by a declared unit are composable. Never
 # consume a prefix of a malformed group, another currency, or a per-unit rate.
-_KO_UNITS = {"t LCE": "t_lce", "톤 LCE": "t_lce", "톤": "t", "t": "t", "대": "대", "대분": "대분"}
+_KO_UNITS = {"t lce": "t_lce", "톤 lce": "t_lce", "톤": "t", "t": "t", "대": "대", "대분": "대분"}
 _KO_MONEY = {**KOREAN_CURRENCY, "즈워티": "pln"}
 _KO_NUMBER = r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)"
 _KO_PART = re.compile(r"(" + _KO_NUMBER + r")\s*([천백십]?[만억조]|[천백십])")
 _KO_AMOUNT = re.compile(
     r"(?<![\w.,])(?P<parts>(?:" + _KO_PART.pattern + r"\s*){1,4})"
-    r"(?P<last>" + _KO_NUMBER + r")?\s*(?P<unit>즈워티|대분|달러|유로|위안|엔|원|톤 LCE|t LCE|톤|대|t)"
+    r"(?P<last>" + _KO_NUMBER + r")?\s*(?P<unit>즈워티|대분|달러|유로|위안|엔|원|(?:톤|t) (?i:LCE)|톤|대|t)"
     r"(?P<band>대)?(?=$|[^\w/]|이다|다(?:$|[.?!])|로|라고|이며|이고|였다|으로|에서|까지|부터|보다|"
-    r"(?:중|가운데)(?:에서|에)?(?=[\s,\d])|[이가을를은는의에도과와])"
+    r"일\s*(?:것|거|수|듯|지도)|(?:중|가운데)(?:에서|에)?(?=[\s,\d])|[이가을를은는의에도과와])"
 )
-_KO_PLAIN_UNIT = re.compile(r"\s*(대분|대|톤 LCE|톤|즈워티)(?=$|[^\w]|이다|다(?:$|[.?!])|로|라고|이며|이고|[이가을를은는의에도과와])")
+_KO_PLAIN_UNIT = re.compile(r"\s*(대분|대|톤 (?i:LCE)|톤|즈워티)(?=$|[^\w]|이다|다(?:$|[.?!])|로|라고|이며|이고|[이가을를은는의에도과와])")
 _UNSAFE_PREFIX = re.compile(
     r"(?:[+\-−﹣－＋$€£¥₩<>≤≥≈~/\d]|\d[.,]|(?:USD|CAD|AUD|RMB|HKD|SGD|EUR|CNY|JPY|KRW|GBP|CHF)|연평균|월평균|평균|매년|각각|당|제)\s*$", re.IGNORECASE
 )
@@ -407,7 +407,7 @@ def _composed_quantities(text):
     for match in _KO_AMOUNT.finditer(text):
         if len(match[0]) > 120:
             continue
-        unit = match["unit"]
+        unit = match["unit"].lower()
         if match["band"] and unit not in _KO_MONEY:
             continue
         parts = list(_KO_PART.finditer(match["parts"]))
@@ -463,12 +463,12 @@ def quantitative_observations(text, *, include_temporal=False):
         if _overlaps_any_span(match.start(), match.end(), unsupported + temporal + covered):
             continue
         q = quantity_from_match(match)
-        if q.unit == "t" and match.group("generic_unit") == "LCE":
+        if q.unit == "t" and (match.group("generic_unit") or "").lower() == "lce":
             q = replace(q, unit="t_lce")
         extra = _KO_PLAIN_UNIT.match(text, q.end)
         if extra and not (q.unit or q.currency_code or q.currency_symbol or q.magnitude):
             end = extra.end()
-            q = replace(q, end=end, raw=text[q.start:end], unit=_KO_UNITS.get(extra[1], ""),
+            q = replace(q, end=end, raw=text[q.start:end], unit=_KO_UNITS.get(extra[1].lower(), ""),
                         currency_code=_KO_MONEY.get(extra[1], ""))
         result.append(q)
     return tuple(sorted(result, key=lambda q: q.start))

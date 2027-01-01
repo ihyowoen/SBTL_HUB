@@ -84,6 +84,22 @@ def symbolic_roles(text, quantities):
         for j in range(start, end + 1):
             roles[j].append(("expression", j - start, chain))
     for i, q in enumerate(quantities):
+        # A sign can govern the whole group, including a product. Preserve
+        # the delimiter scope so -(a + b) cannot turn into -(a) + b.
+        if (i, "left") not in linked:
+            pos = q.start
+            wrappers = []
+            while pos:
+                char = text[pos - 1]
+                if char in _PAIRS:
+                    wrappers.append(char)
+                elif not char.isspace():
+                    break
+                pos -= 1
+            if wrappers and pos and text[pos - 1] in "-−－﹣+＋﹢":
+                sign = "+" if text[pos - 1] in "+＋﹢" else "-"
+                scope = (tuple(wrappers), edges.get(i))
+                roles[i].append(("unary", sign, scope))
         # The other endpoint may be unsupported. Keep that uncertainty
         # local to the adjacent quantity, including open-ended intervals.
         for side, token in (("left", text[:q.start].rstrip()[-1:]),
@@ -217,7 +233,7 @@ def condition(text):
     return None
 
 
-_TAX = r"(?:부가(?:가치)?세|VAT|세금)\s*(?:별도|미포함|불포함|제외|포함)"
+_TAX = r"(?:부가(?:가치)?세|VAT|세금)\s*(?:[은는이가]\s*)?(?:별도|미포함|불포함|제외|포함)"
 _TAX_AFTER = re.compile(r"\s*[(（\[]?\s*(" + _TAX + r")", re.I)
 _TAX_BEFORE = re.compile(r"(" + _TAX + r")\s*[)）\]]?\s*$", re.I)
 RECURRENCE = re.compile(
@@ -225,8 +241,9 @@ RECURRENCE = re.compile(
     r"(?:분기|월|주|일|해)마다|주간|분기별|주당|월별|매주간|주별|매해)(?=\s|\d|$|마다|에|씩)"
 )
 
+_FACTOR_LINK = re.compile(r"\s*(?:의|중|대비)\s*")
+_FACTOR_MODIFIER = re.compile(r"(?:약|대략|거의|최대|최소)\s*")
 _FACTOR = re.compile(
-    r"\s*(?:의|중|대비)\s*(?:(?:약|대략|거의|최대|최소)\s*)?"
     r"(?:절반|반액|반(?!도체)|일부분|일부|일정\s*비율|"
     r"(?:\d+(?:,\d{3})*(?:\.\d+)?|한|두|세|네|몇)\s*(?:분의\s*\d+|[/⁄]\s*\d+|%|퍼센트|배))"
 )
@@ -252,16 +269,42 @@ def amount_span(text, q):
 def basis_identity(text, quantities, i):
     """Use the same percentage signal as scalar coverage and shared allocation."""
     _, end = amount_span(text, quantities[i])
-    factor = _FACTOR.match(text, end)
+    link = _FACTOR_LINK.match(text, end)
+    if not link:
+        return None
+    pos = link.end()
+    closing = []
+    modifier = None
+    while pos < len(text):
+        if text[pos] in _PAIRS:
+            closing.append(_PAIRS[text[pos]])
+            pos += 1
+        elif text[pos].isspace():
+            pos += 1
+        elif not modifier and (modifier := _FACTOR_MODIFIER.match(text, pos)):
+            pos = modifier.end()
+        else:
+            break
+    factor = _FACTOR.match(text, pos)
     if not factor:
         return None
+    tail = factor.end()
+    for expected in reversed(closing):
+        while tail < len(text) and text[tail].isspace():
+            tail += 1
+        if not text.startswith(expected, tail):
+            return "unresolved|" + text[end:]
+        tail += 1
+    prefix = link[0].strip() + (modifier[0].strip() if modifier else "")
     if i + 1 < len(quantities):
         value = quantities[i + 1]
-        if value.end <= factor.end() and value.start >= end:
-            prefix = "".join(text[end:value.start].split())
+        # Raw observations may include leading whitespace.
+        start = value.start + len(value.raw) - len(value.raw.lstrip())
+        if value.end <= factor.end() and start >= pos:
+            prefix += "".join(text[pos:start].split())
             suffix = "".join(text[value.end:factor.end()].split())
             return prefix + "|" + value.signal + suffix
-    return "".join(factor[0].split())
+    return prefix + "".join(factor[0].split())
 
 
 def operators(text, quantities):
@@ -289,7 +332,8 @@ def operators(text, quantities):
             after = _TAX_AFTER.match(text[end:right])
             for tax in (before, after):
                 if tax:
-                    terms.append(Qualifier("TAX", "".join(tax[1].upper().split())))
+                    wording = "".join(tax[1].upper().split())
+                    terms.append(Qualifier("TAX", re.sub(r"(?<=[세금T])[은는이가]", "", wording)))
             ratio = basis_identity(text, quantities, i)
             if ratio:
                 terms.append(Qualifier("BASIS", ratio))

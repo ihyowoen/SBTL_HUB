@@ -345,6 +345,7 @@ _COMPOUND_SCALE = r"(?>백만|십|백|천|만|억|조)"
 _COMPOUND_NUMBER = r"\d[\d,.]*"
 _COMPOUND_START = r"(?<!\d)(?:[+−﹣－＋-]\s*)?" + _COMPOUND_NUMBER + r"\s*"
 _COMPOUND_CURRENCY = r"(?:달러|유로|위안|원|엔)"
+_COMPOUND_SCALE_GROUP = _COMPOUND_SCALE + r"(?:\s*" + _COMPOUND_SCALE + r")*"
 _KOREAN_COMPOUND_COVERAGE = (
     # A second numeric group is required when a whitespace-separated scale
     # might instead start an ordinary word (20억 조달, 20만 천연가스).
@@ -353,8 +354,8 @@ _KOREAN_COMPOUND_COVERAGE = (
                + r"(?:\s*" + _COMPOUND_CURRENCY + r")?"),
     # The final numeric group can carry just the currency (3억 5000원씩).
     # It still belongs to the ambiguous whole, not an independent exact sum.
-    re.compile(_COMPOUND_START + _COMPOUND_SCALE + r"+"
-               + r"(?:\s*" + _COMPOUND_NUMBER + r"\s*" + _COMPOUND_SCALE + r"+)*"
+    re.compile(_COMPOUND_START + _COMPOUND_SCALE_GROUP
+               + r"(?:\s*" + _COMPOUND_NUMBER + r"\s*" + _COMPOUND_SCALE_GROUP + r")*"
                + r"\s*" + _COMPOUND_NUMBER + r"\s*" + _COMPOUND_CURRENCY),
     # A single numeric group with multiple scales requires a terminal currency.
     re.compile(_COMPOUND_START + _COMPOUND_SCALE + r"(?:\s*" + _COMPOUND_SCALE + r")+"

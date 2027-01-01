@@ -27,8 +27,15 @@ def range_symbol(char):
     return None
 
 
+_ARITHMETIC = {
+    **dict.fromkeys("×*∗＊✕✖⋅·∙⨉⨯xXｘＸ", "multiply"),
+    **dict.fromkeys("÷/／∕⁄", "divide"),
+    **dict.fromkeys("+＋", "add"),
+}
+
+
 def symbolic_roles(text, quantities):
-    """An ambiguous dash still cannot supply an unconditional scalar."""
+    """Keep ranges and ordered operands attached without evaluating math."""
     roles = [[] for _ in quantities]
     linked = set()
     for i, (left, right) in enumerate(zip(quantities, quantities[1:])):
@@ -36,6 +43,23 @@ def symbolic_roles(text, quantities):
         # The numeric lexer may own the right-hand sign or approximation.
         if not separator and (right.sign or right.bound):
             separator = right.raw.lstrip()[:1]
+        if not separator and left.unit == "x":
+            separator = "x"
+        operator = _ARITHMETIC.get(separator)
+        # Storage specifications conventionally pair a power rating and
+        # an energy rating with a slash, e.g. 10 MW / 40 MWh.
+        if separator in ("/", "／") and (
+            (left.unit in ("mw", "gw") and right.unit in ("kwh", "mwh", "gwh"))
+            or (right.unit in ("mw", "gw") and left.unit in ("kwh", "mwh", "gwh"))
+        ):
+            linked.update(((i, "right"), (i + 1, "left")))
+            continue
+        if operator:
+            expression = (left.signal, operator, right.signal)
+            roles[i].append(("lhs", expression))
+            roles[i + 1].append(("rhs", expression))
+            linked.update(((i, "right"), (i + 1, "left")))
+            continue
         family = range_symbol(separator)
         if family:
             pair = (left.signal, family, right.signal)
@@ -45,9 +69,13 @@ def symbolic_roles(text, quantities):
     for i, q in enumerate(quantities):
         # The other endpoint may be unsupported. Keep that uncertainty
         # local to the adjacent quantity, including open-ended intervals.
-        if ((i, "left") not in linked and range_symbol(text[:q.start].rstrip()[-1:])
-                or (i, "right") not in linked and range_symbol(text[q.end:].lstrip()[:1])):
-            roles[i].append(("unresolved", text))
+        for side, token in (("left", text[:q.start].rstrip()[-1:]),
+                            ("right", text[q.end:].lstrip()[:1])):
+            if (i, side) in linked:
+                continue
+            # An isolated Latin x may be the end of a word such as "max".
+            if range_symbol(token) or (token in _ARITHMETIC and token not in "xXｘＸ"):
+                roles[i].append(("unresolved", text))
     return roles
 
 

@@ -603,10 +603,10 @@ def _ko_contexts(text, *, symbols_only=False):
 def korean_claim_issues(field, text, quotes, dimension):
     if not quotes:
         return []
-    symbols_only = not re.search("[가-힣]", text)
-    if symbols_only and (dimension != "quantitative_anchor" or not any(
-        _ko.range_symbol(c) for value in (text, *quotes) for c in value
-    )):
+    # A unit-only claim can still be constrained by Korean source prose.
+    # Compare both sides in the same mode, including mixed-language refs.
+    symbols_only = not any(re.search("[가-힣]", value) for value in (text, *quotes))
+    if symbols_only and dimension != "quantitative_anchor":
         return []
     evidence = {}
     for quote in quotes:

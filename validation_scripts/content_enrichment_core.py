@@ -477,7 +477,37 @@ def _ko_signature(clause):
     return limits, negative, phase, terms(_KO_METRIC), actors, terms(_KO_DATE)
 
 
+def _ko_range_roles(clause, quantities):
+    """Bind both endpoints to the same ordered interval, never to a scalar."""
+    roles = [[] for _ in quantities]
+    for i, (left, right) in enumerate(zip(quantities, quantities[1:])):
+        link = clause[left.end:right.start].strip()
+        suffix = clause[right.end:].lstrip()
+        between = suffix.startswith("사이")
+        if link in ("과", "와") and between:
+            link = "사이"
+        elif link not in ("에서", "부터", "내지"):
+            continue
+        end = "사이" if between else "까지" if suffix.startswith("까지") else ""
+        interval = (left.signal, link, right.signal, end)
+        roles[i].append(("start", interval))
+        roles[i + 1].append(("end", interval))
+    # One endpoint can be suppressed by the unsupported-quantity parser.
+    # Keep the surviving endpoint qualified even in that case.
+    for i, q in enumerate(quantities):
+        if roles[i]:
+            continue
+        if (re.search(r"\d[\d,.\s십백천만억조]*(?:원|달러|엔|톤|대|MW|%|t)?\s*(?:내지|에서|부터)\s*$",
+                      clause[:q.start])
+                or re.match(r"\s*(?:내지|에서|부터)\s*\d", clause[q.end:])):
+            roles[i].append(("unresolved", clause))
+    return roles
+
+
 def _ko_contexts(text):
+    # Match visible-copy whitespace normalization without stripping raw
+    # evidence markup, signs or bounds. Each quote is processed separately.
+    text = " ".join(text.split())
     for clause in (part for scope in _KO_SCOPE.split(text) for part in _metric_clauses(scope)):
         if not clause.strip():
             continue
@@ -485,11 +515,12 @@ def _ko_contexts(text):
         quantities = _semantic_atoms.quantitative_observations(clause, include_temporal=True)
         if not quantities:
             yield None, signature
+        roles = _ko_range_roles(clause, quantities)
         for index, q in enumerate(quantities):
             # Keep separate values attached to their position when the same
             # clause contains multiple metrics, owners or different bounds.
             ordered = len(signature[0]) > 1 or len(signature[3]) > 1 or len(signature[4]) > 1
-            yield q.signal, signature + (index if ordered else None,)
+            yield q.signal, signature + (index if ordered else None, tuple(roles[index]))
 
 
 def korean_claim_issues(field, text, quotes, dimension):

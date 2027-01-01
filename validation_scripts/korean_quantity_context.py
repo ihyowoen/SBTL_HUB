@@ -142,6 +142,12 @@ def comparison_key(text, quantities):
 # Retain the event being conditioned on. A permit and financing are not
 # interchangeable even if both use the same grammatical construction.
 _CONDITIONS = _pattern({
+    # A base amount and its adjustment form one proposition. Retain the
+    # object (tax, fees, etc.), polarity and operation even without a
+    # second numeric operand. Do not infer the net amount.
+    "DEDUCTION": r"차감|공제|제외|삭감|감액|상계|원천징수|"
+                 r"(?:[을를]\s*|\s+)(?:뺀|빼|뺐|제한(?=\s*(?:금액|액수|값))|제하고)",
+    "ADDITION": r"가산|합산|증액|(?:[을를]\s*|\s+)(?:더한|더하|더해|더했|보탠|합친|포함한)",
     "EXCEPTION": r"없는\s*한|않는\s*한|아니면|제외하면|예외로|다만|단,\s",
     "PREREQUISITE": r"조건(?:으로|부|하에|이|인)|전제(?:로|하에)|한하여|한해서|에\s*따라",
     "CONTINGENT": r"[가-힣]+(?:라면|다면|되면|하면|으면|일\s*때|될\s*때)|경우|(?<![가-힣])시(?=\s|,|$)",
@@ -172,8 +178,8 @@ def condition(text):
 def operators(text, quantities):
     """Bind left and right modifiers to their own numeric occurrence."""
     guards = condition(text)
-    # A conditional clause is indivisible unless a downstream proof can
-    # resolve its scope. Replace only recognized spans, not arbitrary digits.
+    # Preserve conditions and adjustment arguments as a unit. Replace only
+    # recognized spans, not arbitrary digits.
     event = None
     if guards:
         pieces, start = [], 0

@@ -55,15 +55,19 @@ def _strip_paired_presentation_markup(text):
             text=re.sub(pattern,r"\1",text,flags=re.DOTALL)
     return text
 
+def _presentation_labels(text):
+    """Use link labels and presentation tags consistently on both sides."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    return PRESENTATION_HTML_TAG_RE.sub("", text)
+
+
 def _normalize_text(value):
     if not isinstance(value,str):
         return value
-    text=value
-    text=re.sub(r"\[([^\]]+)\]\([^)]*\)",r"\1",text)
     # Strip only known presentation-formatting tags. Do not use a generic
     # <...> regex because comparison expressions such as "<0.7%" or ">300"
     # are substantive visible copy.
-    text=PRESENTATION_HTML_TAG_RE.sub("",text)
+    text = _presentation_labels(value)
     text=re.sub(r"^\s{0,3}#{1,6}\s+","",text)
     # A spaced leading sign/bound is part of a numeric claim, not markup.
     text=re.sub(
@@ -577,7 +581,7 @@ def _ko_clauses(text):
 def _ko_contexts(text, *, symbols_only=False):
     # Use the same paired presentation markup as visible copy, preserving
     # literal operators, leading signs and bounds in the original quote.
-    text = _strip_paired_presentation_markup(PRESENTATION_HTML_TAG_RE.sub("", text))
+    text = _strip_paired_presentation_markup(_presentation_labels(text))
     text = " ".join(text.split())
     for clause in _ko_clauses(text):
         if not clause.strip():

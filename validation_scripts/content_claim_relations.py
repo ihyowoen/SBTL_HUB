@@ -131,7 +131,10 @@ def korean_relations(text: str) -> Counter:
                 observed = atoms.quantitative_observations(obj)
                 if len(observed) == 1 and observed[0].currency_code:
                     value = observed[0]
-                    obj = (obj[:value.start], value.signal, obj[value.end:])
+                    # The plain-number lexer may own adjacent whitespace
+                    # while the composed lexer starts at the first digit.
+                    obj = (" ".join(obj[:value.start].split()), value.signal,
+                           " ".join(obj[value.end:].split()))
                 out[(subject, predicate, obj)] += 1
             else:
                 out[('relation:kr', subject, predicate, ordered_terms(obj), context)] += 1

@@ -62,8 +62,12 @@ def _scope(sentence, q, left, right, start, end, label, pair, previous):
     tail = _ENDING.sub("", tail).strip()
     if (previous and sentence[previous.end:q.start].strip() == "에서"
             and ko.completed_change(previous, q, tail)):
-        tail = ""
+        _, tail = ko.split_caveat(tail)
     return ko.scope_terms(before, tail, label["label"] if label else "")
+
+
+def has_topic(text):
+    return bool(_TOPIC.match(text.strip()) or _HEADING.match(text.strip()))
 
 
 def facts(sentence):
@@ -110,6 +114,9 @@ def facts(sentence):
         # A role on a neighboring value must not migrate to this one.
         left = max(start, observations[i - 1].end if i else 0)
         right = min(end, observations[i + 1].start if i + 1 < len(observations) else end)
+        if pair and i + 1 < len(observations):
+            # Only the all-or-nothing period parser can establish this cut.
+            right = min(right, pairs[observations[i + 1].end].period_span[0])
         roles = tuple(_ROLE.findall(pair.subject_metric if pair else sentence[left:q.start]))
         if len(observations) > 1 and i and sentence[observations[i - 1].end:q.start].strip() == "에서":
             direction = _EVENT.search(sentence[q.end:right])

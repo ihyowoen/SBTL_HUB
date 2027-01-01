@@ -624,12 +624,12 @@ def _ko_clauses(sentence):
     # a new independent claim.
     sentence = re.sub(r"((?:\d|원|달러|엔|톤|대|MW|MWh|%)\s*(?:중|가운데)(?:에서|에)?),\s+",
                       r"\1 ", sentence)
-    # A comma introduces an independent quantitative fact only when both
-    # sides carry observations. Keep orphan annotations with the value.
+    # Keep independent subjects separate even without a numeric object.
     if ", " in sentence:
         parts = re.split(r",\s+", sentence)
         positions = [i for i, part in enumerate(parts)
-                     if _semantic_atoms.quantitative_observations(
+                     if (_binding.has_topic(part) and not _qualifies_previous(part.strip()))
+                     or _semantic_atoms.quantitative_observations(
                          re.sub(r"\d+월(?=\s|$)", "", part))]
         if positions:
             starts = [0, *positions[1:]]
@@ -672,21 +672,14 @@ def _period_contexts(sentence):
 # A subjectless qualification can be separated by a full stop or a
 # newline. Do not transfer that qualification across quote boundaries,
 # independent subjects, or a second numerical statement.
-_FOLLOWUP = re.compile(
-    r"(?:(?:단|다만|참고로)[,，]?\s*)?(?:(?:이|해당|위)\s*(?:금액|수치|값)[은는]\s*)?"
-    r"(?:잠정(?:치|값|액)?|추정(?:치|값|액)?|추산(?:치|액)?|미확정|가안|초안|"
-    r"확정\s*전|확정(?:치|값)?[이가]\s*아니|세전|세후|부가세\s*별도)"
-    r"(?:이다|입니다|다|임|이며\s*변경될\s*수\s*있다)?"
-)
-
-
 def _qualifies_previous(part):
     # An explicit reference binds even when the predicate is new. Preserve
     # the whole wording, without guessing whether it is a final approval.
     if re.match(r"^(?:(?:단|다만)[,，]?\s*)?(?:(?:이|위|해당|앞선|상기)\s*"
-                r"(?:금액|수치|값|규모|금액대)[은는이가]|이는|이것은)\s+", part):
+                r"(?:금액|수치|값|규모|금액대)[은는이가]|이는|이것은|"
+                r"(?:부가(?:가치)?세|세금|VAT|금액|수치|한도|조건|기준|전제)[은는이가])\s+", part):
         return True
-    if _FOLLOWUP.fullmatch(part):
+    if _ko.FOLLOWUP.fullmatch(re.sub(r"이며\s*변경될\s*수\s*있다$", "", part)):
         return True
     # Preserve new caveat wording as opaque text, without interpreting it.
     # Explicit subjects or new figures require independent segmentation.
@@ -701,7 +694,12 @@ def _claim_sentences(text):
             continue
         if pending is not None:
             if re.search(r"\d", pending) and _qualifies_previous(part.strip()):
-                pending += " " + part.strip()
+                note = _ko.FOLLOWUP.fullmatch(part.strip())
+                if note:
+                    pending = re.sub(r"(?:이다|입니다)$", "", pending.rstrip())
+                    pending += "(" + note["note"] + ")"
+                else:
+                    pending += " " + part.strip()
                 continue
             yield pending
         pending = part

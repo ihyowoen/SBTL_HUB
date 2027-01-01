@@ -303,13 +303,31 @@ _FACTOR = re.compile(
 _PAIRS = {"(": ")", "（": "）", "[": "]", "{": "}"}
 
 
+# A recognized postscript is separate from the predicate it qualifies.
+_CAVEAT = (r"잠정(?:치|값|액)?|추정(?:치|값|액)?|추산(?:치|액)?|미확정|가안|초안|"
+           r"확정\s*전|확정(?:치|값)?[이가]\s*아니|세전|세후|부가세\s*별도")
+FOLLOWUP = re.compile(
+    r"(?:(?:단|다만|참고로)[,，]?\s*)?(?:(?:이|해당|위)\s*(?:금액|수치|값)[은는]\s*)?"
+    r"(?P<note>" + _CAVEAT + r")(?:이다|입니다|다|임)?"
+)
+_ATTACHED = re.compile(r"[(（](?P<note>" + _CAVEAT + r")[)）]$")
+
+
+def split_caveat(text):
+    match = _ATTACHED.search(text.strip())
+    if match:
+        return text.strip()[:match.start()].strip(), match["note"]
+    return text.strip(), ""
+
+
 _KO_COMPLETED_CHANGE = re.compile(
     r"(?:으)?로\s*(?P<verb>늘었다|증가했다|증가하였다|줄었다|감소했다|감소하였다)$"
 )
 
 def completed_change(left, right, suffix):
     """Only a completed, directionally consistent change releases the final value."""
-    match = _KO_COMPLETED_CHANGE.fullmatch(suffix.strip())
+    predicate, _ = split_caveat(suffix)
+    match = _KO_COMPLETED_CHANGE.fullmatch(predicate)
     if (not match or left.bound or right.bound or left.sign or right.sign
             or left.identity[3:] != right.identity[3:]):
         return False
@@ -343,6 +361,8 @@ def scope_terms(before, after, heading=""):
     for m in _SCOPE.finditer(heading):
         result.append(ScopeTerm("heading", m.lastgroup, m[0]))
     for side, text in (("before", before), ("after", after)):
+        # Use the same token identity as Fact.recurrence and _ko_signature.
+        text = RECURRENCE.sub(lambda m: "".join(m[0].split()), text)
         wording = " ".join(text.split()).strip("()（）[]{} ")
         if not re.search("[가-힣]", wording):
             continue
@@ -462,8 +482,15 @@ def scoped_operators(text, quantities):
         start, end, terms = amount_context(text, q, left, right)
         if q.currency_code or q.currency_symbol:
             before = _TAX_BEFORE.search(text[left:start])
-            after = _TAX_AFTER.match(text[end:right])
-            for tax in (before, after):
+            tail = text[end:right]
+            after = _TAX_AFTER.match(tail)
+            # A completed change may carry the same tax note as its
+            # projected destination. Consume it only after typing the note.
+            _, note = split_caveat(tail)
+            projected_tax = (_TAX_AFTER.fullmatch(note) if note and i
+                             and text[left:q.start].strip() == "에서"
+                             and completed_change(quantities[i - 1], q, tail) else None)
+            for tax in (before, after, projected_tax):
                 if tax:
                     wording = "".join(tax[1].upper().split())
                     terms.append(Qualifier("TAX", re.sub(r"(?<=[세금T])[은는이가]", "", wording)))
@@ -474,6 +501,8 @@ def scoped_operators(text, quantities):
             # again as unparsed text, or lose adjacent unparsed conditions.
             if before:
                 start = left + before.start()
-            if after:
+            if projected_tax:
+                end = right
+            elif after:
                 end += after.end()
         yield start, end, tuple(terms), event

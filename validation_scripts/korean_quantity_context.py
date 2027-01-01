@@ -5,12 +5,50 @@ Keep a lexical qualifier as well as its family: 'maximum' and 'not above'
 need not express the same assertion. Offsets refer to the comparison text.
 """
 import re
+import unicodedata
 from typing import NamedTuple
 
 
 class Qualifier(NamedTuple):
     family: str
     wording: str
+
+
+def range_symbol(char):
+    """Classify only at numeric boundaries, without rewriting signs globally."""
+    if len(char) != 1:
+        return None
+    if char in "~∼～〜﹏∽":
+        return "tilde"
+    if char in "…⋯‥":
+        return "ellipsis"
+    if unicodedata.category(char) == "Pd" or char == "−":
+        return "dash"
+    return None
+
+
+def symbolic_roles(text, quantities):
+    """An ambiguous dash still cannot supply an unconditional scalar."""
+    roles = [[] for _ in quantities]
+    linked = set()
+    for i, (left, right) in enumerate(zip(quantities, quantities[1:])):
+        separator = text[left.end:right.start].strip()
+        # The numeric lexer may own the right-hand sign or approximation.
+        if not separator and (right.sign or right.bound):
+            separator = right.raw.lstrip()[:1]
+        family = range_symbol(separator)
+        if family:
+            pair = (left.signal, family, right.signal)
+            roles[i].append(("start", pair))
+            roles[i + 1].append(("end", pair))
+            linked.update(((i, "right"), (i + 1, "left")))
+    for i, q in enumerate(quantities):
+        # The other endpoint may be unsupported. Keep that uncertainty
+        # local to the adjacent quantity, including open-ended intervals.
+        if ((i, "left") not in linked and range_symbol(text[:q.start].rstrip()[-1:])
+                or (i, "right") not in linked and range_symbol(text[q.end:].lstrip()[:1])):
+            roles[i].append(("unresolved", text))
+    return roles
 
 
 # Longest semantic units first. In particular a negative comparison is one

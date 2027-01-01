@@ -517,7 +517,7 @@ def _completed_change(left, right, suffix):
 
 def _ko_range_roles(clause, quantities):
     """Keep each alternative or interval endpoint attached to its peers."""
-    roles = [[] for _ in quantities]
+    roles = _ko.symbolic_roles(clause, quantities)
     destinations = set()
     for i, q in enumerate(quantities):
         factor = _KO_FACTOR.match(clause, q.end)
@@ -574,7 +574,7 @@ def _ko_clauses(text):
                 yield from _metric_clauses(scope)
 
 
-def _ko_contexts(text):
+def _ko_contexts(text, *, symbols_only=False):
     # Use the same paired presentation markup as visible copy, preserving
     # literal operators, leading signs and bounds in the original quote.
     text = _strip_paired_presentation_markup(PRESENTATION_HTML_TAG_RE.sub("", text))
@@ -583,6 +583,10 @@ def _ko_contexts(text):
         if not clause.strip():
             continue
         quantities = _semantic_atoms.quantitative_observations(clause, include_temporal=True)
+        if symbols_only:
+            for q, links in zip(quantities, _ko.symbolic_roles(clause, quantities)):
+                yield q.signal, ((), (), tuple(links))
+            continue
         clause = _ko.canonical_comparison(clause, quantities)
         signature = _ko_signature(clause)
         if not quantities:
@@ -597,13 +601,18 @@ def _ko_contexts(text):
 
 
 def korean_claim_issues(field, text, quotes, dimension):
-    if not quotes or not re.search("[가-힣]", text):
+    if not quotes:
+        return []
+    symbols_only = not re.search("[가-힣]", text)
+    if symbols_only and (dimension != "quantitative_anchor" or not any(
+        _ko.range_symbol(c) for value in (text, *quotes) for c in value
+    )):
         return []
     evidence = {}
     for quote in quotes:
-        for signal, signature in _ko_contexts(quote):
+        for signal, signature in _ko_contexts(quote, symbols_only=symbols_only):
             evidence.setdefault(signal, []).append(signature)
-    for signal, signature in _ko_contexts(text):
+    for signal, signature in _ko_contexts(text, symbols_only=symbols_only):
         if signal is None:
             if dimension != "changed_state" or not (signature[1] or signature[2]):
                 continue

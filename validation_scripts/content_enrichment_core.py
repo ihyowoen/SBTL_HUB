@@ -504,6 +504,10 @@ _KO_INTRO = re.compile(r"^(?:또한|한편|아울러|그리고)\s+")
 _KO_CHOICE = re.compile(r"(?<![가-힣])(?:또는|혹은|아니면)(?![가-힣])")
 
 
+def _period_key(date):
+    return re.sub(r"(?<=\d)년도", "년", re.sub(r"\s+", "", date[0]))
+
+
 def _ko_signature(clause):
     def terms(pattern):
         return tuple(re.sub(r"\s+", "", m[0]) for m in pattern.finditer(clause))
@@ -513,7 +517,8 @@ def _ko_signature(clause):
     # Exclude only standalone introductory words, not facility name prefixes.
     actor_text = _KO_INTRO.sub("", clause.lstrip(), count=1)
     actors = tuple(m[1] for m in _KO_ACTOR.finditer(actor_text))
-    return limits, negative, phase, terms(_KO_METRIC), actors, terms(_KO_DATE)
+    periods = tuple(_period_key(date) for date in _KO_DATE.finditer(clause))
+    return limits, negative, phase, terms(_KO_METRIC), actors, periods
 
 
 _KO_COMPLETED_CHANGE = re.compile(
@@ -629,7 +634,7 @@ def _ordered_period_list(clause, quantities):
     dates = list(_KO_DATE.finditer(clause))
     if len(dates) < 2:
         return clause
-    labels = [re.sub(r"\s+", "", date[0]) for date in dates]
+    labels = [_period_key(date) for date in dates]
     if len(set(labels)) != len(labels):
         return clause
     prefix = clause[:dates[0].start()]
@@ -651,7 +656,7 @@ def _ordered_period_list(clause, quantities):
     if (len(set(joins)) != 1 or joins[0].strip() not in ("및", "그리고")
             or tail.strip() not in ("이다", "다", "입니다", "")):
         return clause
-    return prefix + joins[0].join(sorted(pairs)) + tail
+    return prefix + joins[0].join(pair for _, pair in sorted(zip(labels, pairs))) + tail
 
 
 def _ko_contexts(text, *, symbols_only=False):

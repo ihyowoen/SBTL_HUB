@@ -36,6 +36,14 @@ _ARITHMETIC = {
 _SIGNS = {**dict.fromkeys("-−－﹣", "-"), **dict.fromkeys("+＋﹢", "+")}
 
 
+# Use the same inventory as the binary parser even when the lexer cannot
+# produce a second operand. Require an argument after ambiguous Latin x.
+_GROUP_OPERATOR = re.compile(
+    r"[\s()（）\[\]{}]*[" + re.escape("".join(_ARITHMETIC)) + r"]"
+    r"[\s" + re.escape("".join(_SIGNS)) + r"]*(?:[(（\[{]|\d|[.]\d)"
+)
+
+
 def symbolic_roles(text, quantities):
     """Keep ranges and ordered operands attached without evaluating math."""
     roles = [[] for _ in quantities]
@@ -46,8 +54,10 @@ def symbolic_roles(text, quantities):
         # The numeric lexer may own the right-hand sign or approximation.
         if not separator and (right.sign or right.bound):
             separator = right.raw.lstrip()[:1]
-        if not separator and left.unit == "x":
-            separator = "x"
+        # The lexer can absorb ASCII x as a unit even before a grouped
+        # or qualified argument. Restore it only for an operand boundary.
+        if left.unit == "x" and (not separator or _QUALIFIED_OPERATION.fullmatch("x" + separator)):
+            separator = "x" + separator
         # Group delimiters may close the first operand, open the next,
         # or surround an operator and its argument. Keep the operand order.
         grouped = separator.strip("()（）[]{} \t\r\n")
@@ -65,6 +75,17 @@ def symbolic_roles(text, quantities):
             expression = (left.signal, operator, right.signal)
             roles[i].append(("lhs", expression))
             roles[i + 1].append(("rhs", expression))
+            linked.update(((i, "right"), (i + 1, "left")))
+            continue
+        # A signed or qualified argument can hide the operator from either
+        # endpoint. Bind both observations and the intervening syntax without
+        # evaluating the expression or retaining the original number spelling.
+        if _QUALIFIED_OPERATION.fullmatch(separator):
+            syntax = "".join(separator.split())
+            pair = (left.signal, syntax, right.signal)
+            roles[i].append(("lhs", pair))
+            roles[i + 1].append(("rhs", pair))
+            edges[i] = ("qualified", syntax)
             linked.update(((i, "right"), (i + 1, "left")))
             continue
         family = range_symbol(separator)
@@ -92,6 +113,7 @@ def symbolic_roles(text, quantities):
             pos = q.start
             wrappers = []
             signed_group = False
+            modifiers = []
             # Walk the entire prefix inside out. A signed group can itself
             # be the argument of a second unary operator.
             while pos:
@@ -100,10 +122,18 @@ def symbolic_roles(text, quantities):
                     wrappers.append(char)
                 elif char in _SIGNS and (wrappers or signed_group):
                     signed_group = True
-                    roles[i].append(("unary", _SIGNS[char], (tuple(wrappers), edges.get(i))))
+                    roles[i].append(("unary", _SIGNS[char], tuple(wrappers),
+                                     tuple(modifiers), edges.get(i)))
+                    modifiers.clear()
                     wrappers.clear()
                 elif not char.isspace():
-                    break
+                    # Reuse the qualifier grammar without erasing its scope.
+                    marker = _BEFORE.search(text, quantities[i - 1].end if i else 0, pos)
+                    if not marker:
+                        break
+                    modifiers.append(_term(marker))
+                    pos = marker.start()
+                    continue
                 pos -= 1
         # The other endpoint may be unsupported. Keep that uncertainty
         # local to the adjacent quantity, including open-ended intervals.
@@ -111,12 +141,8 @@ def symbolic_roles(text, quantities):
                             ("right", text[q.end:].lstrip()[:1])):
             if (i, side) in linked:
                 continue
-            # An isolated Latin x may be the end of a word such as "max".
-            # The lexer can suppress a number immediately after an ASCII x.
-            multiplier = side == "right" and re.match(
-                r"[\s()（）\[\]{}]*[xXｘＸ×*＊][\s+＋﹢−－﹣-]*(?:[(（\[{]|\d|[.]\d)", text[q.end:])
-            if multiplier:
-                roles[i].append(("unresolved-product", "".join(text[q.end:].split())))
+            if side == "right" and _GROUP_OPERATOR.match(text, q.end):
+                roles[i].append(("unresolved-operator", "".join(text[q.end:].split())))
             elif range_symbol(token) or (token in _ARITHMETIC and token not in "xXｘＸ"):
                 roles[i].append(("unresolved", text))
     return roles
@@ -147,6 +173,10 @@ def _pattern(groups, terminator=""):
 
 _BEFORE = _pattern(_PREFIX, r"\s*$")
 _AFTER = _pattern(_SUFFIX)
+_QUALIFIED_OPERATION = re.compile(
+    r"[\s)）\]}]*[" + re.escape("".join(_ARITHMETIC)) + r"]"
+    r"(?:[\s(（\[{" + re.escape("".join(_SIGNS)) + r"]|" + "|".join(_PREFIX.values()) + r")+"
+)
 # Only complete, present-tense predicates can be exchanged. In particular,
 # do not collapse forecasts, double negation or a limit on a different noun.
 _TERMINAL = _pattern({

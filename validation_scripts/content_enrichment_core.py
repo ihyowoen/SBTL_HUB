@@ -392,8 +392,10 @@ def quantity_coverage_issues(row):
 
 # Additional constraints on an already referenced quote. These checks may
 # reject a claim, but cannot independently authorize one or supply evidence.
-_KO_SCOPE = re.compile(r"(?<!\d)[.。!?;]|[.。!?;](?!\d)|\n|(?:이고|이며|지만|반면|였고)\s+|,\s+")
+_KO_SENTENCE = re.compile(r"(?<!\d)[.。!?;]|[.。!?;](?!\d)|\n")
+_KO_SCOPE = re.compile(r"(?:이고|이며|지만|반면|였고)\s+|,\s+")
 _KO_LIMIT = re.compile(
+    r"(?<![가-힣])(?:대략(?:적으로|적)?|정도)|(?<=[원톤대%])정도|"
     r"넘지\s*않|초과하지\s*않|미만|이하|이상|초과|최대|최소|상한|하한|이내|"
     r"넘는|넘었|웃돌|밑돌|적어도|가량|수준|안팎|내외|(?<![가-힣])약(?=\s*\d)|(?<=원)대|(?<=달러)대"
 )
@@ -467,19 +469,38 @@ def _metric_clauses(clause):
     return (clause,)
 
 
+_KO_INTRO = re.compile(r"^(?:또한|한편|아울러|그리고)\s+")
+_KO_CHOICE = re.compile(r"(?<![가-힣])(?:또는|혹은|아니면)(?![가-힣])")
+
+
 def _ko_signature(clause):
     def terms(pattern):
         return tuple(re.sub(r"\s+", "", m[0]) for m in pattern.finditer(clause))
     limits = terms(_KO_LIMIT)
     negative = terms(_KO_NEGATION)
     phase = terms(_KO_PHASE) + terms(_KO_RECURRENCE)
-    actors = tuple(m[1] for m in _KO_ACTOR.finditer(clause))
+    # Exclude only standalone introductory words, not facility name prefixes.
+    actor_text = _KO_INTRO.sub("", clause.lstrip(), count=1)
+    actors = tuple(m[1] for m in _KO_ACTOR.finditer(actor_text))
     return limits, negative, phase, terms(_KO_METRIC), actors, terms(_KO_DATE)
 
 
 def _ko_range_roles(clause, quantities):
-    """Bind both endpoints to the same ordered interval, never to a scalar."""
+    """Keep each alternative or interval endpoint attached to its peers."""
     roles = [[] for _ in quantities]
+    # Do not let a shorter list or one surviving parsed amount stand for
+    # the entire choice. Keep independent sentences outside this scope.
+    choices = tuple(_KO_CHOICE.finditer(clause))
+    if choices:
+        values = tuple(q.signal for q in quantities)
+        links = tuple((m[0], sum(q.end <= m.start() for q in quantities)) for m in choices)
+        positions = [0, *(pos for _, pos in links), len(values)]
+        if any(a == b for a, b in zip(positions, positions[1:])):
+            # A missing option must not be interchangeable with another
+            # unparsed option. Keep the full wording for ambiguous syntax.
+            values = (clause,)
+        for i, role in enumerate(roles):
+            role.append(("alternative", i, values, links))
     for i, (left, right) in enumerate(zip(quantities, quantities[1:])):
         link = clause[left.end:right.start].strip()
         suffix = clause[right.end:].lstrip()
@@ -504,11 +525,21 @@ def _ko_range_roles(clause, quantities):
     return roles
 
 
+def _ko_clauses(text):
+    for sentence in _KO_SENTENCE.split(text):
+        if _KO_CHOICE.search(sentence):
+            # A comma can introduce the final option of a longer list.
+            yield sentence
+        else:
+            for scope in _KO_SCOPE.split(sentence):
+                yield from _metric_clauses(scope)
+
+
 def _ko_contexts(text):
     # Match visible-copy whitespace normalization without stripping raw
     # evidence markup, signs or bounds. Each quote is processed separately.
     text = " ".join(text.split())
-    for clause in (part for scope in _KO_SCOPE.split(text) for part in _metric_clauses(scope)):
+    for clause in _ko_clauses(text):
         if not clause.strip():
             continue
         signature = _ko_signature(clause)

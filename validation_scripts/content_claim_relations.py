@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterable
 
 from validation_scripts import content_semantic_atoms as atoms
+from validation_scripts.period_facts import bind_period_facts
 
 
 @dataclass(frozen=True)
@@ -1234,7 +1235,10 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
     for clause in clauses(text):
         context=None
         previous_quantity_end=None
+        # A period preceding the next amount is not a suffix of the current one.
+        explicit = {(f.value.end, f.value.signal): f.period for f in bind_period_facts(clause.text)}
         for quantity in atoms.quantitative_observations(clause.text):
+            bound_period = explicit.get((quantity.end, quantity.signal))
             prefix=clause.text[:quantity.start]
             match=_METRIC.search(prefix)
             period=''
@@ -1282,7 +1286,9 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
                 context=(metric,tuple(subjects))
             else:
                 carry=_COORDINATED_METRIC_PERIOD.search(prefix)
-                if carry and context is not None:
+                if bound_period and context is not None:
+                    metric,subjects=context
+                elif carry and context is not None:
                     metric,subjects=context
                     period=_canonical_metric_observation(
                         carry.groupdict().get('operator') or '',carry['period']
@@ -1298,7 +1304,9 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
                     previous_quantity_end=quantity.end
                     continue
 
-            if not period:
+            if bound_period:
+                period=_canonical_metric_observation('',bound_period)
+            elif not period:
                 period=_period_after_quantity(clause.text,quantity.end)
             for subject in subjects:
                 key=('metric:quantity',subject,metric,period,quantity.signal)

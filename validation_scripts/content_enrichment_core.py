@@ -14,6 +14,7 @@ from typing import Mapping, Sequence
 
 from validation_scripts import content_semantic_atoms as _semantic_atoms
 from validation_scripts import korean_quantity_context as _ko
+from validation_scripts.period_facts import PERIOD as _KO_DATE, period_key as _period_key, bind_period_facts
 
 VISIBLE_COPY_FIELDS = ("sub", "gate", "fact", "implication")
 
@@ -422,11 +423,6 @@ _KO_METRIC = re.compile(
     r"생산능력|생산\s*용량|정격\s*출력|발전량|인도량|공급량"
 )
 _KO_ACTOR = re.compile(r"([가-힣A-Za-z0-9-]+(?:\s+[가-힣]+){0,2})\s+(?:설비|공장|발전소|사업장|저장소)(?:은|는|이|가|의)")
-_KO_SUBYEAR = r"(?:[1-4]\s*분기|(?:1[0-2]|0?[1-9])\s*월|상반기|하반기)"
-_KO_DATE = re.compile(
-    rf"(?:(?<!\d)\d{{4}}\s*년(?:도)?|지난해|올해|내년|작년|금년)(?:\s*{_KO_SUBYEAR})?"
-    rf"|(?<!\d){_KO_SUBYEAR}"
-)
 _KO_RATED = re.compile(
     r"(?:The rated output is |La puissance nominale est de |Die Nennleistung beträgt |"
     r"La potencia nominal es de |定格出力は)([0-9]+) MW(?:\.|です。)"
@@ -502,10 +498,6 @@ def _metric_clauses(clause):
 
 _KO_INTRO = re.compile(r"^(?:또한|한편|아울러|그리고)\s+")
 _KO_CHOICE = re.compile(r"(?<![가-힣])(?:또는|혹은|아니면)(?![가-힣])")
-
-
-def _period_key(date):
-    return re.sub(r"(?<=\d)년도", "년", re.sub(r"\s+", "", date[0]))
 
 
 def _ko_signature(clause):
@@ -613,57 +605,55 @@ def _correction_clauses(sentence):
     return (sentence[:old.end] + "이 아니다", prefix + " " + sentence[new.start:].lstrip())
 
 
-def _ko_clauses(text):
+def _ko_clauses(sentence):
+    # A presentation comma directly after a partitive does not begin
+    # a new independent claim.
+    sentence = re.sub(r"((?:\d|원|달러|엔|톤|대|MW|MWh|%)\s*(?:중|가운데)(?:에서|에)?),\s+",
+                      r"\1 ", sentence)
+    if _KO_CHOICE.search(sentence) or _ko.condition(sentence):
+        # A comma can introduce the final option of a longer list.
+        yield sentence
+    elif correction := _correction_clauses(sentence):
+        yield from correction
+    else:
+        for scope in _KO_SCOPE.split(sentence):
+            yield from _metric_clauses(scope)
+
+
+def _period_contexts(sentence):
+    facts = bind_period_facts(sentence)
+    if not facts:
+        return ()
+    signature = _ko_signature(sentence)
+    quantities = tuple(q for fact in facts for q, _ in fact.observations())
+    roles = _ko_range_roles(sentence, quantities)
+    operators = _ko.operators(sentence, quantities)
+    limits, negative, phases, metrics, actors, periods = signature
+    # Relative dates also appear in phase markers. Their order follows the pairs.
+    shared = (limits, negative, tuple(sorted(phases)), metrics, actors, tuple(sorted(periods)))
+    observations = (pair for fact in facts for pair in fact.observations())
+    return tuple((q.signal, shared + (key, tuple(role), op))
+                 for (q, key), role, op in zip(observations, roles, operators, strict=True))
+
+
+def _claim_segments(text, symbols_only):
     for sentence in _KO_SENTENCE.split(text):
-        # A presentation comma directly after a partitive does not begin
-        # a new independent claim.
-        sentence = re.sub(r"((?:\d|원|달러|엔|톤|대|MW|MWh|%)\s*(?:중|가운데)(?:에서|에)?),\s+",
-                          r"\1 ", sentence)
-        if _KO_CHOICE.search(sentence) or _ko.condition(sentence):
-            # A comma can introduce the final option of a longer list.
-            yield sentence
-        elif correction := _correction_clauses(sentence):
-            yield from correction
+        bound = () if symbols_only else _period_contexts(sentence)
+        if bound:
+            yield None, bound
         else:
-            for scope in _KO_SCOPE.split(sentence):
-                yield from _metric_clauses(scope)
-
-
-def _ordered_period_list(clause, quantities):
-    """Sort intact, unqualified period/value pairs only when unambiguous."""
-    dates = list(_KO_DATE.finditer(clause))
-    if len(dates) < 2:
-        return clause
-    labels = [_period_key(date) for date in dates]
-    if len(set(labels)) != len(labels):
-        return clause
-    prefix = clause[:dates[0].start()]
-    if not re.fullmatch(r"\s*[가-힣]+[은는이가]\s+", prefix):
-        return clause
-    pairs = []
-    joins = []
-    values = iter(quantities)
-    for i, date in enumerate(dates):
-        # Temporal numbers are observations too. Skip only the label itself.
-        value = next((q for q in values if q.end > date.end()), None)
-        if (not value or value.start < date.end() or clause[date.end():value.start].strip()
-                or value.bound or value.sign or not (value.currency_code or value.unit)):
-            return clause
-        pairs.append(clause[date.start():value.end])
-        if i + 1 < len(dates):
-            joins.append(clause[value.end:dates[i + 1].start()])
-    tail = clause[value.end:]
-    if (len(set(joins)) != 1 or joins[0].strip() not in ("및", "그리고")
-            or tail.strip() not in ("이다", "다", "입니다", "")):
-        return clause
-    return prefix + joins[0].join(pair for _, pair in sorted(zip(labels, pairs))) + tail
+            for clause in _ko_clauses(sentence):
+                yield clause, ()
 
 
 def _ko_contexts(text, *, symbols_only=False):
     # Use the same paired presentation markup as visible copy, preserving
     # literal operators, leading signs and bounds in the original quote.
     text = _normalize_text(text)
-    for clause in _ko_clauses(text):
+    for clause, bound in _claim_segments(text, symbols_only):
+        if bound:
+            yield from bound
+            continue
         if not clause.strip():
             continue
         quantities = _semantic_atoms.quantitative_observations(clause, include_temporal=True)
@@ -671,10 +661,6 @@ def _ko_contexts(text, *, symbols_only=False):
             for q, links in zip(quantities, _ko.symbolic_roles(clause, quantities)):
                 yield q.signal, ((), (), tuple(links))
             continue
-        ordered_clause = _ordered_period_list(clause, quantities)
-        if ordered_clause != clause:
-            clause = ordered_clause
-            quantities = _semantic_atoms.quantitative_observations(clause, include_temporal=True)
         clause = _ko.canonical_comparison(clause, quantities)
         signature = _ko_signature(clause)
         if not quantities:

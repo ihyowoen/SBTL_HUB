@@ -293,6 +293,8 @@ def validate_stage_a_v4_spec(
         return
 
     spec_id = _identifier(spec, index)
+    if spec.get("candidate_route_readiness") is not None:
+        messages.append(f"{spec_id}: candidate_route_readiness is restricted to candidate_review_pool; remove it and establish the strict route independently")
     has_v4_marker = "selection_policy_version" in spec or "selection_route" in spec
     if not require_contract and not has_v4_marker:
         return
@@ -467,3 +469,4 @@ def validate_stage_a_v4_payload(
     for index, spec in enumerate(specs):
         validate_stage_a_v4_spec(spec, index, messages, require_contract=require_contract)
     return messages
+

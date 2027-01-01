@@ -2802,7 +2802,10 @@ def _dimension_evidence_grounding_issues(
             targets = {_visible_value_text(normalized[f]) for f in field_names if ref in field_refs[f]}
             for raw in allowed_evidence_texts.get(ref, []):
                 projected = _content_core.comparison_quote(raw)
-                text = projected if projected in targets else raw
+                # Select one rendering even when multiple paraphrases cite the same quote.
+                text = projected if projected in targets else next(
+                    (t for t in sorted(targets) if _content_core.translated_target(t, projected)), raw
+                )
                 evidence_counts.update(_signal_counter(dimension, text))
                 if dimension == "changed_state":
                     for key, values in _state_subject_strength_occurrences(text).items():

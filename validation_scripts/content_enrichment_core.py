@@ -73,11 +73,11 @@ def _normalize_text(value):
     text=_strip_paired_presentation_markup(text)
     # Stored visible comparisons fold whitespace, but a wrapped operator
     # is not a bullet. Only strip a leading marker before presentation text.
-    if _QUOTE_MARKER.match(text):
-        text = _QUOTE_MARKER.sub("", text, count=1)
-    text = re.sub(r"""^\s*[-+*>]\s+(?=["'“‘「『]|[(（][^()（）\d]*[)）])""", "", text)
-    if _LIST_MARKER.match(text):
-        text = _LIST_MARKER.sub("", text, count=1)
+    text = re.sub(
+        r"^\s*[-+>]\s+(?!\s*(?:(?:[(（]\s*)?[$€£¥₩]?\s*[.,]?\d|"
+        r"(?:USD|EUR|GBP|KRW|CNY|RMB|JPY|AUD|CAD|CHF|HKD|SGD)\b))",
+        "", text, flags=re.IGNORECASE,
+    )
     return " ".join(text.split())
 
 
@@ -107,14 +107,18 @@ def _claim_text(text):
         # Classify each marker locally. A wrapped operand can be followed
         # by a real list, and a tax label can introduce its own amount.
         start = 0
+        listed = False
         for marker in _LIST_MARKER.finditer(block):
             preceding = block[start:marker.start()].rstrip()
             end = block.find("\n", marker.end())
             line = block[marker.end():end if end >= 0 else len(block)].strip()
-            if (re.search(r"\d", preceding) and not preceding.endswith((".", "!", "?", "。"))
-                    and re.match(r"(?:세금|수수료|비용|부가세)", line)
+            # A marked sibling starts another item. In unmarked prose
+            # preserve a dangling operand unless it supplies its own fact.
+            if (not listed and re.search(r"\d", preceding)
+                    and not preceding.endswith((".", "!", "?", "。"))
                     and not (_binding.has_topic(line) and _semantic_atoms.quantitative_observations(line))):
                 continue
+            listed = True
             parts.append(preceding)
             start = marker.end()
         parts.append(block[start:])
@@ -122,6 +126,8 @@ def _claim_text(text):
     for item in parts:
         value = _normalize_text(item)
         if value:
+            # Use the same metric identity for signatures, facts and period lists.
+            value = re.sub(r"(?<!\w)매출액(?=[은는이가](?:\s|$)|\s|$)", "매출", value)
             result.append(_ko.realized_action(value))
     return "\n".join(result)
 
@@ -490,14 +496,31 @@ _KO_RATIO_ROW = re.compile(
 )
 
 
+_RATIO_NAMES = {
+    "utilization": "가동률", "utilization rate": "가동률",
+    "capacity utilization": "가동률", "capacity utilization rate": "가동률",
+    "recovery rate": "회수율", "recycling rate": "재활용률",
+}
+_APPROVERS = {"board": "이사회는", "board of directors": "이사회는", "company": "회사는"}
+_APPROVAL_OBJECTS = {"plan": "계획을", "investment": "투자를", "budget": "예산을", "contract": "계약을"}
+
+
 def comparison_quote(text):
     """Project only complete, explicitly supported sentences and labeled ratio rows."""
-    utilization = re.fullmatch(r"Utilization (?:is|was) (\d+(?:\.\d+)?)%\.", text)
-    if utilization:
-        return "가동률은 " + utilization[1] + "%이다."
-    approved = re.fullmatch(r"The (board|company) approved the plan\.", text)
-    if approved:
-        return ("이사회는" if approved[1] == "board" else "회사는") + " 계획을 승인했다."
+    # Consume the entire assertion. Unknown modifiers, negation and
+    # different entities must never disappear through translation.
+    assertion = re.fullmatch(
+        r"(?:the )?([a-z ]+?) (?:is|was|reached|stood at|stands at) (\d+(?:\.\d+)?)\s*%\.?", text, re.I)
+    if assertion:
+        metric = _RATIO_NAMES.get(assertion[1].casefold())
+        if metric:
+            return metric + "은 " + assertion[2] + "%이다."
+    action = re.fullmatch(r"(?:the )?([a-z ]+?) (?:has )?approved (?:the )?([a-z ]+)\.?", text, re.I)
+    if action:
+        actor = _APPROVERS.get(action[1].casefold())
+        obj = _APPROVAL_OBJECTS.get(action[2].casefold())
+        if actor and obj:
+            return actor + " " + obj + " 승인했다."
     ratio = _KO_RATIO_ROW.fullmatch(text)
     if ratio:
         return ratio["label"] + " " + ratio["n"] + "%이다."
@@ -506,6 +529,21 @@ def comparison_quote(text):
     if not m:
         return text
     return (prefix + ". " if prefix else "") + "정격 출력은 " + m[1] + " MW이다."
+
+
+def translated_target(target, projected):
+    """Allow Korean grammatical variants without dropping subject, object or modality."""
+    if projected == target:
+        return True
+    if not target:
+        return False
+    ratio = re.fullmatch(r"([가-힣]+)[은이]\s*(\d+(?:\.\d+)?)%\s*(?:였다|이다|이었다|입니다)\.?", target)
+    if ratio and ratio[1] in _RATIO_NAMES.values():
+        return projected == ratio[1] + "은 " + ratio[2] + "%이다."
+    action = re.fullmatch(r"([가-힣]+)[가는]\s+([가-힣]+[을를])\s+승인(?:했|하였)다\.?", target)
+    if action:
+        return projected == action[1] + "는 " + action[2] + " 승인했다."
+    return False
 
 
 def comparison_values(target, values):
@@ -517,7 +555,7 @@ def comparison_values(target, values):
         if key and key == _ko.comparison_key(value, _semantic_atoms.quantitative_observations(value)):
             yield target
         else:
-            yield target if comparison_quote(value) == target else value
+            yield target if translated_target(target, comparison_quote(value)) else value
 
 
 _KO_JOIN = re.compile(r"\s+(?:및|그리고)\s+")
@@ -729,9 +767,12 @@ def _qualifies_previous(part):
                 r"(?:금액|수치|값|규모|금액대)[은는이가]|이는|이것은|"
                 r"(?:부가(?:가치)?세|세금|VAT|금액|수치|한도|조건|기준|전제)[은는이가])\s+", part):
         return True
-    if approval := _APPROVAL.search(part):
-        prefix = part[:approval.start()].strip()
-        return not _binding.has_topic(prefix)
+    if _APPROVAL.search(part):
+        return True
+    if (not _semantic_atoms.quantitative_observations(part)
+            and re.search(r"승인|허가|동의|인가|의결|결재", part)
+            and (_ko.polarity(part) or _ko.condition(part) or re.search(r"보류|대기|미정|검토|예정", part))):
+        return True
     if _ko.FOLLOWUP.fullmatch(re.sub(r"이며\s*변경될\s*수\s*있다$", "", part)):
         return True
     # Preserve new caveat wording as opaque text, without interpreting it.

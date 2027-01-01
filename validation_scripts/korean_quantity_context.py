@@ -323,9 +323,14 @@ def split_caveat(text):
 
 
 def realized_action(text):
-    """Remove only attribution for an explicitly completed investment."""
-    return re.sub(r"^계약에\s*따라\s+(?=[가-힣A-Za-z]+[은는이가]\s+[\d,억만천원 ]+을\s*투자했다[.]?$)",
-                  "", text)
+    """Separate a documented basis from a completed action, retaining its entire predicate."""
+    basis = re.match(r"^(?:계약|협약|합의|약정|협정|계약서|협약서)에\s*따라\s+", text)
+    if basis:
+        action = text[basis.end():]
+        if (re.search(r"(?:했다|하였다|됐다|되었다)[.]?$", action)
+                and not condition(action) and not polarity(action)):
+            return action
+    return text
 
 
 _KO_COMPLETED_CHANGE = re.compile(
@@ -372,7 +377,8 @@ def scope_terms(before, after, heading=""):
         # Use the same token identity as Fact.recurrence and _ko_signature.
         text = RECURRENCE.sub(lambda m: "".join(m[0].split()), text)
         wording = " ".join(text.split()).strip("()（）[]{} ")
-        if not re.search("[가-힣]", wording):
+        # Preserve unknown annotations in any script as opaque evidence.
+        if not any(ch.isalpha() for ch in wording):
             continue
         match = _SCOPE.search(wording)
         result.append(ScopeTerm(side, match.lastgroup if match else "UNRESOLVED", wording))

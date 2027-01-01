@@ -491,6 +491,10 @@ _KOREAN_METRIC_SUBJECT_PREFIX = re.compile(
 )
 
 
+def _metric_name(name):
+    return "매출" if name == "매출액" else name.casefold()
+
+
 def _canonical_metric_period(raw: str) -> str:
     return atoms.canonical_temporal_period(raw)
 
@@ -498,7 +502,7 @@ def _canonical_metric_period(raw: str) -> str:
 def _canonical_metric_observation(operator: str, raw: str) -> str:
     phrase=((operator or '').strip() + ' ' + str(raw or '').strip()).strip()
     if not operator and (date := PERIOD.fullmatch(phrase)):
-        return period_key(date)
+        return _canonical_metric_period(period_key(date))
     observations=atoms.temporal_period_observations(phrase)
     if observations:
         return observations[0][2]
@@ -1224,7 +1228,7 @@ def _bounded_korean_metric_occurrences(clause_text: str, clause_start: int = 0):
         key=(
             'metric:quantity',
             current_subject,
-            match['metric'].casefold(),
+            _metric_name(match['metric']),
             period,
             quantity.signal,
         )
@@ -1242,6 +1246,8 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
         previous_quantity_end=None
         # A period preceding the next amount is not a suffix of the current one.
         explicit = {(f.value.end, f.value.signal): f for f in bind_period_facts(clause.text, allow_single=True)}
+        # Keep offsets in the original clause, including repeated spaces.
+        scope_end = next(iter(explicit.values())).period_span[0] if explicit else None
         # Months and quarters may also lex as unitless quantities. Once
         # the entire list binds, only its value spans are metric objects.
         values = (tuple(f.value for f in explicit.values()) if explicit
@@ -1250,10 +1256,10 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
             pair = explicit.get((quantity.end, quantity.signal))
             bound_period = pair.period if pair else None
             prefix=clause.text[:quantity.start]
-            match=_METRIC.search(pair.subject_metric if pair else prefix)
+            match=_METRIC.search(clause.text[:scope_end] if pair else prefix)
             period=''
             if match:
-                metric=match['metric'].casefold()
+                metric=_metric_name(match['metric'])
                 subjects=subjects_for_span(
                     text,clause.start+match.start(),clause.start+quantity.end
                 )
@@ -1315,7 +1321,7 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
                     continue
 
             if bound_period:
-                period=bound_period
+                period=_canonical_metric_period(bound_period)
             elif not period:
                 period=_period_after_quantity(clause.text,quantity.end)
             for subject in subjects:

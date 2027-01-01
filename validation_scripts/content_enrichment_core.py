@@ -104,11 +104,20 @@ def _claim_text(text):
     text = _strip_quote_markers(text)
     parts = []
     for block in re.split(r"\n\n+", text):
-        # A soft wrap before a deduction must retain its operator.
-        if not _LIST_MARKER.match(block) and re.search(r"\d[^\n]*\n\s*[-+*]\s+(?:세금|수수료|비용|부가세)", block):
-            parts.append(block)
-        else:
-            parts.extend(_LIST_MARKER.split(block))
+        # Classify each marker locally. A wrapped operand can be followed
+        # by a real list, and a tax label can introduce its own amount.
+        start = 0
+        for marker in _LIST_MARKER.finditer(block):
+            preceding = block[start:marker.start()].rstrip()
+            end = block.find("\n", marker.end())
+            line = block[marker.end():end if end >= 0 else len(block)].strip()
+            if (re.search(r"\d", preceding) and not preceding.endswith((".", "!", "?", "。"))
+                    and re.match(r"(?:세금|수수료|비용|부가세)", line)
+                    and not (_binding.has_topic(line) and _semantic_atoms.quantitative_observations(line))):
+                continue
+            parts.append(preceding)
+            start = marker.end()
+        parts.append(block[start:])
     result = []
     for item in parts:
         value = _normalize_text(item)
@@ -664,7 +673,15 @@ def _ko_clauses(sentence):
     elif correction := _correction_clauses(sentence):
         yield from correction
     else:
+        scopes = []
         for scope in _KO_SCOPE.split(sentence):
+            # A coordinating ending before a bare approval requirement
+            # must not leave the preceding value unconditional.
+            if scopes and _APPROVAL.search(scope) and _qualifies_previous(scope.strip()):
+                scopes[-1] += " " + scope
+            else:
+                scopes.append(scope)
+        for scope in scopes:
             yield from _metric_clauses(scope)
 
 
@@ -692,18 +709,29 @@ def _period_contexts(sentence):
                  for (q, key), role, op in zip(observations, roles, operators, strict=True))
 
 
+_APPROVAL = re.compile(r"(?:승인|허가|동의|인가|의결|결재)(?:이|가|을|를)?\s*(?:필요|요구|전제|조건|대기|미정|있어야|받아야)")
+
+
 # A subjectless qualification can be separated by a full stop or a
 # newline. Do not transfer that qualification across quote boundaries,
 # independent subjects, or a second numerical statement.
 def _qualifies_previous(part):
+    # Explicit references may contain dates, but a new labeled amount
+    # owns its own conditions, even if its topic is also a tax term.
+    topic = re.sub(r"^(?:단|다만|참고로)[,，]\s*", "", part)
+    if (_binding.has_topic(topic) and not re.match(r"(?:이|위|해당|앞선|상기)\s*(?:금액|수치|값|규모)", topic)
+            and any(q.currency_code or q.currency_symbol or q.unit
+                    for q in _semantic_atoms.quantitative_observations(topic))):
+        return False
     # An explicit reference binds even when the predicate is new. Preserve
     # the whole wording, without guessing whether it is a final approval.
     if re.match(r"^(?:(?:단|다만)[,，]?\s*)?(?:(?:이|위|해당|앞선|상기)\s*"
                 r"(?:금액|수치|값|규모|금액대)[은는이가]|이는|이것은|"
                 r"(?:부가(?:가치)?세|세금|VAT|금액|수치|한도|조건|기준|전제)[은는이가])\s+", part):
         return True
-    if re.search(r"(?:승인|허가|동의|인가|의결|결재)(?:이|가|을|를)?\s*(?:필요|요구|전제|조건|대기|미정|있어야|받아야)", part):
-        return True
+    if approval := _APPROVAL.search(part):
+        prefix = part[:approval.start()].strip()
+        return not _binding.has_topic(prefix)
     if _ko.FOLLOWUP.fullmatch(re.sub(r"이며\s*변경될\s*수\s*있다$", "", part)):
         return True
     # Preserve new caveat wording as opaque text, without interpreting it.

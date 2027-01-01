@@ -37,10 +37,11 @@ class Fact:
     roles: tuple
     peers: tuple
     qualifiers: tuple
+    recurrence: tuple
 
     def context(self):
         return (self.label, self.periods, self.events, self.negative,
-                self.conditions, self.roles, self.peers, self.qualifiers)
+                self.conditions, self.roles, self.peers, self.qualifiers, self.recurrence)
 
 
 def facts(sentence):
@@ -60,6 +61,9 @@ def facts(sentence):
     result = []
     relations = [[] for _ in observations]
     ko.bind_parts(sentence, observations, relations)
+    # Do not let another field spend an operand from a differently grouped chain.
+    for attached, symbolic in zip(relations, ko.symbolic_roles(sentence, observations), strict=True):
+        attached.extend(role for role in symbolic if role[0] == "expression")
     if "각각" in sentence and len(observations) > 1:
         # Positional lists are not freely reorderable. Keep labels and values
         # together even if a conjunction separates the values.
@@ -95,6 +99,7 @@ def facts(sentence):
             tuple(period_key(m) for m in PERIOD.finditer(local)),
             tuple(_EVENT.findall(local)), tuple(ko.polarity(local)),
             tuple(ko.condition(local) or ()), roles, tuple(relations[i]), qualifiers,
+            tuple("".join(m[0].split()) for m in ko.RECURRENCE.finditer(local)),
         ))
     return tuple(result)
 
@@ -106,7 +111,7 @@ def _compatible(fact, count, source, size, multiple):
         return False
     if fact.label and source.label and fact.label != source.label:
         return False
-    if fact.roles != source.roles or fact.qualifiers != source.qualifiers:
+    if (fact.roles, fact.qualifiers, fact.recurrence) != (source.roles, source.qualifiers, source.recurrence):
         return False
     if fact.label and source.label and fact.periods != source.periods:
         return False

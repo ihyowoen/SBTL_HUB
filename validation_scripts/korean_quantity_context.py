@@ -38,6 +38,7 @@ def symbolic_roles(text, quantities):
     """Keep ranges and ordered operands attached without evaluating math."""
     roles = [[] for _ in quantities]
     linked = set()
+    edges = {}
     for i, (left, right) in enumerate(zip(quantities, quantities[1:])):
         separator = text[left.end:right.start].strip()
         # The numeric lexer may own the right-hand sign or approximation.
@@ -58,6 +59,7 @@ def symbolic_roles(text, quantities):
             linked.update(((i, "right"), (i + 1, "left")))
             continue
         if operator:
+            edges[i] = (operator, "".join(separator.split()).replace(grouped, "@"))
             expression = (left.signal, operator, right.signal)
             roles[i].append(("lhs", expression))
             roles[i + 1].append(("rhs", expression))
@@ -69,6 +71,18 @@ def symbolic_roles(text, quantities):
             roles[i].append(("start", pair))
             roles[i + 1].append(("end", pair))
             linked.update(((i, "right"), (i + 1, "left")))
+    # Pairwise arithmetic alone cannot distinguish (a / b) * c from
+    # a / (b * c). Bind the complete chain and delimiter positions.
+    for start in edges:
+        if start - 1 in edges or start + 1 not in edges:
+            continue
+        end = start
+        while end in edges:
+            end += 1
+        chain = (tuple(q.signal for q in quantities[start:end + 1]),
+                 tuple(edges[j] for j in range(start, end)))
+        for j in range(start, end + 1):
+            roles[j].append(("expression", j - start, chain))
     for i, q in enumerate(quantities):
         # The other endpoint may be unsupported. Keep that uncertainty
         # local to the adjacent quantity, including open-ended intervals.
@@ -206,7 +220,48 @@ def condition(text):
 _TAX = r"(?:부가(?:가치)?세|VAT|세금)\s*(?:별도|미포함|불포함|제외|포함)"
 _TAX_AFTER = re.compile(r"\s*[(（\[]?\s*(" + _TAX + r")", re.I)
 _TAX_BEFORE = re.compile(r"(" + _TAX + r")\s*[)）\]]?\s*$", re.I)
-_RATIO = re.compile(r"\s*대비\s*(?:약\s*)?[\d,.]+\s*(?:%|퍼센트|배)")
+RECURRENCE = re.compile(
+    r"(?<![가-힣])(?:매\s*(?:분기|반기|주|월|달|일|년|년말)|격\s*(?:주|월|일)|"
+    r"(?:분기|월|주|일|해)마다|주간|분기별|주당|월별|매주간|주별|매해)(?=\s|\d|$|마다|에|씩)"
+)
+
+_FACTOR = re.compile(
+    r"\s*(?:의|중|대비)\s*(?:(?:약|대략|거의|최대|최소)\s*)?"
+    r"(?:절반|반액|반(?!도체)|일부분|일부|일정\s*비율|"
+    r"(?:\d+(?:,\d{3})*(?:\.\d+)?|한|두|세|네|몇)\s*(?:분의\s*\d+|[/⁄]\s*\d+|%|퍼센트|배))"
+)
+
+
+_PAIRS = {"(": ")", "（": "）", "[": "]", "{": "}"}
+
+
+def amount_span(text, q):
+    """Expand only balanced wrappers enclosing exactly this observation."""
+    start, end = q.start, q.end
+    while True:
+        left, right = start, end
+        while left and text[left - 1].isspace():
+            left -= 1
+        while right < len(text) and text[right].isspace():
+            right += 1
+        if not left or right == len(text) or _PAIRS.get(text[left - 1]) != text[right]:
+            return start, end
+        start, end = left - 1, right + 1
+
+
+def basis_identity(text, quantities, i):
+    """Use the same percentage signal as scalar coverage and shared allocation."""
+    _, end = amount_span(text, quantities[i])
+    factor = _FACTOR.match(text, end)
+    if not factor:
+        return None
+    if i + 1 < len(quantities):
+        value = quantities[i + 1]
+        if value.end <= factor.end() and value.start >= end:
+            prefix = "".join(text[end:value.start].split())
+            suffix = "".join(text[value.end:factor.end()].split())
+            return prefix + "|" + value.signal + suffix
+    return "".join(factor[0].split())
 
 
 def operators(text, quantities):
@@ -229,12 +284,13 @@ def operators(text, quantities):
         suffix = _AFTER.match(text[q.end:right].lstrip())
         terms = [_term(m) for m in (prefix, suffix) if m]
         if q.currency_code or q.currency_symbol:
-            before = _TAX_BEFORE.search(text[left:q.start])
-            after = _TAX_AFTER.match(text[q.end:right])
+            start, end = amount_span(text, q)
+            before = _TAX_BEFORE.search(text[left:start])
+            after = _TAX_AFTER.match(text[end:right])
             for tax in (before, after):
                 if tax:
                     terms.append(Qualifier("TAX", "".join(tax[1].upper().split())))
-            ratio = _RATIO.match(text, q.end)
+            ratio = basis_identity(text, quantities, i)
             if ratio:
-                terms.append(Qualifier("BASIS", "".join(ratio[0].split())))
+                terms.append(Qualifier("BASIS", ratio))
         yield (tuple(terms), event)

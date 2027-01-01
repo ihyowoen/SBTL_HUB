@@ -95,6 +95,8 @@ def _strip_quote_markers(text):
 
 def _claim_text(text):
     # Fold soft wraps inside an item only. Quoting is independent of listing.
+    # Expose visible labels before deciding whether a line starts an item.
+    text = _strip_paired_presentation_markup(_presentation_labels(text))
     parts = _LIST_MARKER.split(_strip_quote_markers(text))
     return "\n".join(_normalize_text(item) for item in parts if item.strip())
 
@@ -487,10 +489,6 @@ def comparison_values(target, values):
             yield target if comparison_quote(value) == target else value
 
 
-_KO_RECURRENCE = re.compile(
-    r"(?<![가-힣])(?:매\s*(?:분기|반기|주|월|달|일|년|년말)|격\s*(?:주|월|일)|"
-    r"(?:분기|월|주|일|해)마다|주간|분기별|주당|월별|매주간|주별|매해)(?=\s|\d|$|마다|에|씩)"
-)
 _KO_JOIN = re.compile(r"\s+(?:및|그리고)\s+")
 
 
@@ -508,7 +506,7 @@ def _metric_clauses(clause):
     parts = facilities if separate else _KO_JOIN.split(clause)
     if len(parts) < 2:
         return (clause,)
-    if any(_ko.polarity(part) or _KO_RECURRENCE.search(part)
+    if any(_ko.polarity(part) or _ko.RECURRENCE.search(part)
            or _KO_DATE.search(part) or _KO_PHASE.search(part) for part in parts):
         return (clause,)
     if separate:
@@ -544,7 +542,7 @@ def _ko_signature(clause):
         return tuple(re.sub(r"\s+", "", m[0]) for m in pattern.finditer(clause))
     limits = terms(_KO_LIMIT)
     negative = _ko.polarity(clause)
-    phase = terms(_KO_PHASE) + terms(_KO_RECURRENCE)
+    phase = terms(_KO_PHASE) + terms(_ko.RECURRENCE)
     # Exclude only standalone introductory words, not facility name prefixes.
     actor_text = _KO_INTRO.sub("", clause.lstrip(), count=1)
     actors = tuple(m[1] for part in _KO_JOIN.split(actor_text) for m in _KO_ACTOR.finditer(part))
@@ -555,13 +553,6 @@ def _ko_signature(clause):
 _KO_COMPLETED_CHANGE = re.compile(
     r"(?:으)?로\s*(?P<verb>늘었다|증가했다|증가하였다|줄었다|감소했다|감소하였다)$"
 )
-_KO_FACTOR = re.compile(
-    r"\s*(?:의|중|대비)\s*(?:(?:약|대략|거의|최대|최소)\s*)?"
-    r"(?:절반|반액|반(?!도체)|일부분|일부|일정\s*비율|"
-    r"(?:\d+(?:\.\d+)?|한|두|세|네|몇)\s*(?:분의\s*\d+|[/⁄]\s*\d+|%|퍼센트|배))"
-)
-
-
 def _completed_change(left, right, suffix):
     """Only a completed, directionally consistent change releases the final value."""
     match = _KO_COMPLETED_CHANGE.fullmatch(suffix.strip())
@@ -580,9 +571,9 @@ def _ko_range_roles(clause, quantities):
     _ko.bind_parts(clause, quantities, roles)
     destinations = set()
     for i, q in enumerate(quantities):
-        factor = _KO_FACTOR.match(clause, q.end)
+        factor = _ko.basis_identity(clause, quantities, i)
         if factor:
-            roles[i].append(("basis", "".join(factor[0].split())))
+            roles[i].append(("basis", factor))
     # Do not let a shorter list or one surviving parsed amount stand for
     # the entire choice. Keep independent sentences outside this scope.
     choices = tuple(_KO_CHOICE.finditer(clause))

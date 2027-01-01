@@ -466,14 +466,24 @@ _KO_JOIN = re.compile(r"\s+(?:및|그리고)\s+")
 def _metric_clauses(clause):
     # Do not split lists such as '매출액 및 영업이익은 ...' or strip a
     # shared qualifier. Require a separately labeled value on both sides.
-    parts = _KO_JOIN.split(clause)
+    # Whitespace folding can join complete facility statements from adjacent
+    # bullets. Require an explicit subject and value in each statement.
+    facilities = re.split(r"(?<=이다)\s+", clause.strip())
+    separate = len(facilities) > 1 and all(
+        _KO_ACTOR.match(part) and part.endswith("이다")
+        and _semantic_atoms.quantitative_observations(part)
+        for part in facilities
+    )
+    parts = facilities if separate else _KO_JOIN.split(clause)
     if len(parts) < 2:
-        return (clause,)
-    first = _KO_METRIC.search(parts[0])
-    if not first or parts[0][:first.start()].strip():
         return (clause,)
     if any(_ko.polarity(part) or _KO_RECURRENCE.search(part)
            or _KO_DATE.search(part) or _KO_PHASE.search(part) for part in parts):
+        return (clause,)
+    if separate:
+        return parts
+    first = _KO_METRIC.search(parts[0])
+    if not first or parts[0][:first.start()].strip():
         return (clause,)
     if all(
         _KO_METRIC.search(part) and _semantic_atoms.quantitative_observations(part)

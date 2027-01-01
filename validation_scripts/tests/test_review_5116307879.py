@@ -21,6 +21,15 @@ class FacilityListTests(unittest.TestCase):
             self.check(marker + claim, claim, True)
             self.check(marker + claim, claim.replace("동부", "서부"), False)
 
+    def test_adjacent_facilities(self):
+        for end in (".\n", "\n", "\r\n"):
+            source = f"- 동부 공장은 63 MW이다{end}- 서부 공장은 42 MW이다."
+            for name, value in product(("동부", "서부"), (63, 42)):
+                self.check(source, f"{name} 공장은 {value} MW이다.",
+                           (name == "동부") == (value == 63))
+        self.check("- 동부 공장은 최대 63 MW이다\n- 서부 공장은 42 MW이다.",
+                   "동부 공장은 63 MW이다.", False)
+
     def test_identifiers_and_signs(self):
         claim = "A-1 공장은 63 MW이다."
         self.check("- " + claim, claim, True)

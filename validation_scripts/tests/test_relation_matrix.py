@@ -95,3 +95,15 @@ class RelationMatrix(unittest.TestCase):
         source = "동부 공장은 63 MW 및 서부 공장은 42 MW이다."
         self.check(source, "서부 공장은 42 MW 및 동부 공장은 63 MW이다.", True)
         self.check(source, "서부 공장은 63 MW 및 동부 공장은 42 MW이다.", False)
+
+    def test_unlisted_headings(self):
+        for (left, right), separator, join in product(
+            (("투자액", "지원액"), ("착수비", "잔금"), ("운임", "수수료")),
+            (" ", ": ", "： ", " : "), (" 및 ", " 그리고 ", ", "),
+        ):
+            a, b = left + separator, right + separator
+            source = f"{a}3억5천만원{join}{b}4억5천만원이다."
+            self.check(source, f"{a}350000000원{join}{b}450000000원이다.", True)
+            self.check(source, f"{b}450000000원{join}{a}350000000원이다.", True)
+            self.check(source, f"{a}450000000원{join}{b}350000000원이다.", False)
+            self.check(source, f"{a}450000000원이다.", False)

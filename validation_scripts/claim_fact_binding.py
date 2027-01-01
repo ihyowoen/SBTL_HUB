@@ -14,6 +14,10 @@ _BARE_LABEL = re.compile(
     r"(?P<label>[A-Za-z가-힣0-9·_-]+(?:\s+[A-Za-z가-힣0-9·_-]+){0,4}?\s*"
     r"(?:사|공장|사업장|설비|발전소|저장소|액|량|금))"
 )
+# An explicit separator identifies a topic without a particle. A bare
+# Korean heading can also be outside the vocabulary of known units/metrics.
+_HEADING = re.compile(r"(?P<label>[A-Za-z가-힣0-9·_-]+(?:\s+[A-Za-z가-힣0-9·_-]+){0,5})\s*[:：]")
+_NOUN = re.compile(r"(?P<label>[가-힣]{2,})")
 _ROLE = re.compile(r"총액|총계|합계|합산|누계|누적|평균|증가액|감소액|증감액|배분액|부분액|잔액|순증|순감|(?<![가-힣])총(?=\s|\d|$)")
 _EVENT = re.compile(r"증가|감소|늘었|줄었|투자했|집행|완료|실적|예정|계획|목표|전망|추정|미확정|미승인|미집행|취소|철회|승인")
 _INTRO = re.compile(r"^(?:또한|한편|아울러|그리고)\s+")
@@ -69,7 +73,8 @@ def facts(sentence):
         prefix = _INTRO.sub("", sentence[start:first.start].strip())
         pair = pairs.get(q.end)
         topic = pair.subject_metric if pair else prefix
-        label = _TOPIC.match(topic) or _BARE_LABEL.fullmatch(topic)
+        label = (_HEADING.fullmatch(topic) or _TOPIC.match(topic)
+                 or _BARE_LABEL.fullmatch(topic) or _NOUN.fullmatch(topic))
         local = sentence[start:end]
         if pair:
             local = pair.subject_metric + " " + sentence[pair.period_span[0]:pair.value.end]

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterable
 
 from validation_scripts import content_semantic_atoms as atoms
-from validation_scripts.korean_quantity_context import realized_action
+from validation_scripts.korean_quantity_context import metric_name, realized_action
 from validation_scripts.period_facts import PERIOD, bind_period_facts, period_key
 
 
@@ -489,10 +489,6 @@ _KOREAN_METRIC_SUBJECT_PREFIX = re.compile(
     r"(?:^|[,;]\s*)"
     r"(?P<subject>[가-힣]{2,}(?:\s+[가-힣]{2,}){0,2})\s*$"
 )
-
-
-def _metric_name(name):
-    return "매출" if name == "매출액" else name.casefold()
 
 
 def _canonical_metric_period(raw: str) -> str:
@@ -1228,7 +1224,7 @@ def _bounded_korean_metric_occurrences(clause_text: str, clause_start: int = 0):
         key=(
             'metric:quantity',
             current_subject,
-            _metric_name(match['metric']),
+            metric_name(match['metric'].casefold()),
             period,
             quantity.signal,
         )
@@ -1259,7 +1255,7 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
             match=_METRIC.search(clause.text[:scope_end] if pair else prefix)
             period=''
             if match:
-                metric=_metric_name(match['metric'])
+                metric=metric_name(match['metric'].casefold())
                 subjects=subjects_for_span(
                     text,clause.start+match.start(),clause.start+quantity.end
                 )

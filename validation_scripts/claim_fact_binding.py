@@ -125,7 +125,7 @@ def facts(sentence):
                 relations[i].append(("change", observations[i - 1].signal, direction[0]))
         result.append(Fact(
             sentence, q.start, q.end, q.signal,
-            " ".join(label["label"].split()) if label else "",
+            ko.metric_name(" ".join(label["label"].split())) if label else "",
             tuple(period_key(m) for m in PERIOD.finditer(local)),
             tuple(_EVENT.findall(local)), tuple(ko.polarity(local)),
             tuple(ko.condition(local) or ()), roles,

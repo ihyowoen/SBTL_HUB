@@ -134,9 +134,9 @@ def symbolic_roles(text, quantities):
                 char = text[pos - 1]
                 if char in _PAIRS:
                     wrappers.append(char)
-                elif char in _SIGNS and (wrappers or signed_group):
+                elif (char in _SIGNS or char in "<>≤≥") and (wrappers or signed_group or modifiers):
                     signed_group = True
-                    roles[i].append(("unary", _SIGNS[char], tuple(wrappers),
+                    roles[i].append(("unary", _SIGNS.get(char, char), tuple(wrappers),
                                      tuple(modifiers), edges.get(i)))
                     modifiers.clear()
                     wrappers.clear()
@@ -322,15 +322,40 @@ def split_caveat(text):
     return predicate, tuple(reversed(notes))
 
 
+def metric_name(name):
+    """Canonicalize a metric token in a comparison key, never its source span."""
+    return re.sub(r"(?<![가-힣A-Za-z])매출액(?=[은는이가도의을를과와에만]|[^가-힣]|$)", "매출", name)
+
+
+# A completed action can cite a basis before or after its actor. Preserve
+# contingent outcomes, variable amounts and anything with a second predicate.
+_BASIS = re.compile(
+    r"^(?P<actor>(?:[\w·-]+\s+){0,4}?[\w·-]+[은는이가]\s+)?"
+    r"(?P<basis>(?:[가-힣A-Za-z·-]+\s+){0,5}?[가-힣A-Za-z·-]+)에\s*따라\s+"
+)
+# Require evidence of a document or a recorded decision. An unfamiliar
+# basis may be a pricing variable even in a past-tense statement.
+_DOCUMENTARY = re.compile(
+    r"(?:계약서?|협약서?|약정서?|조약|규약|협정|합의서?|결의|결정|의결|방침|지침|정관|규정|법률?|법령|시행령|"
+    r"조례|명령|판결|협의|공시|각서|규칙|MOU|MOA|NDA)$", re.I
+)
+_VARIABLE_BASIS = re.compile(
+    r"여부|결과|경우|조건|전제|가능|변동|변화|성과|실적|기준|비율|환율|가격|수량|규모|단가|"
+    r"승인|허가|동의|인가|한도|금액|일정|달성|충족|미확정|예정|검토|예상|따라"
+)
+
+
 def realized_action(text):
-    """Separate a documented basis from a completed action, retaining its entire predicate."""
-    basis = re.match(r"^(?:계약|협약|합의|약정|협정|계약서|협약서)에\s*따라\s+", text)
-    if basis:
-        action = text[basis.end():]
-        if (re.search(r"(?:했다|하였다|됐다|되었다)[.]?$", action)
-                and not condition(action) and not polarity(action)):
-            return action
-    return text
+    if not re.search(r"(?:했다|하였다|됐다|되었다)[.]?$", text):
+        return text
+    m = _BASIS.match(text)
+    if (not m or not _DOCUMENTARY.search(m["basis"]) or _VARIABLE_BASIS.search(m["basis"])
+            or condition(m["basis"]) or polarity(m["basis"])):
+        return text
+    action = (m["actor"] or "") + text[m.end():]
+    if condition(action) or polarity(action) or not re.search(r"\d", action):
+        return text
+    return action
 
 
 _KO_COMPLETED_CHANGE = re.compile(
@@ -381,7 +406,7 @@ def scope_terms(before, after, heading=""):
         if not any(ch.isalpha() for ch in wording):
             continue
         match = _SCOPE.search(wording)
-        result.append(ScopeTerm(side, match.lastgroup if match else "UNRESOLVED", wording))
+        result.append(ScopeTerm(side, match.lastgroup if match else "UNRESOLVED", metric_name(wording)))
     return tuple(result)
 
 

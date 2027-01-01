@@ -7,6 +7,7 @@ A local evidence snapshot cannot certify upstream provenance or publication.
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 import re
 from dataclasses import dataclass
 from typing import Mapping, Sequence
@@ -73,12 +74,39 @@ def _normalize_text(value):
     text=_strip_paired_presentation_markup(text)
     # Stored visible comparisons fold whitespace, but a wrapped operator
     # is not a bullet. Only strip a leading marker before presentation text.
-    text = re.sub(
-        r"^\s*[-+>]\s+(?!\s*(?:(?:[(（]\s*)?[$€£¥₩]?\s*[.,]?\d|"
-        r"(?:USD|EUR|GBP|KRW|CNY|RMB|JPY|AUD|CAD|CHF|HKD|SGD)\b))",
-        "", text, flags=re.IGNORECASE,
-    )
+    marker = re.match(r"^\s*[-+>]\s+", text)
+    if marker and not _numeric_operand(text[marker.end():]):
+        text = text[marker.end():]
     return " ".join(text.split())
+
+
+def _numeric_operand(text):
+    """Inspect the complete leading group, regardless of nesting or qualifiers."""
+    if re.match(r"(?:[$€£¥₩]?\s*[.,]?\d|(?:USD|EUR|GBP|KRW|CNY|RMB|JPY|AUD|CAD|CHF|HKD|SGD)\b)", text, re.I):
+        return True
+    if not text or text[0] not in "([（{":
+        return False
+    depth = 0
+    for char in text:
+        if char.isdigit():
+            return True
+        if char in "([（{":
+            depth += 1
+        elif char in ")]）}":
+            depth -= 1
+            if not depth:
+                return False
+    return True  # An unterminated wrapper is not safe to strip.
+
+
+def _open_amount(text):
+    # A year, section number or date in a heading is not a left operand.
+    line = text.rsplit("\n", 1)[-1].strip()
+    values = _semantic_atoms.quantitative_observations(line)
+    if not values:
+        return False
+    last = values[-1]
+    return not line[last.end:].strip(" \t)]）}")
 
 
 _PROSE = (r"(?=[^\W\d_])"
@@ -114,9 +142,8 @@ def _claim_text(text):
             line = block[marker.end():end if end >= 0 else len(block)].strip()
             # A marked sibling starts another item. In unmarked prose
             # preserve a dangling operand unless it supplies its own fact.
-            if (not listed and re.search(r"\d", preceding)
-                    and not preceding.endswith((".", "!", "?", "。"))
-                    and not (_binding.has_topic(line) and _semantic_atoms.quantitative_observations(line))):
+            if (not listed and _open_amount(preceding)
+                    and not (re.match(r"^.+?[은는]\s+", line) and _semantic_atoms.quantitative_observations(line))):
                 continue
             listed = True
             parts.append(preceding)
@@ -126,8 +153,6 @@ def _claim_text(text):
     for item in parts:
         value = _normalize_text(item)
         if value:
-            # Use the same metric identity for signatures, facts and period lists.
-            value = re.sub(r"(?<!\w)매출액(?=[은는이가](?:\s|$)|\s|$)", "매출", value)
             result.append(_ko.realized_action(value))
     return "\n".join(result)
 
@@ -496,31 +521,54 @@ _KO_RATIO_ROW = re.compile(
 )
 
 
-_RATIO_NAMES = {
-    "utilization": "가동률", "utilization rate": "가동률",
-    "capacity utilization": "가동률", "capacity utilization rate": "가동률",
-    "recovery rate": "회수율", "recycling rate": "재활용률",
+# Lexical equivalence is separate from predicate, role and quantity parsing.
+# Unknown translations require review. A matching number alone is insufficient.
+_CONCEPTS = {
+    "utilization": ("utilization rate", "capacity utilization", "capacity utilization rate", "가동률", "이용률"),
+    "recovery rate": ("회수율",), "recycling rate": ("재활용률",),
+    "revenue": ("매출", "매출액"), "profit": ("이익",), "operating profit": ("영업이익",),
+    "board": ("board of directors", "이사회"), "company": ("회사",),
+    "plan": ("계획",), "investment": ("투자", "투자액"), "budget": ("예산",),
+    "contract": ("계약",), "acquisition": ("인수",),
 }
-_APPROVERS = {"board": "이사회는", "board of directors": "이사회는", "company": "회사는"}
-_APPROVAL_OBJECTS = {"plan": "계획을", "investment": "투자를", "budget": "예산을", "contract": "계약을"}
+_CONCEPT = {word: key for key, aliases in _CONCEPTS.items() for word in (key, *aliases)}
+_SCALE = {"": 0, "k": 3, "m": 6, "bn": 9, "tn": 12}
+
+
+def _assertion_key(text, korean):
+    """Return only fully consumed, affirmative, realized assertions."""
+    text = " ".join(text.split()).removesuffix(".").casefold()
+    action = re.fullmatch(
+        r"([가-힣]+)[가는]\s+([가-힣]+)[을를]\s+승인(?:했|하였)다" if korean else
+        r"(?:the )?([a-z ]+?) (?:has )?approved (?:the )?([a-z ]+)", text)
+    if action:
+        actor, obj = (_CONCEPT.get(word) for word in action.groups())
+        return ("approve", actor, obj) if actor and obj else None
+    observations = _semantic_atoms.quantitative_observations(text)
+    if len(observations) != 1:
+        return None
+    q = observations[0]
+    if q.bound or q.sign or q.denominator or q.magnitude not in _SCALE:
+        return None
+    before, after = text[:q.start].strip(), text[q.end:].strip()
+    if korean:
+        label = re.fullmatch(r"([가-힣]+?)(?:[은는이가]|[:：])?", before)
+        if after not in ("", "였다", "이다", "이었다", "입니다"):
+            return None
+    else:
+        label = re.fullmatch(r"(?:the )?([a-z ]+?) (?:is|was|reached|stood at|stands at|:)", before)
+        if after:
+            return None
+    concept = _CONCEPT.get(label[1]) if label else None
+    if not concept:
+        return None
+    # Decimal string exponent avoids rounding even for long integers.
+    value = Decimal(q.number + "e" + str(_SCALE[q.magnitude]))
+    return ("quantity", concept, q.currency_code, q.currency_symbol, q.unit, value)
 
 
 def comparison_quote(text):
-    """Project only complete, explicitly supported sentences and labeled ratio rows."""
-    # Consume the entire assertion. Unknown modifiers, negation and
-    # different entities must never disappear through translation.
-    assertion = re.fullmatch(
-        r"(?:the )?([a-z ]+?) (?:is|was|reached|stood at|stands at) (\d+(?:\.\d+)?)\s*%\.?", text, re.I)
-    if assertion:
-        metric = _RATIO_NAMES.get(assertion[1].casefold())
-        if metric:
-            return metric + "은 " + assertion[2] + "%이다."
-    action = re.fullmatch(r"(?:the )?([a-z ]+?) (?:has )?approved (?:the )?([a-z ]+)\.?", text, re.I)
-    if action:
-        actor = _APPROVERS.get(action[1].casefold())
-        obj = _APPROVAL_OBJECTS.get(action[2].casefold())
-        if actor and obj:
-            return actor + " " + obj + " 승인했다."
+    """Project only independently formatted rows and rated output."""
     ratio = _KO_RATIO_ROW.fullmatch(text)
     if ratio:
         return ratio["label"] + " " + ratio["n"] + "%이다."
@@ -532,18 +580,14 @@ def comparison_quote(text):
 
 
 def translated_target(target, projected):
-    """Allow Korean grammatical variants without dropping subject, object or modality."""
     if projected == target:
         return True
-    if not target:
+    if not target or not re.search("[가-힣]", target):
         return False
-    ratio = re.fullmatch(r"([가-힣]+)[은이]\s*(\d+(?:\.\d+)?)%\s*(?:였다|이다|이었다|입니다)\.?", target)
-    if ratio and ratio[1] in _RATIO_NAMES.values():
-        return projected == ratio[1] + "은 " + ratio[2] + "%이다."
-    action = re.fullmatch(r"([가-힣]+)[가는]\s+([가-힣]+[을를])\s+승인(?:했|하였)다\.?", target)
-    if action:
-        return projected == action[1] + "는 " + action[2] + " 승인했다."
-    return False
+    if re.search("[가-힣]", projected):
+        return _ko.metric_name(target) == _ko.metric_name(projected)
+    source = _assertion_key(projected, False)
+    return source is not None and source == _assertion_key(target, True)
 
 
 def comparison_values(target, values):
@@ -616,7 +660,7 @@ def _ko_signature(clause):
     actor_text = _KO_INTRO.sub("", clause.lstrip(), count=1)
     actors = tuple(m[1] for part in _KO_JOIN.split(actor_text) for m in _KO_ACTOR.finditer(part))
     periods = tuple(_period_key(date) for date in _KO_DATE.finditer(clause))
-    return limits, negative, phase, terms(_KO_METRIC), actors, periods
+    return limits, negative, phase, tuple(map(_ko.metric_name, terms(_KO_METRIC))), actors, periods
 
 
 def _ko_range_roles(clause, quantities):
@@ -698,7 +742,7 @@ def _ko_clauses(sentence):
     if ", " in sentence:
         parts = re.split(r",\s+", sentence)
         positions = [i for i, part in enumerate(parts)
-                     if (_binding.has_topic(part) and not _qualifies_previous(part.strip()))
+                     if (_binding.has_topic(part) and not _qualifies_previous(part.strip(), parts[i-1] if i else ""))
                      or _semantic_atoms.quantitative_observations(
                          re.sub(r"\d+월(?=\s|$)", "", part))]
         if positions:
@@ -715,7 +759,7 @@ def _ko_clauses(sentence):
         for scope in _KO_SCOPE.split(sentence):
             # A coordinating ending before a bare approval requirement
             # must not leave the preceding value unconditional.
-            if scopes and _APPROVAL.search(scope) and _qualifies_previous(scope.strip()):
+            if scopes and re.search(r"\d", scopes[-1]) and _qualifies_previous(scope.strip(), scopes[-1]):
                 scopes[-1] += " " + scope
             else:
                 scopes.append(scope)
@@ -747,13 +791,18 @@ def _period_contexts(sentence):
                  for (q, key), role, op in zip(observations, roles, operators, strict=True))
 
 
+_PENDING = re.compile(r"보류|대기|미정|검토|예정|미확정|미결|유보|중단|연기|[해돼아어]야\s*(?:한|합|하|된|되)")
+_TRANSACTION_ROLE = re.compile(
+    r"(?:회사|이사회|위원회|정부|당국|주주|발주처|경영진|기관|계약|체결|집행|자금|지급|"
+    r"조달|확보|납입|승인|허가|의결|결재|동의|인가|확정|절차|시기|일정)$"
+)
 _APPROVAL = re.compile(r"(?:승인|허가|동의|인가|의결|결재)(?:이|가|을|를)?\s*(?:필요|요구|전제|조건|대기|미정|있어야|받아야)")
 
 
 # A subjectless qualification can be separated by a full stop or a
 # newline. Do not transfer that qualification across quote boundaries,
 # independent subjects, or a second numerical statement.
-def _qualifies_previous(part):
+def _qualifies_previous(part, previous):
     # Explicit references may contain dates, but a new labeled amount
     # owns its own conditions, even if its topic is also a tax term.
     topic = re.sub(r"^(?:단|다만|참고로)[,，]\s*", "", part)
@@ -767,12 +816,28 @@ def _qualifies_previous(part):
                 r"(?:금액|수치|값|규모|금액대)[은는이가]|이는|이것은|"
                 r"(?:부가(?:가치)?세|세금|VAT|금액|수치|한도|조건|기준|전제)[은는이가])\s+", part):
         return True
-    if _APPROVAL.search(part):
-        return True
-    if (not _semantic_atoms.quantitative_observations(part)
-            and re.search(r"승인|허가|동의|인가|의결|결재", part)
-            and (_ko.polarity(part) or _ko.condition(part) or re.search(r"보류|대기|미정|검토|예정", part))):
-        return True
+    if _APPROVAL.search(part) or _ko.polarity(part) or _ko.condition(part) or _PENDING.search(part):
+        # An actor or a step in the transaction can qualify the preceding
+        # value. An independent topical noun owns its own restriction.
+        # A nominative before a separate predicate is an owner, but
+        # words inside the approval phrase ("추가 승인", "허가") are not.
+        approval = _APPROVAL.search(topic)
+        prefix = topic[:approval.start()] if approval else topic
+        owner = re.match(r"^(.+?)[은는]\s+", prefix)
+        if not owner:
+            owner = re.match(r"^(.{2,}?)[이가]\s+", prefix)
+        if not owner:
+            return True
+        name = owner[1]
+        if re.match(r"^(?:별도|다른|별개|타)\s", name):
+            return False
+        # In an active requirement the topic is the decision maker,
+        # unlike a project that itself requires another party's approval.
+        predicate = topic[owner.end():]
+        if re.match(r"(?:아직\s+)?(?:승인|의결|결재|동의|허가)(?:해야|하여야|하지\s+않)", predicate):
+            return True
+        return bool(name in previous or re.match(r"^(?:해당|그|이|위|상기)\s", name)
+                    or _TRANSACTION_ROLE.search(name))
     if _ko.FOLLOWUP.fullmatch(re.sub(r"이며\s*변경될\s*수\s*있다$", "", part)):
         return True
     # Preserve new caveat wording as opaque text, without interpreting it.
@@ -787,7 +852,7 @@ def _claim_sentences(text):
         if not part.strip():
             continue
         if pending is not None:
-            if re.search(r"\d", pending) and _qualifies_previous(part.strip()):
+            if re.search(r"\d", pending) and _qualifies_previous(part.strip(), pending):
                 extended = re.fullmatch(r"(.+?)이며\s*변경될\s*수\s*있다", part.strip())
                 note = _ko.FOLLOWUP.fullmatch(extended[1] if extended else part.strip())
                 if note:

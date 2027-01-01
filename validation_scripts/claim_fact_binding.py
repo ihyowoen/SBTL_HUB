@@ -100,7 +100,7 @@ def facts(sentence):
             tuple(period_key(m) for m in PERIOD.finditer(local)),
             tuple(_EVENT.findall(local)), tuple(ko.polarity(local)),
             tuple(ko.condition(local) or ()), roles,
-            tuple(role for role in symbolic[i] if role[0] != "unresolved"),
+            tuple(symbolic[i]),
             tuple(relations[i]), qualifiers,
             tuple("".join(m[0].split()) for m in ko.RECURRENCE.finditer(local)),
         ))

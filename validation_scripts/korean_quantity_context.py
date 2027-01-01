@@ -33,6 +33,8 @@ _ARITHMETIC = {
     **dict.fromkeys("+＋", "add"),
 }
 
+_SIGNS = {**dict.fromkeys("-−－﹣", "-"), **dict.fromkeys("+＋﹢", "+")}
+
 
 def symbolic_roles(text, quantities):
     """Keep ranges and ordered operands attached without evaluating math."""
@@ -89,17 +91,20 @@ def symbolic_roles(text, quantities):
         if (i, "left") not in linked:
             pos = q.start
             wrappers = []
+            signed_group = False
+            # Walk the entire prefix inside out. A signed group can itself
+            # be the argument of a second unary operator.
             while pos:
                 char = text[pos - 1]
                 if char in _PAIRS:
                     wrappers.append(char)
+                elif char in _SIGNS and (wrappers or signed_group):
+                    signed_group = True
+                    roles[i].append(("unary", _SIGNS[char], (tuple(wrappers), edges.get(i))))
+                    wrappers.clear()
                 elif not char.isspace():
                     break
                 pos -= 1
-            if wrappers and pos and text[pos - 1] in "-−－﹣+＋﹢":
-                sign = "+" if text[pos - 1] in "+＋﹢" else "-"
-                scope = (tuple(wrappers), edges.get(i))
-                roles[i].append(("unary", sign, scope))
         # The other endpoint may be unsupported. Keep that uncertainty
         # local to the adjacent quantity, including open-ended intervals.
         for side, token in (("left", text[:q.start].rstrip()[-1:]),
@@ -109,7 +114,7 @@ def symbolic_roles(text, quantities):
             # An isolated Latin x may be the end of a word such as "max".
             # The lexer can suppress a number immediately after an ASCII x.
             multiplier = side == "right" and re.match(
-                r"[\s()（）\[\]{}]*[xXｘＸ×*＊]\s*(?:[(（\[{]|[+−-]?(?:\d|[.]\d))", text[q.end:])
+                r"[\s()（）\[\]{}]*[xXｘＸ×*＊][\s+＋﹢−－﹣-]*(?:[(（\[{]|\d|[.]\d)", text[q.end:])
             if multiplier:
                 roles[i].append(("unresolved-product", "".join(text[q.end:].split())))
             elif range_symbol(token) or (token in _ARITHMETIC and token not in "xXｘＸ"):
@@ -275,9 +280,13 @@ def basis_identity(text, quantities, i):
     pos = link.end()
     closing = []
     modifier = None
+    signs = []
     while pos < len(text):
         if text[pos] in _PAIRS:
             closing.append(_PAIRS[text[pos]])
+            pos += 1
+        elif text[pos] in _SIGNS:
+            signs.append((pos, _SIGNS[text[pos]]))
             pos += 1
         elif text[pos].isspace():
             pos += 1
@@ -287,7 +296,8 @@ def basis_identity(text, quantities, i):
             break
     factor = _FACTOR.match(text, pos)
     if not factor:
-        return None
+        # Never free the basis when a grouped or signed argument is opaque.
+        return "unresolved|" + text[end:] if closing or signs else None
     tail = factor.end()
     for expected in reversed(closing):
         while tail < len(text) and text[tail].isspace():
@@ -300,11 +310,13 @@ def basis_identity(text, quantities, i):
         value = quantities[i + 1]
         # Raw observations may include leading whitespace.
         start = value.start + len(value.raw) - len(value.raw.lstrip())
-        if value.end <= factor.end() and start >= pos:
+        if value.end <= factor.end() and start >= (signs[-1][0] if signs else pos):
+            # A directly attached sign is already part of the signal.
+            prefix += "".join(sign for offset, sign in signs if offset < start)
             prefix += "".join(text[pos:start].split())
             suffix = "".join(text[value.end:factor.end()].split())
             return prefix + "|" + value.signal + suffix
-    return prefix + "".join(factor[0].split())
+    return prefix + "".join(sign for _, sign in signs) + "".join(factor[0].split())
 
 
 def operators(text, quantities):

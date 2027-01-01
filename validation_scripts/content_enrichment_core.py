@@ -73,7 +73,7 @@ def _normalize_text(value):
     # Inspect each physical line before collapsing whitespace. Only strip a
     # spaced marker introducing prose, never a sign before a value or currency.
     text = re.sub(
-        r"^[^\S\r\n]*[-+>][^\S\r\n]+(?=[^\W\d_])"
+        r"^[^\S\r\n]*[-+>*][^\S\r\n]+(?=[^\W\d_])"
         r"(?!(?:USD|EUR|GBP|KRW|CNY|RMB|JPY|AUD|CAD|CHF|HKD|SGD)(?![A-Za-z]))",
         "", text, flags=re.IGNORECASE | re.MULTILINE,
     )

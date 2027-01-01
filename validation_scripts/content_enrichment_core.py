@@ -522,6 +522,7 @@ def _completed_change(left, right, suffix):
 def _ko_range_roles(clause, quantities):
     """Keep each alternative or interval endpoint attached to its peers."""
     roles = _ko.symbolic_roles(clause, quantities)
+    _ko.bind_parts(clause, quantities, roles)
     destinations = set()
     for i, q in enumerate(quantities):
         factor = _KO_FACTOR.match(clause, q.end)
@@ -570,6 +571,10 @@ def _ko_range_roles(clause, quantities):
 
 def _ko_clauses(text):
     for sentence in _KO_SENTENCE.split(text):
+        # A presentation comma directly after a partitive does not begin
+        # a new independent claim.
+        sentence = re.sub(r"((?:\d|원|달러|엔|톤|대|MW|MWh|%)\s*(?:중|가운데)(?:에서|에)?),\s+",
+                          r"\1 ", sentence)
         if _KO_CHOICE.search(sentence) or _ko.condition(sentence):
             # A comma can introduce the final option of a longer list.
             yield sentence

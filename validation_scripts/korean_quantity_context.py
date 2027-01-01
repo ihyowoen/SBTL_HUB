@@ -167,6 +167,26 @@ def polarity(text):
     return tuple(_term(m) for m in _POLARITY.finditer(text))
 
 
+_PARTITIVE = re.compile(r"\s*(?:중|가운데)(?:에서|에)?(?=$|[\s,\d])\s*,?\s*")
+
+
+def bind_parts(text, quantities, roles):
+    """Bind a numeric whole to its allocated part, including nested splits."""
+    for i, whole in enumerate(quantities):
+        marker = _PARTITIVE.match(text, whole.end)
+        if not marker:
+            continue
+        if i + 1 == len(quantities):
+            # A suppressed amount or a qualitative part is not the whole.
+            roles[i].append(("unresolved-part", text[marker.end():].strip()))
+            continue
+        part = quantities[i + 1]
+        label = text[marker.end():part.start].strip()
+        relation = (whole.signal, label, part.signal)
+        roles[i].append(("total", relation))
+        roles[i + 1].append(("part", relation))
+
+
 def condition(text):
     """Return an event-preserving guard, or None for unconditional prose."""
     markers = tuple(_term(m) for m in _CONDITIONS.finditer(text))

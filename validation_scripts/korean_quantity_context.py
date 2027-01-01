@@ -299,27 +299,41 @@ _FACTOR = re.compile(
 _PAIRS = {"(": ")", "（": "）", "[": "]", "{": "}"}
 
 
-def amount_span(text, q):
-    """Expand balanced groups and their signs, one enclosing layer at a time."""
+def _amount_context(text, q, lower, upper):
+    """Walk from one observation outward, preserving modifiers at each layer."""
     start, end = q.start, q.end
+    prefixes, suffixes = [], []
     while True:
+        # A qualifier may sit between the number and a delimiter or between
+        # two groups. Keep its wording and order before looking further out.
+        while (prefix := _BEFORE.search(text, lower, start)):
+            prefixes.append(_term(prefix))
+            start = prefix.start()
         left, right = start, end
-        while left and text[left - 1].isspace():
+        while left > lower and text[left - 1].isspace():
             left -= 1
-        while right < len(text) and text[right].isspace():
+        while right < upper and text[right].isspace():
             right += 1
-        if not left or right == len(text) or _PAIRS.get(text[left - 1]) != text[right]:
-            return start, end
+        while (suffix := _AFTER.match(text, right, upper)):
+            suffixes.append(_term(suffix))
+            end = right = suffix.end()
+            while right < upper and text[right].isspace():
+                right += 1
+        if left <= lower or right >= upper or _PAIRS.get(text[left - 1]) != text[right]:
+            return start, end, prefixes[::-1] + suffixes
         start, end = left - 1, right + 1
-        # Only step over signs attached to an already matched wrapper.
-        # This also exposes the next balanced wrapper in -(-(amount)).
-        while start:
+        # Only cross a sign after matching its complete argument.
+        while start > lower:
             pos = start
-            while pos and text[pos - 1].isspace():
+            while pos > lower and text[pos - 1].isspace():
                 pos -= 1
-            if not pos or text[pos - 1] not in _SIGNS:
+            if pos <= lower or text[pos - 1] not in _SIGNS:
                 break
             start = pos - 1
+
+
+def amount_span(text, q):
+    return _amount_context(text, q, 0, len(text))[:2]
 
 
 def basis_identity(text, quantities, i):
@@ -386,10 +400,7 @@ def operators(text, quantities):
     for i, q in enumerate(quantities):
         left = quantities[i - 1].end if i else 0
         right = quantities[i + 1].start if i + 1 < len(quantities) else len(text)
-        start, end = amount_span(text, q)
-        prefix = _BEFORE.search(text, left, start)
-        suffix = _AFTER.match(text[end:right].lstrip())
-        terms = [_term(m) for m in (prefix, suffix) if m]
+        start, end, terms = _amount_context(text, q, left, right)
         if q.currency_code or q.currency_symbol:
             before = _TAX_BEFORE.search(text[left:start])
             after = _TAX_AFTER.match(text[end:right])

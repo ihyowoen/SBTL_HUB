@@ -126,6 +126,12 @@ def korean_relations(text: str) -> Counter:
                 # SOV clauses, including its canonical negative stem.
                 negated = re.fullmatch(r"(.+?)하지\s+(?:않았다|않는다)", predicate)
                 predicate = "neg:" + negated[1] if negated else predicate
+                # Preserve literal object wording around a complete typed
+                # amount. Convert only the observed value, never a fragment.
+                observed = atoms.quantitative_observations(obj)
+                if len(observed) == 1 and observed[0].currency_code:
+                    value = observed[0]
+                    obj = (obj[:value.start], value.signal, obj[value.end:])
                 out[(subject, predicate, obj)] += 1
             else:
                 out[('relation:kr', subject, predicate, ordered_terms(obj), context)] += 1

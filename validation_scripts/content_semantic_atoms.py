@@ -398,7 +398,7 @@ _UNSAFE_PREFIX = re.compile(
     r"(?:[+\-−﹣－＋$€£¥₩<>≤≥≈~/\d]|\d[.,]|(?:USD|CAD|AUD|RMB|HKD|SGD|EUR|CNY|JPY|KRW|GBP|CHF)|연평균|월평균|평균|매년|각각|당|제)\s*$", re.IGNORECASE
 )
 _UNSAFE_SUFFIX = re.compile(
-    r"\s*(?:[+＋\-~=/]|[（(]\s*(?:[A-Za-z]{3}|[$€£¥₩])|[A-Za-z]{3}\b|(?:을|를)?\s*초과|이내)"
+    r"\s*(?:[+＋\-~=/]|[（(]\s*(?:[A-Za-z]{3}|[$€£¥₩])|[A-Za-z]{3}\b|(?:을|를)?\s*초과(?!이다)|이내)"
 )
 
 

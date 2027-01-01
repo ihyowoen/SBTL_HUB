@@ -13,6 +13,7 @@ from decimal import Decimal
 from typing import Mapping, Sequence
 
 from validation_scripts import content_semantic_atoms as _semantic_atoms
+from validation_scripts import korean_quantity_context as _ko
 
 VISIBLE_COPY_FIELDS = ("sub", "gate", "fact", "implication")
 
@@ -400,8 +401,8 @@ _KO_LIMIT = re.compile(
     r"넘지\s*않|초과하지\s*않|미만|이하|이상|초과|최대|최소|상한|하한|이내|"
     r"넘는|넘었|웃돌|밑돌|적어도|가량|수준|안팎|내외|(?<![가-힣])약(?=\s*\d)|(?<=원)대|(?<=달러)대"
 )
-_KO_NEGATION = re.compile(r"아니|아닌|않[았는다고을]|없[었는다고을음어지]|부인|않[으며아]|못했|불허|무산|취소")
 _KO_PHASE = re.compile(
+    r"지급|납부|집행(?!액)|수령|지출|상환|교부|청구|책정|배정|송금|"
     r"검토|제안|예정|예고|목표|계획|전망|예상|추정|가능|확정|승인|발표|체결|착공|준공|가동(?!률)|"
     r"출하|양산|준비|추진|예비|시행|보류|허가|완료|중단|중지|때문에|원인으로|실적|과거|현재|향후|내년|지난해|올해|누적|연간|월간|(?<![가-힣])연(?=\s*\d)|연평균|월평균|평균|"
     r"(?<=[원대톤])\s*(?:씩|당|짜리)|(?<![가-힣])각각"
@@ -439,8 +440,14 @@ def comparison_quote(text):
 
 def comparison_values(target, values):
     """Render once per quote, only for the consuming field's exact text."""
+    key = None
+    if target and re.search("[가-힣]", target):
+        key = _ko.comparison_key(target, _semantic_atoms.quantitative_observations(target))
     for value in values:
-        yield target if comparison_quote(value) == target else value
+        if key and key == _ko.comparison_key(value, _semantic_atoms.quantitative_observations(value)):
+            yield target
+        else:
+            yield target if comparison_quote(value) == target else value
 
 
 _KO_RECURRENCE = re.compile(
@@ -459,7 +466,7 @@ def _metric_clauses(clause):
     first = _KO_METRIC.search(parts[0])
     if not first or parts[0][:first.start()].strip():
         return (clause,)
-    if any(_KO_NEGATION.search(part) or _KO_RECURRENCE.search(part)
+    if any(_ko.polarity(part) or _KO_RECURRENCE.search(part)
            or _KO_DATE.search(part) or _KO_PHASE.search(part) for part in parts):
         return (clause,)
     if all(
@@ -478,7 +485,7 @@ def _ko_signature(clause):
     def terms(pattern):
         return tuple(re.sub(r"\s+", "", m[0]) for m in pattern.finditer(clause))
     limits = terms(_KO_LIMIT)
-    negative = terms(_KO_NEGATION)
+    negative = _ko.polarity(clause)
     phase = terms(_KO_PHASE) + terms(_KO_RECURRENCE)
     # Exclude only standalone introductory words, not facility name prefixes.
     actor_text = _KO_INTRO.sub("", clause.lstrip(), count=1)
@@ -559,7 +566,7 @@ def _ko_range_roles(clause, quantities):
 
 def _ko_clauses(text):
     for sentence in _KO_SENTENCE.split(text):
-        if _KO_CHOICE.search(sentence):
+        if _KO_CHOICE.search(sentence) or _ko.condition(sentence):
             # A comma can introduce the final option of a longer list.
             yield sentence
         else:
@@ -575,16 +582,18 @@ def _ko_contexts(text):
     for clause in _ko_clauses(text):
         if not clause.strip():
             continue
-        signature = _ko_signature(clause)
         quantities = _semantic_atoms.quantitative_observations(clause, include_temporal=True)
+        clause = _ko.canonical_comparison(clause, quantities)
+        signature = _ko_signature(clause)
         if not quantities:
-            yield None, signature
+            guard = _ko.condition(clause)
+            yield None, signature + ((guard, clause.strip()) if guard else None,)
         roles = _ko_range_roles(clause, quantities)
-        for index, q in enumerate(quantities):
+        for index, (q, operators) in enumerate(zip(quantities, _ko.operators(clause, quantities))):
             # Keep separate values attached to their position when the same
             # clause contains multiple metrics, owners or different bounds.
             ordered = len(signature[0]) > 1 or len(signature[3]) > 1 or len(signature[4]) > 1
-            yield q.signal, signature + (index if ordered else None, tuple(roles[index]))
+            yield q.signal, signature + (index if ordered else None, tuple(roles[index]), operators)
 
 
 def korean_claim_issues(field, text, quotes, dimension):

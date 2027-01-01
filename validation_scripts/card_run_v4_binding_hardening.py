@@ -290,7 +290,7 @@ DIMENSION_CANONICAL_SIGNAL_RES = {
     },
     "transmission_path": {
         "causal": re.compile(r"\b(?:because|due\s+to|therefore|driv(?:e|es|en)|lead(?:s|ing)?\s+to|impact(?:s|ed)?|affect(?:s|ed)?)\b|(?:때문|영향)", re.IGNORECASE),
-        "demand_supply": re.compile(r"\b(?:demand|supply|supply\s+chain)\b|(?:수요|공급|공급망)", re.IGNORECASE),
+        "demand_supply": re.compile(r"\b(?:demand|supply|supply\s+chain)\b|(?:수요|공급(?!가액))", re.IGNORECASE),
         "economics": re.compile(r"\b(?:pressure|cost|price|margin|procurement)\b|(?:압력|원가|비용|가격|마진|조달)", re.IGNORECASE),
     },
     "next_watchpoint": {
@@ -2626,6 +2626,7 @@ def _validate_changed_factual_grounding(
         )
 
     for field in actual_changed:
+        target = _visible_value_text(current_normalized.get(field))
         current_counts=_factual_claim_counter(
             _visible_value_text(current_normalized.get(field))
         )
@@ -2647,7 +2648,7 @@ def _validate_changed_factual_grounding(
         refs=_unique_evidence_refs_by_identity(refs,allowed_evidence_packages)
         evidence_counts=Counter()
         for ref in refs:
-            for evidence_text in allowed_evidence_texts.get(ref,[]):
+            for evidence_text in _content_core.comparison_values(target, allowed_evidence_texts.get(ref, [])):
                 evidence_counts.update(_factual_claim_counter(evidence_text))
         missing={
             token:count
@@ -2665,7 +2666,7 @@ def _validate_changed_factual_grounding(
         introduced_predicate_pairs=predicate_pairs-upstream_predicate_pairs
         evidence_predicate_pairs=Counter()
         for ref in refs:
-            for evidence_text in allowed_evidence_texts.get(ref,[]):
+            for evidence_text in _content_core.comparison_values(target, allowed_evidence_texts.get(ref, [])):
                 evidence_predicate_pairs.update(_factual_predicate_subject_counter(evidence_text))
         unresolved = {str(pair): count for pair, count in introduced_predicate_pairs.items()
                       if isinstance(pair, tuple) and pair and pair[0] == "relation:unresolved"}
@@ -2690,7 +2691,7 @@ def _validate_changed_factual_grounding(
         if introduced_location_pairs:
             evidence_location_pairs=Counter()
             for ref in refs:
-                for evidence_text in allowed_evidence_texts.get(ref,[]):
+                for evidence_text in _content_core.comparison_values(target, allowed_evidence_texts.get(ref, [])):
                     evidence_location_pairs.update(_factual_location_pair_counter(evidence_text))
             missing_location_pairs=introduced_location_pairs-evidence_location_pairs
             if missing_location_pairs:
@@ -2710,7 +2711,7 @@ def _validate_changed_factual_grounding(
         if introduced_pairs:
             evidence_pairs=Counter()
             for ref in refs:
-                for evidence_text in allowed_evidence_texts.get(ref,[]):
+                for evidence_text in _content_core.comparison_values(target, allowed_evidence_texts.get(ref, [])):
                     evidence_pairs.update(_factual_quantitative_pair_counter(evidence_text))
             missing_pairs={
                 pair:count
@@ -2738,7 +2739,7 @@ def _validate_changed_factual_grounding(
             metric_refs = _content_core.dimension_field_refs(metric_entry).get(field, [])
             evidence_metric = Counter()
             for ref in _unique_evidence_refs_by_identity(metric_refs, allowed_evidence_packages):
-                for text in allowed_evidence_texts.get(ref, []):
+                for text in _content_core.comparison_values(target, allowed_evidence_texts.get(ref, [])):
                     evidence_metric.update(metric_counter(text))
             missing_metric = metric_added - evidence_metric
             if missing_metric:
@@ -2796,7 +2797,15 @@ def _dimension_evidence_grounding_issues(
                 for key, values in _state_subject_strength_occurrences(text).items():
                     visible_strengths.setdefault(key, []).extend(values)
         for ref in refs:
-            for text in allowed_evidence_texts.get(ref, []):
+            # Aggregate occurrence budgets count each quote once, even when
+            # different fields consume different language renderings.
+            targets = {_visible_value_text(normalized[f]) for f in field_names if ref in field_refs[f]}
+            for raw in allowed_evidence_texts.get(ref, []):
+                projected = _content_core.comparison_quote(raw)
+                # Select one rendering even when multiple paraphrases cite the same quote.
+                text = projected if projected in targets else next(
+                    (t for t in sorted(targets) if _content_core.translated_target(t, projected)), raw
+                )
                 evidence_counts.update(_signal_counter(dimension, text))
                 if dimension == "changed_state":
                     for key, values in _state_subject_strength_occurrences(text).items():
@@ -2807,8 +2816,21 @@ def _dimension_evidence_grounding_issues(
         )
 
     for field in fields:
+        target = _visible_value_text(normalized[field])
+
+        def field_quotes(ref):
+            return _content_core.comparison_values(target, allowed_evidence_texts.get(ref, []))
+
         if scoped:
             issues = observed([field], field_refs[field], False)
+            if issues:
+                return issues
+        if dimension in ("quantitative_anchor", "changed_state"):
+            quotes = [text for ref in _unique_evidence_refs_by_identity(
+                field_refs[field], allowed_evidence_packages)
+                for text in field_quotes(ref)]
+            issues = _content_core.korean_claim_issues(
+                field, _content_core.visible_claim_text(row_06.get(field), target), quotes, dimension)
             if issues:
                 return issues
         counters = []
@@ -2827,7 +2849,7 @@ def _dimension_evidence_grounding_issues(
             required = pair_counter(_visible_value_text(normalized[field]))
             evidence_pairs = Counter()
             for ref in _unique_evidence_refs_by_identity(field_refs[field], allowed_evidence_packages):
-                for text in allowed_evidence_texts.get(ref, []):
+                for text in field_quotes(ref):
                     evidence_pairs.update(pair_counter(text))
             missing = required - evidence_pairs
             if missing:
@@ -2841,6 +2863,21 @@ def _dimension_evidence_grounding_issues(
     if scoped:
         fields = _content_core.distinct_visible_fields(normalized, fields)
     refs = [ref.strip() for ref in entry.get("evidence_refs", [])]
+    if dimension == "quantitative_anchor" and len(fields) > 1:
+        requests = []
+        for field in fields:
+            target = _visible_value_text(normalized[field])
+            evidence = []
+            for ref in _unique_evidence_refs_by_identity(field_refs[field], allowed_evidence_packages):
+                identity = _evidence_ref_identity(ref, allowed_evidence_packages)
+                key = ("package", identity) if identity is not None else ("ref", ref)
+                for i, quote in enumerate(_content_core.comparison_values(
+                        target, allowed_evidence_texts.get(ref, []))):
+                    evidence.append(((key, i), quote))
+            requests.append((field, _content_core.visible_claim_text(row_06.get(field), target), evidence))
+        issues = _content_core.shared_occurrence_issues(requests)
+        if issues:
+            return issues
     return observed(fields, refs, no_change)
 
 
@@ -2998,7 +3035,7 @@ def _validate_substantive_dimension_delta(
             evidence_counts=Counter()
             evidence_strength_occurrences={}
             for ref in refs:
-                for evidence_text in allowed_evidence_texts.get(ref,[]):
+                for evidence_text in _content_core.comparison_values(current_field_text, allowed_evidence_texts.get(ref, [])):
                     evidence_counts.update(_signal_counter(dimension,evidence_text))
                     if dimension=="changed_state":
                         for signal,strengths in _signal_strength_occurrences(
@@ -3021,7 +3058,7 @@ def _validate_substantive_dimension_delta(
                 })
                 evidence_boundary_pairs=Counter()
                 for ref in refs:
-                    for evidence_text in allowed_evidence_texts.get(ref,[]):
+                    for evidence_text in _content_core.comparison_values(current_field_text, allowed_evidence_texts.get(ref, [])):
                         evidence_boundary_pairs.update(
                             _boundary_subject_counter(evidence_text)
                         )
@@ -3041,7 +3078,7 @@ def _validate_substantive_dimension_delta(
                 )
                 evidence_subject_occurrences={}
                 for ref in refs:
-                    for evidence_text in allowed_evidence_texts.get(ref,[]):
+                    for evidence_text in _content_core.comparison_values(current_field_text, allowed_evidence_texts.get(ref, [])):
                         for key,strengths in _state_subject_strength_occurrences(
                             evidence_text
                         ).items():

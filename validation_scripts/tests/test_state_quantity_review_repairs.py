@@ -211,14 +211,17 @@ class QuantityReviewRepairs(unittest.TestCase):
             full(chain_for('투자 규모는 5억이다.', '투자 규모는 500000000이다.', '투자 규모는 500000000이다.'))
 
     def test_f04_unimplemented_scale_composition_is_explicit_not_partial(self):
-        for amount in ('6십억원', '6십만원', '5백억원', '2천억원',
-                       '1조 2000억원', '1조 2000억'):
+        for amount, expected in (('6십억원','6000000000'), ('6십만원','600000'),
+                                 ('5백억원','50000000000'), ('2천억원','200000000000'),
+                                 ('1조 2000억원','1200000000000')):
+            self.assertEqual(atoms.quantitative_signals(amount), (expected + ' krw',))
+        for amount in ('1조 2000억', '6십억원씩', '1억 2조원'):
             with self.subTest(amount=amount):
                 self.assertTrue(atoms.unsupported_quantity_spans(amount))
                 self.assertFalse(atoms.quantitative_signals(amount))
 
     def test_f04_both_paths_report_coverage_without_claiming_to_parse_compound(self):
-        text = '용량은 20 MW이다. 매출은 6십억원이다.'
+        text = '용량은 20 MW이다. 매출은 연평균 6십억원이다.'
         chain = chain_for(PRIOR, text, text)
         with self.assertRaisesRegex(binding.Blocked, 'C06.QUANTITY.UNSUPPORTED'): full(chain)
         findings = stage._content_enrichment_audit_findings(chain['0.6'][0], 'control')
@@ -303,7 +306,7 @@ class RepairedStateStandaloneCli(unittest.TestCase):
             with self.subTest(quote=quote):
                 rc,payload = self.run_cli(chain_for(PRIOR,current,quote))
                 self.assertEqual(rc,expected,payload)
-        compound = '용량은 20 MW이다. 매출은 6십억원이다.'
+        compound = '용량은 20 MW이다. 매출은 연평균 6십억원이다.'
         rc,payload = self.run_cli(chain_for(PRIOR,compound,compound))
         self.assertEqual(rc,1,payload)
         self.assertIn('C06.QUANTITY.UNSUPPORTED',[i.get('rule_id') for i in payload['findings']])

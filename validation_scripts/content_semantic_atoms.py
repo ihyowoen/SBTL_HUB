@@ -8,7 +8,7 @@ Evidence authority and entity/metric/argument binding remain caller contracts.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 # Share the suffix boundary between extraction and whole-expression coverage;
 # case particles such as '5억의' must not erase the scale on either path.
@@ -363,7 +363,7 @@ _KOREAN_COMPOUND_COVERAGE = (
 )
 
 
-def unsupported_quantity_spans(text):
+def _raw_unsupported_spans(text):
     spans = []
     for match in _KOREAN_MONEY_EXPRESSION.finditer(text):
         whole = match.group(0)
@@ -382,15 +382,101 @@ def unsupported_quantity_spans(text):
     return tuple(sorted(spans))
 
 
+# Only decimal integers followed by a declared unit are composable. Never
+# consume a prefix of a malformed group, another currency, or a per-unit rate.
+_KO_UNITS = {"t lce": "t_lce", "톤 lce": "t_lce", "톤": "t", "t": "t", "대": "대", "대분": "대분"}
+_KO_MONEY = {**KOREAN_CURRENCY, "즈워티": "pln"}
+_KO_NUMBER = r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)"
+_KO_PART = re.compile(r"(" + _KO_NUMBER + r")\s*([천백십]?[만억조]|[천백십])")
+_KO_AMOUNT = re.compile(
+    r"(?<![\w.,])(?P<parts>(?:" + _KO_PART.pattern + r"\s*){1,4})"
+    r"(?P<last>" + _KO_NUMBER + r")?\s*(?P<unit>즈워티|대분|달러|유로|위안|엔|원|(?:톤|t)[^\S\r\n]+(?i:LCE)|톤|대|t)"
+    r"(?P<band>대)?(?=$|[^\w/]|입니다(?=$|[.?!\s])|이다|다(?:$|[.?!])|로|라고|이며|이고|였다|으로|에서|까지|부터|보다|"
+    r"일\s*(?:것|거|수|듯|지도)|(?:중|가운데)(?:에서|에)?(?=[\s,\d])|[이가을를은는의에도과와])"
+)
+_KO_PLAIN_UNIT = re.compile(r"\s*(대분|대|톤[^\S\r\n]+(?i:LCE)|톤|즈워티)(?=$|[^\w]|이다|다(?:$|[.?!])|로|라고|이며|이고|[이가을를은는의에도과와])")
+_UNSAFE_PREFIX = re.compile(
+    r"(?:[+\-−﹣－＋$€£¥₩<>≤≥≈~/\d]|\d[.,]|(?:USD|CAD|AUD|RMB|HKD|SGD|EUR|CNY|JPY|KRW|GBP|CHF)|연평균|월평균|평균|매년|각각|당|제)\s*$", re.IGNORECASE
+)
+# Only an entire unambiguous VAT annotation is not a currency code.
+_VAT_NOTE = re.compile(r"\s*[（(]\s*VAT\s*(?:[은는이가]\s*)?(?:별도|미포함|불포함|제외|포함)\s*[)）]", re.I)
+_UNSAFE_SUFFIX = re.compile(
+    r"\s*(?:[+＋\-~=/]|[（(]\s*(?:[A-Za-z]{3}|[$€£¥₩])|[A-Za-z]{3}\b|(?:을|를)?\s*초과(?!이다)|이내)"
+)
+
+
+def _composed_quantities(text):
+    for match in _KO_AMOUNT.finditer(text):
+        if len(match[0]) > 120:
+            continue
+        unit = " ".join(match["unit"].lower().split())
+        if match["band"] and unit not in _KO_MONEY:
+            continue
+        parts = list(_KO_PART.finditer(match["parts"]))
+        # Do not replace the existing single-scale currency parser.
+        if (len(parts) == 1 and parts[0][2] in KOREAN_SCALE
+                and not match["last"] and not match["band"] and unit in KOREAN_CURRENCY):
+            continue
+        note = _VAT_NOTE.match(text, match.end()) if unit in _KO_MONEY else None
+        suffix_start = note.end() if note else match.end()
+        if (_UNSAFE_PREFIX.search(text[max(0, match.start() - 64):match.start()].rstrip())
+                or _UNSAFE_SUFFIX.match(text, suffix_start)):
+            continue
+        total, previous = 0, None
+        for part in parts:
+            scale = sum(KOREAN_SCALE[c] for c in part[2])
+            value = int(part[1].replace(",", "")) * 10 ** scale
+            if previous is not None and (scale >= previous or value >= 10 ** previous):
+                break
+            previous = scale
+            total += value
+        else:
+            tail = int((match["last"] or "0").replace(",", ""))
+            if tail >= 10 ** previous:
+                continue
+            yield QuantityObservation(
+                match.start(), match.end(), match[0], "band:" if match["band"] else "",
+                "", str(total + tail), "", "", _KO_MONEY.get(unit, ""),
+                _KO_UNITS.get(unit, ""), "",
+            )
+
+
+def _unresolved_spans(text, composed):
+    # Merge overlapping coverage before exempting only complete parses.
+    spans = []
+    for start, end, _ in _raw_unsupported_spans(text):
+        if spans and start < spans[-1][1]:
+            start, end = spans[-1][0], max(end, spans.pop()[1])
+        spans.append((start, end, text[start:end]))
+    return tuple(s for s in spans if not any(
+        q.start <= s[0] and q.end >= s[1] for q in composed
+    ))
+
+
+def unsupported_quantity_spans(text):
+    return _unresolved_spans(text, tuple(_composed_quantities(text)))
+
+
 def quantitative_observations(text, *, include_temporal=False):
-    unsupported = unsupported_quantity_spans(text)
+    composed = tuple(_composed_quantities(text))
+    unsupported = _unresolved_spans(text, composed)
     temporal = () if include_temporal else temporal_period_spans(text)
-    return tuple(
-        quantity_from_match(match)
-        for match in QUANT_SIGNAL_RE.finditer(text)
-        if not _overlaps_any_span(match.start(), match.end(), unsupported)
-        and not _overlaps_any_span(match.start(), match.end(), temporal)
-    )
+    covered = tuple((q.start, q.end, q.raw) for q in composed)
+    result = [q for q in composed if not _overlaps_any_span(q.start, q.end, unsupported + temporal)]
+    for match in QUANT_SIGNAL_RE.finditer(text):
+        if _overlaps_any_span(match.start(), match.end(), unsupported + temporal + covered):
+            continue
+        q = quantity_from_match(match)
+        if q.unit == "t" and (match.group("generic_unit") or "").lower() == "lce":
+            q = replace(q, unit="t_lce")
+        extra = _KO_PLAIN_UNIT.match(text, q.end)
+        if extra and not (q.unit or q.currency_code or q.currency_symbol or q.magnitude):
+            end = extra.end()
+            q = replace(q, end=end, raw=text[q.start:end], unit=_KO_UNITS.get(" ".join(extra[1].lower().split()), ""),
+                        currency_code=_KO_MONEY.get(extra[1], ""))
+        result.append(q)
+    return tuple(sorted(result, key=lambda q: q.start))
+
 
 
 def quantitative_signals(text):

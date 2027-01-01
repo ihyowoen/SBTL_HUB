@@ -8,12 +8,15 @@ ambiguous new pronoun relations are returned as unresolved, not guessed.
 """
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from dataclasses import dataclass
 from typing import Callable, Iterable
 
 from validation_scripts import content_semantic_atoms as atoms
+from validation_scripts.korean_quantity_context import metric_name, realized_action
+from validation_scripts.period_facts import PERIOD, bind_period_facts, period_key
 
 
 @dataclass(frozen=True)
@@ -113,7 +116,7 @@ def korean_relations(text: str) -> Counter:
     """Subject-object-predicate retains intervening quantities, not a token bag."""
     out = Counter()
     for clause in clauses(text):
-        match = _KR_OBJECT.fullmatch(clause.text)
+        match = _KR_OBJECT.fullmatch(realized_action(clause.text))
         if match is None:
             trailing = _KR_TRAILING_QUANTITY.fullmatch(clause.text)
             if trailing and atoms.QUANT_SIGNAL_RE.match(trailing['context']):
@@ -126,6 +129,16 @@ def korean_relations(text: str) -> Counter:
                 # SOV clauses, including its canonical negative stem.
                 negated = re.fullmatch(r"(.+?)하지\s+(?:않았다|않는다)", predicate)
                 predicate = "neg:" + negated[1] if negated else predicate
+                # Preserve literal object wording around a complete typed
+                # amount. Convert only the observed value, never a fragment.
+                observed = atoms.quantitative_observations(obj)
+                if len(observed) == 1 and observed[0].currency_code:
+                    value = observed[0]
+                    # The plain-number lexer may own adjacent whitespace
+                    # while the composed lexer starts at the first digit.
+                    obj = "quantity:" + json.dumps(
+                        [" ".join(obj[:value.start].split()), value.signal,
+                         " ".join(obj[value.end:].split())], ensure_ascii=False)
                 out[(subject, predicate, obj)] += 1
             else:
                 out[('relation:kr', subject, predicate, ordered_terms(obj), context)] += 1
@@ -463,7 +476,7 @@ _METRIC_KOREAN_PERIOD_VALUE = (
 _METRIC_TEMPORAL_OPERATOR = r'in|for|during|since|until|by|through|as\s+of|from'
 _METRIC = re.compile(
     r'(?<![A-Za-z가-힣])(?P<metric>capacity|output|revenue|profit|sales|investment|cost|margin|'
-    r'용량|출력|매출|이익|판매량|투자액|비용|마진)'
+    r'용량|출력|매출액|매출|이익|판매량|투자액|비용|마진)'
     r'(?:은|는|이|가)?\s*'
     r'(?:(?P<post_operator>' + _METRIC_TEMPORAL_OPERATOR + r')\s+'
     r'(?P<post_period>' + _METRIC_PERIOD_VALUE + r')\s*'
@@ -484,6 +497,8 @@ def _canonical_metric_period(raw: str) -> str:
 
 def _canonical_metric_observation(operator: str, raw: str) -> str:
     phrase=((operator or '').strip() + ' ' + str(raw or '').strip()).strip()
+    if not operator and (date := PERIOD.fullmatch(phrase)):
+        return _canonical_metric_period(period_key(date))
     observations=atoms.temporal_period_observations(phrase)
     if observations:
         return observations[0][2]
@@ -1209,7 +1224,7 @@ def _bounded_korean_metric_occurrences(clause_text: str, clause_start: int = 0):
         key=(
             'metric:quantity',
             current_subject,
-            match['metric'].casefold(),
+            metric_name(match['metric'].casefold()),
             period,
             quantity.signal,
         )
@@ -1225,12 +1240,22 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
     for clause in clauses(text):
         context=None
         previous_quantity_end=None
-        for quantity in atoms.quantitative_observations(clause.text):
+        # A period preceding the next amount is not a suffix of the current one.
+        explicit = {(f.value.end, f.value.signal): f for f in bind_period_facts(clause.text, allow_single=True)}
+        # Keep offsets in the original clause, including repeated spaces.
+        scope_end = next(iter(explicit.values())).period_span[0] if explicit else None
+        # Months and quarters may also lex as unitless quantities. Once
+        # the entire list binds, only its value spans are metric objects.
+        values = (tuple(f.value for f in explicit.values()) if explicit
+                  else atoms.quantitative_observations(clause.text))
+        for quantity in values:
+            pair = explicit.get((quantity.end, quantity.signal))
+            bound_period = pair.period if pair else None
             prefix=clause.text[:quantity.start]
-            match=_METRIC.search(prefix)
+            match=_METRIC.search(clause.text[:scope_end] if pair else prefix)
             period=''
             if match:
-                metric=match['metric'].casefold()
+                metric=metric_name(match['metric'].casefold())
                 subjects=subjects_for_span(
                     text,clause.start+match.start(),clause.start+quantity.end
                 )
@@ -1273,7 +1298,9 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
                 context=(metric,tuple(subjects))
             else:
                 carry=_COORDINATED_METRIC_PERIOD.search(prefix)
-                if carry and context is not None:
+                if bound_period and context is not None:
+                    metric,subjects=context
+                elif carry and context is not None:
                     metric,subjects=context
                     period=_canonical_metric_observation(
                         carry.groupdict().get('operator') or '',carry['period']
@@ -1289,7 +1316,9 @@ def metric_quantity_relations(text: str, subjects_for_span: Callable) -> Counter
                     previous_quantity_end=quantity.end
                     continue
 
-            if not period:
+            if bound_period:
+                period=_canonical_metric_period(bound_period)
+            elif not period:
                 period=_period_after_quantity(clause.text,quantity.end)
             for subject in subjects:
                 key=('metric:quantity',subject,metric,period,quantity.signal)

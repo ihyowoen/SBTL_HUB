@@ -490,6 +490,13 @@ def _metric_clauses(clause):
            and len(_semantic_atoms.quantitative_observations(part)) == 1
            for part in parts):
         return parts
+    # Only split independent topics. Bind each limit within its own part,
+    # never move a shared limit or condition to another observation.
+    if not _ko.condition(clause) and all(_KO_LIMIT.search(part) for part in parts):
+        groups = [_binding.facts(part) for part in parts]
+        if (all(len(g) == 1 and g[0].label for g in groups)
+                and len({g[0].label for g in groups}) == len(parts)):
+            return parts
     first = _KO_METRIC.search(parts[0])
     if not first or parts[0][:first.start()].strip():
         return (clause,)
@@ -629,6 +636,14 @@ def _period_contexts(sentence):
     facts = bind_period_facts(sentence)
     if not facts:
         return ()
+    if not (_ko.condition(sentence) or _KO_LIMIT.search(sentence) or _ko.polarity(sentence)):
+        # Emit each intact pair exactly once. Single sentences and lists now
+        # consume the same observations, independent of the other side.
+        result = []
+        for fact in facts:
+            pair = fact.subject_metric + " " + sentence[fact.period_span[0]:fact.value.end]
+            result.extend(_ko_contexts(pair))
+        return tuple(result)
     signature = _ko_signature(sentence)
     quantities = tuple(q for fact in facts for q, _ in fact.observations())
     roles = _ko_range_roles(sentence, quantities)
@@ -693,25 +708,6 @@ def _sentence_facts(text):
                         for fact in _binding.facts(clause))
 
 
-def _period_witnesses(text, quote):
-    # Only project a single complete pair from an unqualified list.
-    # Keep the original quote for every other validator and occurrence budget.
-    target = _normalize_text(text).strip().rstrip(".。")
-    requested = bind_period_facts(target, allow_single=True)
-    if len(requested) != 1:
-        return
-    claim = requested[0]
-    for sentence in _KO_SENTENCE.split(_normalize_text(quote)):
-        for fact in bind_period_facts(sentence):
-            if (fact.subject_metric, fact.period, fact.value.signal) != (
-                    claim.subject_metric, claim.period, claim.value.signal):
-                continue
-            if _ko.condition(sentence) or _KO_LIMIT.search(sentence) or _ko.polarity(sentence):
-                continue
-            start = fact.period_span[0]
-            yield fact.subject_metric + " " + sentence[start:fact.value.end]
-
-
 def korean_claim_issues(field, text, quotes, dimension):
     if not quotes:
         return []
@@ -732,11 +728,9 @@ def korean_claim_issues(field, text, quotes, dimension):
                 f"C06.KO.EDITORIAL_REVIEW: {field} incompatible fact attribution ({fact.signal})",
             )]
     evidence = {}
-    for raw in quotes:
-        projected = () if symbols_only else tuple(_period_witnesses(text, raw))
-        for quote in projected or (raw,):
-            for signal, signature in _ko_contexts(quote, symbols_only=symbols_only):
-                evidence.setdefault(signal, []).append(signature)
+    for quote in quotes:
+        for signal, signature in _ko_contexts(quote, symbols_only=symbols_only):
+            evidence.setdefault(signal, []).append(signature)
     for signal, signature in _ko_contexts(text, symbols_only=symbols_only):
         if signal is None:
             if dimension != "changed_state" or not (signature[1] or signature[2]):

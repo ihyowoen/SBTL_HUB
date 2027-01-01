@@ -74,7 +74,10 @@ def symbolic_roles(text, quantities):
             if (i, side) in linked:
                 continue
             # An isolated Latin x may be the end of a word such as "max".
-            if range_symbol(token) or (token in _ARITHMETIC and token not in "xXｘＸ"):
+            # The lexer can suppress a number immediately after an ASCII x.
+            multiplier = side == "right" and re.match(
+                r"\s*[xXｘＸ]\s*[+−-]?(?:\d|[.]\d)", text[q.end:])
+            if multiplier or range_symbol(token) or (token in _ARITHMETIC and token not in "xXｘＸ"):
                 roles[i].append(("unresolved", text))
     return roles
 

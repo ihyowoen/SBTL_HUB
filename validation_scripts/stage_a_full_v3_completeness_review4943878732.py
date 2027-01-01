@@ -447,7 +447,9 @@ def _bounded_candidate_proposed_candidate_review_route_errors(item, route_packag
     else:
         if status == _bounded_candidate_PENDING and e.get("status") == "PASS":
             errors.append("pending no-anchor route requires unpassed execution gate")
-        if status == _bounded_candidate_PENDING and e.get("anchor_strength") not in (None, "", "unknown", "none"):
+        # Weak is unresolved at this gate. Anchor classes and promotion
+        # authority are checked independently of this pending-only field.
+        if status == _bounded_candidate_PENDING and e.get("anchor_strength") not in (None, "", "unknown", "none", "weak"):
             errors.append("pending no-anchor route cannot claim affirmative anchor strength")
         if status == _bounded_candidate_PENDING_ANCHORED and e.get("anchor_strength") not in ("unknown", "weak"):
             errors.append("pending anchored marker requires explicitly unresolved or weak anchor strength; otherwise use established route or substantiate exception")

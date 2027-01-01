@@ -62,7 +62,8 @@ def _scope(sentence, q, left, right, start, end, label, pair, previous):
     tail = _ENDING.sub("", tail).strip()
     if (previous and sentence[previous.end:q.start].strip() == "에서"
             and ko.completed_change(previous, q, tail)):
-        _, tail = ko.split_caveat(tail)
+        _, notes = ko.split_caveat(tail)
+        tail = "".join(f"({note})" for note in notes)
     return ko.scope_terms(before, tail, label["label"] if label else "")
 
 

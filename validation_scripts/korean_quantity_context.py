@@ -310,14 +310,22 @@ FOLLOWUP = re.compile(
     r"(?:(?:단|다만|참고로)[,，]?\s*)?(?:(?:이|해당|위)\s*(?:금액|수치|값)[은는]\s*)?"
     r"(?P<note>" + _CAVEAT + r")(?:이다|입니다|다|임)?"
 )
-_ATTACHED = re.compile(r"[(（](?P<note>" + _CAVEAT + r")[)）]$")
+_ATTACHED = re.compile(r"[(（](?P<note>" + _CAVEAT + r"|변경될 수 있다)[)）]$")
 
 
 def split_caveat(text):
-    match = _ATTACHED.search(text.strip())
-    if match:
-        return text.strip()[:match.start()].strip(), match["note"]
-    return text.strip(), ""
+    predicate = text.strip()
+    notes = []
+    while (match := _ATTACHED.search(predicate)):
+        notes.append(match["note"])
+        predicate = predicate[:match.start()].rstrip()
+    return predicate, tuple(reversed(notes))
+
+
+def realized_action(text):
+    """Remove only attribution for an explicitly completed investment."""
+    return re.sub(r"^계약에\s*따라\s+(?=[가-힣A-Za-z]+[은는이가]\s+[\d,억만천원 ]+을\s*투자했다[.]?$)",
+                  "", text)
 
 
 _KO_COMPLETED_CHANGE = re.compile(
@@ -486,8 +494,11 @@ def scoped_operators(text, quantities):
             after = _TAX_AFTER.match(tail)
             # A completed change may carry the same tax note as its
             # projected destination. Consume it only after typing the note.
-            _, note = split_caveat(tail)
-            projected_tax = (_TAX_AFTER.fullmatch(note) if note and i
+            predicate, notes = split_caveat(tail)
+            if not predicate and len(notes) > 1:
+                # Compare the complete ordered annotation sequence as scope.
+                after = None
+            projected_tax = (_TAX_AFTER.fullmatch(notes[0]) if len(notes) == 1 and i
                              and text[left:q.start].strip() == "에서"
                              and completed_change(quantities[i - 1], q, tail) else None)
             for tax in (before, after, projected_tax):

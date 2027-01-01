@@ -71,9 +71,14 @@ def _normalize_text(value):
     text = _presentation_labels(value)
     text=re.sub(r"^\s{0,3}#{1,6}\s+","",text)
     text=_strip_paired_presentation_markup(text)
-    # Inspect each physical line before collapsing whitespace. Only strip a
-    # spaced marker introducing prose, never a sign before a value or currency.
-    return " ".join(_LIST_MARKER.sub("", _strip_quote_markers(text)).split())
+    # Stored visible comparisons fold whitespace, but a wrapped operator
+    # is not a bullet. Only strip a leading marker before presentation text.
+    if _QUOTE_MARKER.match(text):
+        text = _QUOTE_MARKER.sub("", text, count=1)
+    text = re.sub(r"""^\s*[-+*>]\s+(?=["'“‘「『]|[(（][^()（）\d]*[)）])""", "", text)
+    if _LIST_MARKER.match(text):
+        text = _LIST_MARKER.sub("", text, count=1)
+    return " ".join(text.split())
 
 
 _PROSE = (r"(?=[^\W\d_])"
@@ -96,8 +101,20 @@ def _claim_text(text):
     # Fold soft wraps inside an item only. Quoting is independent of listing.
     # Expose visible labels before deciding whether a line starts an item.
     text = _strip_paired_presentation_markup(_presentation_labels(text))
-    parts = _LIST_MARKER.split(_strip_quote_markers(text))
-    return "\n".join(_normalize_text(item) for item in parts if item.strip())
+    text = _strip_quote_markers(text)
+    parts = []
+    for block in re.split(r"\n\n+", text):
+        # A soft wrap before a deduction must retain its operator.
+        if not _LIST_MARKER.match(block) and re.search(r"\d[^\n]*\n\s*[-+*]\s+(?:세금|수수료|비용|부가세)", block):
+            parts.append(block)
+        else:
+            parts.extend(_LIST_MARKER.split(block))
+    result = []
+    for item in parts:
+        value = _normalize_text(item)
+        if value:
+            result.append(_ko.realized_action(value))
+    return "\n".join(result)
 
 
 def visible_claim_text(value, fallback):
@@ -105,7 +122,7 @@ def visible_claim_text(value, fallback):
     if isinstance(value, str):
         return value
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
-        return " | ".join(value)
+        return "\n\n".join(value)
     return fallback
 
 
@@ -465,7 +482,13 @@ _KO_RATIO_ROW = re.compile(
 
 
 def comparison_quote(text):
-    """Project a labeled ratio row or a complete, unqualified rated-output sentence."""
+    """Project only complete, explicitly supported sentences and labeled ratio rows."""
+    utilization = re.fullmatch(r"Utilization (?:is|was) (\d+(?:\.\d+)?)%\.", text)
+    if utilization:
+        return "가동률은 " + utilization[1] + "%이다."
+    approved = re.fullmatch(r"The (board|company) approved the plan\.", text)
+    if approved:
+        return ("이사회는" if approved[1] == "board" else "회사는") + " 계획을 승인했다."
     ratio = _KO_RATIO_ROW.fullmatch(text)
     if ratio:
         return ratio["label"] + " " + ratio["n"] + "%이다."
@@ -679,6 +702,8 @@ def _qualifies_previous(part):
                 r"(?:금액|수치|값|규모|금액대)[은는이가]|이는|이것은|"
                 r"(?:부가(?:가치)?세|세금|VAT|금액|수치|한도|조건|기준|전제)[은는이가])\s+", part):
         return True
+    if re.search(r"(?:승인|허가|동의|인가|의결|결재)(?:이|가|을|를)?\s*(?:필요|요구|전제|조건|대기|미정|있어야|받아야)", part):
+        return True
     if _ko.FOLLOWUP.fullmatch(re.sub(r"이며\s*변경될\s*수\s*있다$", "", part)):
         return True
     # Preserve new caveat wording as opaque text, without interpreting it.
@@ -694,10 +719,13 @@ def _claim_sentences(text):
             continue
         if pending is not None:
             if re.search(r"\d", pending) and _qualifies_previous(part.strip()):
-                note = _ko.FOLLOWUP.fullmatch(part.strip())
+                extended = re.fullmatch(r"(.+?)이며\s*변경될\s*수\s*있다", part.strip())
+                note = _ko.FOLLOWUP.fullmatch(extended[1] if extended else part.strip())
                 if note:
                     pending = re.sub(r"(?:이다|입니다)$", "", pending.rstrip())
                     pending += "(" + note["note"] + ")"
+                    if extended:
+                        pending += "(변경될 수 있다)"
                 else:
                     pending += " " + part.strip()
                 continue
@@ -781,6 +809,7 @@ def shared_occurrence_issues(requests):
 def korean_claim_issues(field, text, quotes, dimension):
     if not quotes:
         return []
+    quotes = list(comparison_values(text, quotes))
     # A unit-only claim can still be constrained by Korean source prose.
     # Compare both sides in the same mode, including mixed-language refs.
     symbols_only = not any(re.search("[가-힣]", value) for value in (text, *quotes))

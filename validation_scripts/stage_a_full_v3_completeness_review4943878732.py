@@ -392,6 +392,72 @@ def _validate_partition_specific_review_fields(
                 )
 
 
+_bounded_candidate_PENDING = "pending_bounded_review_no_anchor"
+_bounded_candidate_PENDING_ANCHORED = "pending_bounded_review_anchor_unresolved"
+_bounded_candidate_ANCHOR_CLASSES = {"execution_event_anchor", "policy_regulatory_anchor", "data_financial_anchor", "strategic_behavior_anchor", "technology_commercialization_anchor", "follow_up_probability_anchor"}
+_bounded_candidate_SUBTYPES = {"general_candidate", "structural_signal_review", "earnings_deep_dive"}
+_bounded_candidate_TEXT_FIELDS = (
+    "reason", "promotion_precondition", "bounded_review_question",
+    "recommended_next_action", "why_not_strict_passed_spec",
+)
+
+def _bounded_candidate__text(v):
+    return isinstance(v, str) and bool(v.strip())
+
+def _bounded_candidate__empty(v):
+    return v is None or v == "" or v == [] or v == {}
+
+def _bounded_candidate_proposed_candidate_review_route_errors(item, route_package_errors):
+    # Explicit marker, not implicit acceptance of a malformed/absent route.
+    status = item.get("candidate_route_readiness")
+    if status is None:
+        return route_package_errors(item)
+    if status not in (_bounded_candidate_PENDING, _bounded_candidate_PENDING_ANCHORED):
+        return ["unknown candidate_route_readiness"]
+    if item.get("ledger_decision") != "candidate_review_pool" or item.get("review_pool_partition") != "candidate_review_pool":
+        return ["pending route may be used only by a canonical candidate_review_pool item"]
+    errors = []
+    subtype = item.get("review_pool_subtype")
+    if not isinstance(subtype, str) or subtype not in _bounded_candidate_SUBTYPES:
+        errors.append("pending route requires valid bounded review subtype")
+    anchors = item.get("anchor_classes")
+    if status == _bounded_candidate_PENDING and anchors != []:
+        errors.append("pending no-anchor route requires explicit empty anchor_classes")
+    if status == _bounded_candidate_PENDING_ANCHORED:
+        if not isinstance(anchors, list) or not anchors or any(not isinstance(a,str) or a not in _bounded_candidate_ANCHOR_CLASSES for a in anchors) or len(anchors)!=len(set(anchors)):
+            errors.append("pending anchored route requires existing valid provisional anchor classes")
+    # Explicitly state absence, not false (which claims an execution route).
+    if "structural_value_override_applied" not in item or item["structural_value_override_applied"] is not None:
+        errors.append("pending route requires explicit null structural_value_override_applied")
+    for field in ("selection_route", "execution_anchor_type", "execution_anchor_strength",
+                  "structural_value_override_reason", "structural_selector_policy_version",
+                  "strict_gate_check", "strict_pass_gate", "strict_spec_id", "spec_id"):
+        if not _bounded_candidate__empty(item.get(field)):
+            errors.append("pending route cannot claim " + field)
+    if item.get("formal_approval") is not False:
+        errors.append("pending route requires explicit boolean false formal_approval")
+    for field in _bounded_candidate_TEXT_FIELDS:
+        if not _bounded_candidate__text(item.get(field)):
+            errors.append("pending route requires nonempty " + field)
+    e = item.get("execution_credibility_gate")
+    c = item.get("independent_cardability_gate")
+    rel = item.get("related_prepass")
+    if not isinstance(e, Mapping) or e.get("status") not in ("PASS", "REVIEW", "FAIL") or not _bounded_candidate__text(e.get("reason")):
+        errors.append("pending route requires explicit execution gate with reason")
+    else:
+        if status == _bounded_candidate_PENDING and e.get("status") == "PASS":
+            errors.append("pending no-anchor route requires unpassed execution gate")
+        if status == _bounded_candidate_PENDING_ANCHORED and e.get("anchor_strength") not in ("unknown", "weak"):
+            errors.append("pending anchored marker requires explicitly unresolved or weak anchor strength; otherwise use established route or substantiate exception")
+    if not isinstance(c, Mapping) or c.get("status") not in ("PASS", "REVIEW", "FAIL") or not _bounded_candidate__text(c.get("reason")):
+        errors.append("pending route requires explicit cardability gate with reason")
+    if not isinstance(rel, Mapping) or rel.get("status") not in ("PASS", "HOLD", "FAIL"):
+        errors.append("pending route requires explicit Related status")
+    if all(isinstance(z, Mapping) and z.get("status")=="PASS" for z in (e,c,rel)):
+        errors.append("pending route cannot represent all-passed gates; evaluate actual route")
+    return errors
+
+
 def _validate_candidate_review_routes(data: Mapping[str, Any], messages: list[str]) -> None:
     values = data.get("candidate_review_pool")
     if not isinstance(values, list):
@@ -400,7 +466,7 @@ def _validate_candidate_review_routes(data: Mapping[str, Any], messages: list[st
         if not isinstance(item, Mapping):
             continue
         label = _candidate_label(item, f"candidate_review_pool[{index}]")
-        for error in route_package_errors(item):
+        for error in _bounded_candidate_proposed_candidate_review_route_errors(item, route_package_errors):
             messages.append(f"{label}: candidate review V3 route invalid: {error}")
 
 
@@ -454,3 +520,4 @@ def validate_full_stage_a_artifact(
     _validate_candidate_review_routes(data, messages)
     _validate_legal_default_caps(data, messages)
     return messages
+

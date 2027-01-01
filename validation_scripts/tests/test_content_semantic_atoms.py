@@ -105,6 +105,65 @@ class QuantityObservationTests(unittest.TestCase):
                 self.assertNotIn('2',q(text))
                 self.assertNotIn('200000000000 krw',q(text))
 
+    def test_compound_suffix_cannot_hide_coverage_or_supply_partial_atoms(self):
+        from validation_scripts import content_claim_relations as relations
+        for text in ('3억 5천만원대','3억 5천만원씩','3억 5천만원짜리',
+                     '3,455억 6천만원','3억 5천만원 이내','3억 5천만원을 초과',
+                     '3억 5천만원(USD)','연평균 3억 5천만원',
+                     '3억 5천만원＋4억 5천만원','３억 ５천만원대',
+                     '3억 ５천만원씩','２천억원대','3억 5000원씩','3억 5원대',
+                     '3억5원씩','3억 5만 3원씩','3억 5천 만 6원씩'):
+            with self.subTest(text=text):
+                self.assertTrue(atoms.unsupported_quantity_spans(text))
+                self.assertFalse(atoms.quantitative_signals(text))
+                self.assertFalse(atoms.quantitative_observations(text,include_temporal=True))
+                self.assertFalse(any(x.startswith('quantity:') for x in relations.ordered_terms(text)))
+                self.assertFalse(binding._factual_quantitative_pair_counter('KMW 투자액은 '+text))
+
+    def test_partial_compound_source_does_not_authorize_exact_claim(self):
+        # Independently reproduced false acceptance: a source describing an
+        # approximate band or distribution must not authorize its inner tokens.
+        for source in ('3억 5천만원대','3억 5천만원씩','3억 5천만원 이내',
+                       '연평균 3억 5천만원','3억 5천만원(USD)','３억 ５천만원대',
+                       '3억 5000원씩','3억 5원대','3억5원씩','3억 5만 3원씩','3억 5천 만 6원씩'):
+            for card in ('5','300000000','350000000원','５','３00000000','5000원','5원','3원','6원'):
+                with self.subTest(source=source,card=card):
+                    chain=chain_for('투자액은 공개되지 않았다.',f'투자액은 {card}이다.',
+                                    f'투자액은 {source}이다.')
+                    with self.assertRaises(binding.Blocked): full(chain)
+                    self.assertTrue(local(chain))
+
+    def test_compound_coverage_preserves_supported_single_scale_controls(self):
+        from validation_scripts import content_claim_relations as relations
+        for source, exact in (('20백만원','20000000원'),('20억원','2000000000원'),
+                              ('1.25억 원','125000000원'),('6십원','60원')):
+            with self.subTest(source=source):
+                self.assertFalse(atoms.unsupported_quantity_spans(source))
+                self.assertEqual(q(source),q(exact))
+                self.assertEqual(relations.ordered_terms(source),relations.ordered_terms(exact))
+                chain=chain_for('투자액은 10억원이다.',f'투자액은 {exact}이다.',
+                                f'투자액은 {source}이다.')
+                full(chain)
+                self.assertFalse(local(chain))
+
+        for source, amount in (('20억 조달','20억'),('20억 조성','20억'),
+                               ('20억 만기','20억'),('20만 천연가스','20만'),
+                               ('20만 백신','20만')):
+            with self.subTest(source=source):
+                self.assertFalse(atoms.unsupported_quantity_spans(source))
+                self.assertEqual(q(source),q(amount))
+
+    def test_table_label_is_not_a_freestanding_percent_authorization(self):
+        # Keep the actual DART row fail-closed until denominator/period/subject
+        # can be tied to typed evidence. A naked percent cannot be inferred.
+        self.assertNotEqual(q('자기자본대비(%) 6.96'),q('6.96%'))
+        for denominator in ('자기자본 대비', '총사업비 대비'):
+            chain=chain_for('투자액은 10억원이다.',f'{denominator} 6.96%이다.',
+                            '자기자본대비(%) 6.96')
+            with self.subTest(denominator=denominator):
+                with self.assertRaises(binding.Blocked): full(chain)
+                self.assertTrue(local(chain))
+
     def test_equivalent_korean_money_format_is_not_enrichment(self):
         chain=chain_for('투자액은 1억원이다.','투자액은 100000000원이다.',
                         '투자액은 100000000원이다.')

@@ -111,7 +111,8 @@ class QuantityObservationTests(unittest.TestCase):
                      '3,455억 6천만원','3억 5천만원 이내','3억 5천만원을 초과',
                      '3억 5천만원(USD)','연평균 3억 5천만원',
                      '3억 5천만원＋4억 5천만원','３억 ５천만원대',
-                     '3억 ５천만원씩','２천억원대'):
+                     '3억 ５천만원씩','２천억원대','3억 5000원씩','3억 5원대',
+                     '3억5원씩','3억 5만 3원씩'):
             with self.subTest(text=text):
                 self.assertTrue(atoms.unsupported_quantity_spans(text))
                 self.assertFalse(atoms.quantitative_signals(text))
@@ -123,8 +124,9 @@ class QuantityObservationTests(unittest.TestCase):
         # Independently reproduced false acceptance: a source describing an
         # approximate band or distribution must not authorize its inner tokens.
         for source in ('3억 5천만원대','3억 5천만원씩','3억 5천만원 이내',
-                       '연평균 3억 5천만원','3억 5천만원(USD)','３억 ５천만원대'):
-            for card in ('5','300000000','350000000원','５','３00000000'):
+                       '연평균 3억 5천만원','3억 5천만원(USD)','３억 ５천만원대',
+                       '3억 5000원씩','3억 5원대','3억5원씩','3억 5만 3원씩'):
+            for card in ('5','300000000','350000000원','５','３00000000','5000원','5원','3원'):
                 with self.subTest(source=source,card=card):
                     chain=chain_for('투자액은 공개되지 않았다.',f'투자액은 {card}이다.',
                                     f'투자액은 {source}이다.')

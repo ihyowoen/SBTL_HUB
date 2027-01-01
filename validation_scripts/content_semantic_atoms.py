@@ -351,6 +351,11 @@ _KOREAN_COMPOUND_COVERAGE = (
     re.compile(_COMPOUND_START + _COMPOUND_SCALE + r"+"
                + r"(?:\s*" + _COMPOUND_NUMBER + r"\s*" + _COMPOUND_SCALE + r"+)+"
                + r"(?:\s*" + _COMPOUND_CURRENCY + r")?"),
+    # The final numeric group can carry just the currency (3억 5000원씩).
+    # It still belongs to the ambiguous whole, not an independent exact sum.
+    re.compile(_COMPOUND_START + _COMPOUND_SCALE + r"+"
+               + r"(?:\s*" + _COMPOUND_NUMBER + r"\s*" + _COMPOUND_SCALE + r"+)*"
+               + r"\s*" + _COMPOUND_NUMBER + r"\s*" + _COMPOUND_CURRENCY),
     # A single numeric group with multiple scales requires a terminal currency.
     re.compile(_COMPOUND_START + _COMPOUND_SCALE + r"(?:\s*" + _COMPOUND_SCALE + r")+"
                + r"\s*" + _COMPOUND_CURRENCY),

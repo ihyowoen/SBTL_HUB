@@ -2860,6 +2860,21 @@ def _dimension_evidence_grounding_issues(
     if scoped:
         fields = _content_core.distinct_visible_fields(normalized, fields)
     refs = [ref.strip() for ref in entry.get("evidence_refs", [])]
+    if dimension == "quantitative_anchor" and len(fields) > 1:
+        requests = []
+        for field in fields:
+            target = _visible_value_text(normalized[field])
+            evidence = []
+            for ref in _unique_evidence_refs_by_identity(field_refs[field], allowed_evidence_packages):
+                identity = _evidence_ref_identity(ref, allowed_evidence_packages)
+                key = ("package", identity) if identity is not None else ("ref", ref)
+                for i, quote in enumerate(_content_core.comparison_values(
+                        target, allowed_evidence_texts.get(ref, []))):
+                    evidence.append(((key, i), quote))
+            requests.append((field, target, evidence))
+        issues = _content_core.shared_occurrence_issues(requests)
+        if issues:
+            return issues
     return observed(fields, refs, no_change)
 
 

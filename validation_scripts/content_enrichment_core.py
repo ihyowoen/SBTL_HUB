@@ -74,12 +74,20 @@ def _normalize_text(value):
     text=_strip_paired_presentation_markup(text)
     # Inspect each physical line before collapsing whitespace. Only strip a
     # spaced marker introducing prose, never a sign before a value or currency.
-    text = re.sub(
+    return " ".join(_LIST_MARKER.sub("", text).split())
+
+
+_LIST_MARKER = re.compile(
         r"^[^\S\r\n]*[-+>*][^\S\r\n]+(?=[^\W\d_])"
         r"(?!(?:USD|EUR|GBP|KRW|CNY|RMB|JPY|AUD|CAD|CHF|HKD|SGD)(?![A-Za-z]))",
-        "", text, flags=re.IGNORECASE | re.MULTILINE,
-    )
-    return " ".join(text.split())
+        flags=re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _claim_text(text):
+    # A new item starts a claim, but a wrapped line is still part of the item.
+    return "\n".join(_normalize_text(item) for item in _LIST_MARKER.split(text))
+
 
 def _normalized_visible_value(field, value):
     if field in {"sub","gate","fact"}:
@@ -669,7 +677,7 @@ def _claim_segments(text, symbols_only):
 def _ko_contexts(text, *, symbols_only=False):
     # Use the same paired presentation markup as visible copy, preserving
     # literal operators, leading signs and bounds in the original quote.
-    text = _normalize_text(text)
+    text = _claim_text(text)
     for clause, bound in _claim_segments(text, symbols_only):
         if bound:
             yield from bound
@@ -697,7 +705,7 @@ def _ko_contexts(text, *, symbols_only=False):
 
 
 def _sentence_facts(text):
-    for sentence in _KO_SENTENCE.split(_normalize_text(text)):
+    for sentence in _KO_SENTENCE.split(_claim_text(text)):
         if not sentence.strip():
             continue
         if "각각" in sentence or bind_period_facts(sentence):
@@ -706,6 +714,25 @@ def _sentence_facts(text):
             # Keep sibling labels visible even after independent clause splitting.
             yield tuple(fact for clause in _ko_clauses(sentence)
                         for fact in _binding.facts(clause))
+
+
+def shared_occurrence_issues(requests):
+    """Allocate each original quote occurrence once across distinct fields."""
+    bound = []
+    for field, target, evidence in requests:
+        if not any(re.search("[가-힣]", value) for value in (target, *(q for _, q in evidence))):
+            continue
+        bound.append((field, _sentence_facts(target),
+                      [(slot, _sentence_facts(quote)) for slot, quote in evidence]))
+    conflict = _binding.allocation_conflict(bound)
+    if not conflict:
+        return []
+    field, fact, _ = conflict
+    return [ContractIssue(
+        "C06.GROUNDING.FIELD_IDENTITY", field, "distinct authorized fact occurrence",
+        {"signal": fact.signal, "context": fact.context()},
+        f"0.6 field {field} lacks a distinct matching evidence occurrence",
+    )]
 
 
 def korean_claim_issues(field, text, quotes, dimension):

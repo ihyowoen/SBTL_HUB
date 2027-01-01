@@ -58,7 +58,7 @@ def bind_period_facts(sentence, *, allow_single=False):
         end = dates[i + 1].start() if i + 1 < len(dates) else len(sentence)
         if value.end > end:
             return ()
-        allowed = ("및", "그리고", ",") if i + 1 < len(dates) else ("이다", "다", "입니다", "")
+        allowed = ("및", "그리고", ",", "이고", "이며") if i + 1 < len(dates) else ("이다", "다", "입니다", "")
         if sentence[value.end:end].strip() not in allowed:
             return ()
         facts.append(PeriodFact(scope, label, date.span(), value, tuple(quantities[first:cursor])))

@@ -28,10 +28,10 @@ class PeriodFact:
         yield self.value, (self.subject_metric, self.period, "value")
 
 
-def bind_period_facts(sentence):
+def bind_period_facts(sentence, *, allow_single=False):
     """All or nothing. Leave ambiguous, qualified or incomplete lists to guards."""
     dates = list(PERIOD.finditer(sentence))
-    if len(dates) < 2:
+    if len(dates) < (1 if allow_single else 2):
         return ()
     labels = tuple(map(period_key, dates))
     if len(set(labels)) != len(dates):

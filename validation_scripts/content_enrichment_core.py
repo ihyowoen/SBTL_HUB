@@ -14,6 +14,7 @@ from typing import Mapping, Sequence
 
 from validation_scripts import content_semantic_atoms as _semantic_atoms
 from validation_scripts import korean_quantity_context as _ko
+from validation_scripts import claim_fact_binding as _binding
 from validation_scripts.period_facts import PERIOD as _KO_DATE, period_key as _period_key, bind_period_facts
 
 VISIBLE_COPY_FIELDS = ("sub", "gate", "fact", "implication")
@@ -485,6 +486,10 @@ def _metric_clauses(clause):
         return (clause,)
     if separate:
         return parts
+    if all(_KO_ACTOR.match(part.strip()) and not _KO_LIMIT.search(part)
+           and len(_semantic_atoms.quantitative_observations(part)) == 1
+           for part in parts):
+        return parts
     first = _KO_METRIC.search(parts[0])
     if not first or parts[0][:first.start()].strip():
         return (clause,)
@@ -508,7 +513,7 @@ def _ko_signature(clause):
     phase = terms(_KO_PHASE) + terms(_KO_RECURRENCE)
     # Exclude only standalone introductory words, not facility name prefixes.
     actor_text = _KO_INTRO.sub("", clause.lstrip(), count=1)
-    actors = tuple(m[1] for m in _KO_ACTOR.finditer(actor_text))
+    actors = tuple(m[1] for part in _KO_JOIN.split(actor_text) for m in _KO_ACTOR.finditer(part))
     periods = tuple(_period_key(date) for date in _KO_DATE.finditer(clause))
     return limits, negative, phase, terms(_KO_METRIC), actors, periods
 
@@ -676,6 +681,37 @@ def _ko_contexts(text, *, symbols_only=False):
             yield q.signal, signature + (index if ordered else None, tuple(roles[index]), operators)
 
 
+def _sentence_facts(text):
+    for sentence in _KO_SENTENCE.split(_normalize_text(text)):
+        if not sentence.strip():
+            continue
+        if "각각" in sentence or bind_period_facts(sentence):
+            yield _binding.facts(sentence)
+        else:
+            # Keep sibling labels visible even after independent clause splitting.
+            yield tuple(fact for clause in _ko_clauses(sentence)
+                        for fact in _binding.facts(clause))
+
+
+def _period_witnesses(text, quote):
+    # Only project a single complete pair from an unqualified list.
+    # Keep the original quote for every other validator and occurrence budget.
+    target = _normalize_text(text).strip().rstrip(".。")
+    requested = bind_period_facts(target, allow_single=True)
+    if len(requested) != 1:
+        return
+    claim = requested[0]
+    for sentence in _KO_SENTENCE.split(_normalize_text(quote)):
+        for fact in bind_period_facts(sentence):
+            if (fact.subject_metric, fact.period, fact.value.signal) != (
+                    claim.subject_metric, claim.period, claim.value.signal):
+                continue
+            if _ko.condition(sentence) or _KO_LIMIT.search(sentence) or _ko.polarity(sentence):
+                continue
+            start = fact.period_span[0]
+            yield fact.subject_metric + " " + sentence[start:fact.value.end]
+
+
 def korean_claim_issues(field, text, quotes, dimension):
     if not quotes:
         return []
@@ -684,10 +720,23 @@ def korean_claim_issues(field, text, quotes, dimension):
     symbols_only = not any(re.search("[가-힣]", value) for value in (text, *quotes))
     if symbols_only and dimension != "quantitative_anchor":
         return []
+    if not symbols_only and dimension == "quantitative_anchor":
+        conflict = _binding.mismatch(_sentence_facts(text), (
+            group for quote in quotes for group in _sentence_facts(quote)))
+        if conflict:
+            fact, candidates = conflict
+            return [ContractIssue(
+                "C06.KO.EDITORIAL_REVIEW", field, "matching individual fact attribution",
+                {"signal": fact.signal, "span": (fact.start, fact.end),
+                 "claim": fact.context(), "source": candidates},
+                f"C06.KO.EDITORIAL_REVIEW: {field} incompatible fact attribution ({fact.signal})",
+            )]
     evidence = {}
-    for quote in quotes:
-        for signal, signature in _ko_contexts(quote, symbols_only=symbols_only):
-            evidence.setdefault(signal, []).append(signature)
+    for raw in quotes:
+        projected = () if symbols_only else tuple(_period_witnesses(text, raw))
+        for quote in projected or (raw,):
+            for signal, signature in _ko_contexts(quote, symbols_only=symbols_only):
+                evidence.setdefault(signal, []).append(signature)
     for signal, signature in _ko_contexts(text, symbols_only=symbols_only):
         if signal is None:
             if dimension != "changed_state" or not (signature[1] or signature[2]):

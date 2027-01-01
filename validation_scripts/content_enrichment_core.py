@@ -624,6 +624,36 @@ def _ko_clauses(text):
                 yield from _metric_clauses(scope)
 
 
+def _ordered_period_list(clause, quantities):
+    """Sort intact, unqualified period/value pairs only when unambiguous."""
+    dates = list(_KO_DATE.finditer(clause))
+    if len(dates) < 2:
+        return clause
+    labels = [re.sub(r"\s+", "", date[0]) for date in dates]
+    if len(set(labels)) != len(labels):
+        return clause
+    prefix = clause[:dates[0].start()]
+    if not re.fullmatch(r"\s*[가-힣]+[은는이가]\s+", prefix):
+        return clause
+    pairs = []
+    joins = []
+    values = iter(quantities)
+    for i, date in enumerate(dates):
+        # Temporal numbers are observations too. Skip only the label itself.
+        value = next((q for q in values if q.end > date.end()), None)
+        if (not value or value.start < date.end() or clause[date.end():value.start].strip()
+                or value.bound or value.sign or not (value.currency_code or value.unit)):
+            return clause
+        pairs.append(clause[date.start():value.end])
+        if i + 1 < len(dates):
+            joins.append(clause[value.end:dates[i + 1].start()])
+    tail = clause[value.end:]
+    if (len(set(joins)) != 1 or joins[0].strip() not in ("및", "그리고")
+            or tail.strip() not in ("이다", "다", "입니다", "")):
+        return clause
+    return prefix + joins[0].join(sorted(pairs)) + tail
+
+
 def _ko_contexts(text, *, symbols_only=False):
     # Use the same paired presentation markup as visible copy, preserving
     # literal operators, leading signs and bounds in the original quote.
@@ -636,6 +666,10 @@ def _ko_contexts(text, *, symbols_only=False):
             for q, links in zip(quantities, _ko.symbolic_roles(clause, quantities)):
                 yield q.signal, ((), (), tuple(links))
             continue
+        ordered_clause = _ordered_period_list(clause, quantities)
+        if ordered_clause != clause:
+            clause = ordered_clause
+            quantities = _semantic_atoms.quantitative_observations(clause, include_temporal=True)
         clause = _ko.canonical_comparison(clause, quantities)
         signature = _ko_signature(clause)
         if not quantities:

@@ -32,15 +32,14 @@ class PeriodBindingTests(unittest.TestCase):
         for dates, (label, raw, normalized), link, size in product(
             periods, measures, (" 및 ", " 그리고 "), (2, 3),
         ):
-            def sentence(values):
-                return label + " " + link.join(
-                    f"{date} {value}" for date, value in zip(dates[:size], values)
-                ) + "이다."
+            def sentence(values, reverse=False):
+                pairs = [f"{date} {value}" for date, value in zip(dates[:size], values)]
+                return label + " " + link.join(pairs[::-1] if reverse else pairs) + "이다."
 
             source = sentence(raw)
             expected = normalized[:size]
-            for values in permutations(expected):
-                claim = sentence(values)
+            for values, reverse in product(permutations(expected), (False, True)):
+                claim = sentence(values, reverse)
                 with self.subTest(source=source, claim=claim):
                     valid = values == expected
                     self.assertEqual(decisions(source, claim), dict(full=valid, local=valid))

@@ -422,7 +422,11 @@ _KO_METRIC = re.compile(
     r"생산능력|생산\s*용량|정격\s*출력|발전량|인도량|공급량"
 )
 _KO_ACTOR = re.compile(r"([가-힣A-Za-z0-9-]+(?:\s+[가-힣]+){0,2})\s+(?:설비|공장|발전소|사업장|저장소)(?:은|는|이|가|의)")
-_KO_DATE = re.compile(r"\d{4}년(?:\s*\d+[월분기]+)?|\d분기")
+_KO_SUBYEAR = r"(?:[1-4]\s*분기|(?:1[0-2]|0?[1-9])\s*월|상반기|하반기)"
+_KO_DATE = re.compile(
+    rf"(?:(?<!\d)\d{{4}}\s*년(?:도)?|지난해|올해|내년|작년|금년)(?:\s*{_KO_SUBYEAR})?"
+    rf"|(?<!\d){_KO_SUBYEAR}"
+)
 _KO_RATED = re.compile(
     r"(?:The rated output is |La puissance nominale est de |Die Nennleistung beträgt |"
     r"La potencia nominal es de |定格出力は)([0-9]+) MW(?:\.|です。)"
@@ -638,10 +642,12 @@ def _ko_contexts(text, *, symbols_only=False):
             guard = _ko.condition(clause)
             yield None, signature + ((guard, clause.strip()) if guard else None,)
         roles = _ko_range_roles(clause, quantities)
+        # A shared list of periods cannot distinguish swapped amounts.
+        # Keep the complete observation order when any context axis repeats,
+        # including nonnumeric period labels such as 지난해 and 올해.
+        limits, _, _, metrics, actors, periods = signature
+        ordered = any(len(axis) > 1 for axis in (limits, metrics, actors, periods))
         for index, (q, operators) in enumerate(zip(quantities, _ko.operators(clause, quantities))):
-            # Keep separate values attached to their position when the same
-            # clause contains multiple metrics, owners or different bounds.
-            ordered = len(signature[0]) > 1 or len(signature[3]) > 1 or len(signature[4]) > 1
             yield q.signal, signature + (index if ordered else None, tuple(roles[index]), operators)
 
 

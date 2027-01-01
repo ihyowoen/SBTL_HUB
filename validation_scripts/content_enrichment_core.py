@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Mapping, Sequence
 
 from validation_scripts import content_semantic_atoms as _semantic_atoms
@@ -485,9 +486,36 @@ def _ko_signature(clause):
     return limits, negative, phase, terms(_KO_METRIC), actors, terms(_KO_DATE)
 
 
+_KO_COMPLETED_CHANGE = re.compile(
+    r"(?:으)?로\s*(?P<verb>늘었다|증가했다|증가하였다|줄었다|감소했다|감소하였다)$"
+)
+_KO_FACTOR = re.compile(
+    r"\s*(?:의|중)\s*(?:(?:약|대략|거의|최대|최소)\s*)?"
+    r"(?:절반|반액|반(?!도체)|일부분|일부|일정\s*비율|"
+    r"(?:\d+(?:\.\d+)?|한|두|세|네|몇)\s*(?:분의\s*\d+|[/⁄]\s*\d+|%|퍼센트|배))"
+)
+
+
+def _completed_change(left, right, suffix):
+    """Only a completed, directionally consistent change releases the final value."""
+    match = _KO_COMPLETED_CHANGE.fullmatch(suffix.strip())
+    if (not match or left.bound or right.bound or left.sign or right.sign
+            or left.identity[3:] != right.identity[3:]):
+        return False
+    old, new = Decimal(left.number), Decimal(right.number)
+    if match["verb"].startswith(("늘", "증가")):
+        return old < new
+    return old > new
+
+
 def _ko_range_roles(clause, quantities):
     """Keep each alternative or interval endpoint attached to its peers."""
     roles = [[] for _ in quantities]
+    destinations = set()
+    for i, q in enumerate(quantities):
+        factor = _KO_FACTOR.match(clause, q.end)
+        if factor:
+            roles[i].append(("basis", "".join(factor[0].split())))
     # Do not let a shorter list or one surviving parsed amount stand for
     # the entire choice. Keep independent sentences outside this scope.
     choices = tuple(_KO_CHOICE.finditer(clause))
@@ -504,6 +532,10 @@ def _ko_range_roles(clause, quantities):
     for i, (left, right) in enumerate(zip(quantities, quantities[1:])):
         link = clause[left.end:right.start].strip()
         suffix = clause[right.end:].lstrip()
+        if link == "에서" and _completed_change(left, right, suffix):
+            roles[i].append(("previous", right.signal))
+            destinations.add(i + 1)
+            continue
         between = suffix.startswith("사이")
         if link in ("과", "와") and between:
             link = "사이"
@@ -516,7 +548,7 @@ def _ko_range_roles(clause, quantities):
     # One endpoint can be suppressed by the unsupported-quantity parser.
     # Keep the surviving endpoint qualified even in that case.
     for i, q in enumerate(quantities):
-        if roles[i]:
+        if roles[i] or i in destinations:
             continue
         if (re.search(r"\d[\d,.\s십백천만억조]*(?:원|달러|엔|톤|대|MW|%|t)?\s*(?:내지|에서|부터)\s*$",
                       clause[:q.start])
@@ -536,8 +568,9 @@ def _ko_clauses(text):
 
 
 def _ko_contexts(text):
-    # Match visible-copy whitespace normalization without stripping raw
-    # evidence markup, signs or bounds. Each quote is processed separately.
+    # Use the same paired presentation markup as visible copy, preserving
+    # literal operators, leading signs and bounds in the original quote.
+    text = _strip_paired_presentation_markup(PRESENTATION_HTML_TAG_RE.sub("", text))
     text = " ".join(text.split())
     for clause in _ko_clauses(text):
         if not clause.strip():

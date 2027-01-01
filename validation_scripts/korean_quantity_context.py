@@ -89,9 +89,13 @@ def symbolic_roles(text, quantities):
             edges[i] = ("qualified", syntax)
             linked.update(((i, "right"), (i + 1, "left")))
             continue
-        family = range_symbol(grouped)
-        if family:
-            pair = (left.signal, family, right.signal)
+        # Parse the interval delimiter separately from the second endpoint.
+        # Retain its signs and modifiers even when the lexer sees a scalar.
+        family = range_symbol(grouped[:1])
+        argument = grouped[1:]
+        if family and (not argument or _ARGUMENT_PREFIX.fullmatch(argument)):
+            scope = "".join(_SIGNS.get(c, c) for c in argument if not c.isspace())
+            pair = (left.signal, family, right.signal, scope)
             roles[i].append(("start", pair))
             roles[i + 1].append(("end", pair))
             linked.update(((i, "right"), (i + 1, "left")))
@@ -174,9 +178,11 @@ def _pattern(groups, terminator=""):
 
 _BEFORE = _pattern(_PREFIX, r"\s*$")
 _AFTER = _pattern(_SUFFIX)
-_QUALIFIED_OPERATION = re.compile(
-    r"[\s)）\]}]*[" + re.escape("".join(_ARITHMETIC)) + r"]"
+_ARGUMENT_PREFIX = re.compile(
     r"(?:[\s(（\[{" + re.escape("".join(_SIGNS)) + r"]|" + "|".join(_PREFIX.values()) + r")+"
+)
+_QUALIFIED_OPERATION = re.compile(
+    r"[\s)）\]}]*[" + re.escape("".join(_ARITHMETIC)) + r"]" + _ARGUMENT_PREFIX.pattern
 )
 # Only complete, present-tense predicates can be exchanged. In particular,
 # do not collapse forecasts, double negation or a limit on a different noun.
@@ -366,11 +372,11 @@ def operators(text, quantities):
     for i, q in enumerate(quantities):
         left = quantities[i - 1].end if i else 0
         right = quantities[i + 1].start if i + 1 < len(quantities) else len(text)
-        prefix = _BEFORE.search(text, left, q.start)
-        suffix = _AFTER.match(text[q.end:right].lstrip())
+        start, end = amount_span(text, q)
+        prefix = _BEFORE.search(text, left, start)
+        suffix = _AFTER.match(text[end:right].lstrip())
         terms = [_term(m) for m in (prefix, suffix) if m]
         if q.currency_code or q.currency_symbol:
-            start, end = amount_span(text, q)
             before = _TAX_BEFORE.search(text[left:start])
             after = _TAX_AFTER.match(text[end:right])
             for tax in (before, after):

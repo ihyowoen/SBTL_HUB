@@ -12,6 +12,9 @@ from typing import NamedTuple
 class Qualifier(NamedTuple):
     family: str
     wording: str
+    # Unary operators between this qualifier and its numeric observation,
+    # in inside-out order. Unsigned parentheses do not change its meaning.
+    crossed_signs: tuple[str, ...] = ()
 
 
 def range_symbol(char):
@@ -244,8 +247,8 @@ _POLARITY = _pattern({
 })
 
 
-def _term(match):
-    return Qualifier(match.lastgroup, "".join(match[0].split()))
+def _term(match, crossed_signs=()):
+    return Qualifier(match.lastgroup, "".join(match[0].split()), crossed_signs)
 
 
 def polarity(text):
@@ -303,11 +306,12 @@ def _amount_context(text, q, lower, upper):
     """Walk from one observation outward, preserving modifiers at each layer."""
     start, end = q.start, q.end
     prefixes, suffixes = [], []
+    signs = []
     while True:
         # A qualifier may sit between the number and a delimiter or between
         # two groups. Keep its wording and order before looking further out.
         while (prefix := _BEFORE.search(text, lower, start)):
-            prefixes.append(_term(prefix))
+            prefixes.append(_term(prefix, tuple(signs)))
             start = prefix.start()
         left, right = start, end
         while left > lower and text[left - 1].isspace():
@@ -315,7 +319,7 @@ def _amount_context(text, q, lower, upper):
         while right < upper and text[right].isspace():
             right += 1
         while (suffix := _AFTER.match(text, right, upper)):
-            suffixes.append(_term(suffix))
+            suffixes.append(_term(suffix, tuple(signs)))
             end = right = suffix.end()
             while right < upper and text[right].isspace():
                 right += 1
@@ -329,6 +333,7 @@ def _amount_context(text, q, lower, upper):
                 pos -= 1
             if pos <= lower or text[pos - 1] not in _SIGNS:
                 break
+            signs.append(_SIGNS[text[pos - 1]])
             start = pos - 1
 
 

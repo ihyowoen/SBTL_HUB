@@ -401,7 +401,7 @@ _KO_NEGATION = re.compile(r"아니|아닌|않[았는다고을]|없[었는다고�
 _KO_PHASE = re.compile(
     r"검토|제안|예정|예고|목표|계획|전망|예상|추정|가능|확정|승인|발표|체결|착공|준공|가동(?!률)|"
     r"출하|양산|준비|추진|예비|시행|보류|허가|완료|중단|중지|때문에|원인으로|실적|과거|현재|향후|내년|지난해|올해|누적|연간|월간|(?<![가-힣])연(?=\s*\d)|연평균|월평균|평균|"
-    r"(?<=[원대톤])\s*(?:씩|당|짜리)|(?<![가-힣])(?:매년|매월|각각|매일)"
+    r"(?<=[원대톤])\s*(?:씩|당|짜리)|(?<![가-힣])각각"
 )
 _KO_METRIC = re.compile(
     r"회수율|재활용률|충전량|방전량|낙찰률|응찰률|조달액|집행액|가동률|이용률|"
@@ -434,20 +434,37 @@ def comparison_quote(text):
     return (prefix + ". " if prefix else "") + "정격 출력은 " + m[1] + " MW이다."
 
 
-def comparison_texts(row, texts):
-    """One-for-one projection only for an exact whole-field rendering.
+def comparison_values(target, values):
+    """Render once per quote, only for the consuming field's exact text."""
+    for value in values:
+        yield target if comparison_quote(value) == target else value
 
-    Original packages, refs and lexical evidence are never extended. In
-    particular an unscoped table row cannot authorize a freestanding percent.
-    """
-    targets = {_visible_value_text(_normalized_visible_value(k, row.get(k)))
-               for k in VISIBLE_COPY_FIELDS}
 
-    def render(text):
-        projected = comparison_quote(text)
-        return projected if projected in targets and text not in targets else text
+_KO_RECURRENCE = re.compile(
+    r"(?<![가-힣])(?:매\s*(?:분기|반기|주|월|달|일|년|년말)|격\s*(?:주|월|일)|"
+    r"(?:분기|월|주|일|해)마다|주간|분기별|주당|월별|매주간|주별|매해)(?=\s|\d|$|마다|에|씩)"
+)
+_KO_JOIN = re.compile(r"\s+(?:및|그리고)\s+")
 
-    return {ref: [render(text) for text in values] for ref, values in texts.items()}
+
+def _metric_clauses(clause):
+    # Do not split lists such as '매출액 및 영업이익은 ...' or strip a
+    # shared qualifier. Require a separately labeled value on both sides.
+    parts = _KO_JOIN.split(clause)
+    if len(parts) < 2:
+        return (clause,)
+    first = _KO_METRIC.search(parts[0])
+    if not first or parts[0][:first.start()].strip():
+        return (clause,)
+    if any(_KO_NEGATION.search(part) or _KO_RECURRENCE.search(part)
+           or _KO_DATE.search(part) or _KO_PHASE.search(part) for part in parts):
+        return (clause,)
+    if all(
+        _KO_METRIC.search(part) and _semantic_atoms.quantitative_observations(part)
+        for part in parts
+    ):
+        return parts
+    return (clause,)
 
 
 def _ko_signature(clause):
@@ -455,13 +472,13 @@ def _ko_signature(clause):
         return tuple(re.sub(r"\s+", "", m[0]) for m in pattern.finditer(clause))
     limits = terms(_KO_LIMIT)
     negative = terms(_KO_NEGATION)
-    phase = terms(_KO_PHASE)
+    phase = terms(_KO_PHASE) + terms(_KO_RECURRENCE)
     actors = tuple(m[1] for m in _KO_ACTOR.finditer(clause))
     return limits, negative, phase, terms(_KO_METRIC), actors, terms(_KO_DATE)
 
 
 def _ko_contexts(text):
-    for clause in _KO_SCOPE.split(text):
+    for clause in (part for scope in _KO_SCOPE.split(text) for part in _metric_clauses(scope)):
         if not clause.strip():
             continue
         signature = _ko_signature(clause)

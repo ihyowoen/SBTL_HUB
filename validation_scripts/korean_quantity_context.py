@@ -27,13 +27,12 @@ def range_symbol(char):
     return None
 
 
+_SIGNS = {**dict.fromkeys("-−－﹣", "-"), **dict.fromkeys("+＋﹢", "+")}
 _ARITHMETIC = {
     **dict.fromkeys("×*∗＊✕✖⋅·∙⨉⨯xXｘＸ", "multiply"),
     **dict.fromkeys("÷/／∕⁄", "divide"),
-    **dict.fromkeys("+＋", "add"),
+    **{symbol: "add" if sign == "+" else "subtract" for symbol, sign in _SIGNS.items()},
 }
-
-_SIGNS = {**dict.fromkeys("-−－﹣", "-"), **dict.fromkeys("+＋﹢", "+")}
 
 
 # Use the same inventory as the binary parser even when the lexer cannot
@@ -61,7 +60,9 @@ def symbolic_roles(text, quantities):
         # Group delimiters may close the first operand, open the next,
         # or surround an operator and its argument. Keep the operand order.
         grouped = separator.strip("()（）[]{} \t\r\n")
-        operator = _ARITHMETIC.get(grouped)
+        # A bare dash keeps its interval semantics. Inside a grouped
+        # expression the same sign must participate in the operand chain.
+        operator = None if range_symbol(separator) else _ARITHMETIC.get(grouped)
         # Storage specifications conventionally pair a power rating and
         # an energy rating with a slash, e.g. 10 MW / 40 MWh.
         if separator in ("/", "／") and (
@@ -88,7 +89,7 @@ def symbolic_roles(text, quantities):
             edges[i] = ("qualified", syntax)
             linked.update(((i, "right"), (i + 1, "left")))
             continue
-        family = range_symbol(separator)
+        family = range_symbol(grouped)
         if family:
             pair = (left.signal, family, right.signal)
             roles[i].append(("start", pair))

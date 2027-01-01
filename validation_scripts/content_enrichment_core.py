@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Mapping, Sequence
 
 from validation_scripts import content_semantic_atoms as _semantic_atoms
@@ -550,21 +549,6 @@ def _ko_signature(clause):
     return limits, negative, phase, terms(_KO_METRIC), actors, periods
 
 
-_KO_COMPLETED_CHANGE = re.compile(
-    r"(?:으)?로\s*(?P<verb>늘었다|증가했다|증가하였다|줄었다|감소했다|감소하였다)$"
-)
-def _completed_change(left, right, suffix):
-    """Only a completed, directionally consistent change releases the final value."""
-    match = _KO_COMPLETED_CHANGE.fullmatch(suffix.strip())
-    if (not match or left.bound or right.bound or left.sign or right.sign
-            or left.identity[3:] != right.identity[3:]):
-        return False
-    old, new = Decimal(left.number), Decimal(right.number)
-    if match["verb"].startswith(("늘", "증가")):
-        return old < new
-    return old > new
-
-
 def _ko_range_roles(clause, quantities):
     """Keep each alternative or interval endpoint attached to its peers."""
     roles = _ko.symbolic_roles(clause, quantities)
@@ -590,7 +574,7 @@ def _ko_range_roles(clause, quantities):
     for i, (left, right) in enumerate(zip(quantities, quantities[1:])):
         link = clause[left.end:right.start].strip()
         suffix = clause[right.end:].lstrip()
-        if link == "에서" and _completed_change(left, right, suffix):
+        if link == "에서" and _ko.completed_change(left, right, suffix):
             roles[i].append(("previous", right.signal))
             destinations.add(i + 1)
             continue
@@ -640,6 +624,17 @@ def _ko_clauses(sentence):
     # a new independent claim.
     sentence = re.sub(r"((?:\d|원|달러|엔|톤|대|MW|MWh|%)\s*(?:중|가운데)(?:에서|에)?),\s+",
                       r"\1 ", sentence)
+    # A comma introduces an independent quantitative fact only when both
+    # sides carry observations. Keep orphan annotations with the value.
+    if ", " in sentence:
+        parts = re.split(r",\s+", sentence)
+        positions = [i for i, part in enumerate(parts)
+                     if _semantic_atoms.quantitative_observations(
+                         re.sub(r"\d+월(?=\s|$)", "", part))]
+        if positions:
+            starts = [0, *positions[1:]]
+            sentence = ", ".join(" ".join(parts[a:b]) for a, b in
+                                 zip(starts, starts[1:] + [len(parts)]))
     if _KO_CHOICE.search(sentence) or _ko.condition(sentence):
         # A comma can introduce the final option of a longer list.
         yield sentence
@@ -674,8 +669,48 @@ def _period_contexts(sentence):
                  for (q, key), role, op in zip(observations, roles, operators, strict=True))
 
 
+# A subjectless qualification can be separated by a full stop or a
+# newline. Do not transfer that qualification across quote boundaries,
+# independent subjects, or a second numerical statement.
+_FOLLOWUP = re.compile(
+    r"(?:(?:단|다만|참고로)[,，]?\s*)?(?:(?:이|해당|위)\s*(?:금액|수치|값)[은는]\s*)?"
+    r"(?:잠정(?:치|값|액)?|추정(?:치|값|액)?|추산(?:치|액)?|미확정|가안|초안|"
+    r"확정\s*전|확정(?:치|값)?[이가]\s*아니|세전|세후|부가세\s*별도)"
+    r"(?:이다|입니다|다|임|이며\s*변경될\s*수\s*있다)?"
+)
+
+
+def _qualifies_previous(part):
+    # An explicit reference binds even when the predicate is new. Preserve
+    # the whole wording, without guessing whether it is a final approval.
+    if re.match(r"^(?:(?:단|다만)[,，]?\s*)?(?:(?:이|위|해당|앞선|상기)\s*"
+                r"(?:금액|수치|값|규모|금액대)[은는이가]|이는|이것은)\s+", part):
+        return True
+    if _FOLLOWUP.fullmatch(part):
+        return True
+    # Preserve new caveat wording as opaque text, without interpreting it.
+    # Explicit subjects or new figures require independent segmentation.
+    return (re.match(r"^(?:단|다만)[,，]\s*", part)
+            and not re.search(r"\d|[가-힣]+[은는이가]\s+", part))
+
+
+def _claim_sentences(text):
+    pending = None
+    for part in _KO_SENTENCE.split(text):
+        if not part.strip():
+            continue
+        if pending is not None:
+            if re.search(r"\d", pending) and _qualifies_previous(part.strip()):
+                pending += " " + part.strip()
+                continue
+            yield pending
+        pending = part
+    if pending is not None:
+        yield pending
+
+
 def _claim_segments(text, symbols_only):
-    for sentence in _KO_SENTENCE.split(text):
+    for sentence in _claim_sentences(text):
         bound = () if symbols_only else _period_contexts(sentence)
         if bound:
             yield None, bound
@@ -715,7 +750,7 @@ def _ko_contexts(text, *, symbols_only=False):
 
 
 def _sentence_facts(text):
-    for sentence in _KO_SENTENCE.split(_claim_text(text)):
+    for sentence in _claim_sentences(_claim_text(text)):
         if not sentence.strip():
             continue
         if "각각" in sentence or bind_period_facts(sentence):
@@ -758,11 +793,12 @@ def korean_claim_issues(field, text, quotes, dimension):
             group for quote in quotes for group in _sentence_facts(quote)))
         if conflict:
             fact, candidates = conflict
+            rule = "C06.KO." + _binding.mismatch_category(fact, candidates)
             return [ContractIssue(
-                "C06.KO.EDITORIAL_REVIEW", field, "matching individual fact attribution",
+                rule, field, "matching individual fact attribution",
                 {"signal": fact.signal, "span": (fact.start, fact.end),
                  "claim": fact.context(), "source": candidates},
-                f"C06.KO.EDITORIAL_REVIEW: {field} incompatible fact attribution ({fact.signal})",
+                f"{rule}: {field} incompatible fact attribution ({fact.signal})",
             )]
     evidence = {}
     for quote in quotes:

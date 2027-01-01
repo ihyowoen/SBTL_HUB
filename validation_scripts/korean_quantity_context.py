@@ -6,6 +6,7 @@ need not express the same assertion. Offsets refer to the comparison text.
 """
 import re
 import unicodedata
+from decimal import Decimal
 from typing import NamedTuple
 
 
@@ -302,7 +303,55 @@ _FACTOR = re.compile(
 _PAIRS = {"(": ")", "（": "）", "[": "]", "{": "}"}
 
 
-def _amount_context(text, q, lower, upper):
+_KO_COMPLETED_CHANGE = re.compile(
+    r"(?:으)?로\s*(?P<verb>늘었다|증가했다|증가하였다|줄었다|감소했다|감소하였다)$"
+)
+
+def completed_change(left, right, suffix):
+    """Only a completed, directionally consistent change releases the final value."""
+    match = _KO_COMPLETED_CHANGE.fullmatch(suffix.strip())
+    if (not match or left.bound or right.bound or left.sign or right.sign
+            or left.identity[3:] != right.identity[3:]):
+        return False
+    old, new = Decimal(left.number), Decimal(right.number)
+    if match["verb"].startswith(("늘", "증가")):
+        return old < new
+    return old > new
+
+
+# Semantic axes used for diagnostics. Unclassified attached text stays in
+# the comparison as opaque wording; only identical wording can reuse it.
+_SCOPE = _pattern({
+    "RATE": r"하루|한달|한해|일일|일간|매일|일당|건당|대당|인당|개당|회당",
+    "BOUND": r"한도|한계|상한|하한|최고|최저|이내",
+    "ESTIMATE": r"전후|상당|어림|추산|추정|예상|잠정|가정|추측|추계|예측",
+    "ATTRIBUTION": r"알려|전해|보도|관측|주장|거론",
+    "BASIS": r"세전|세후|별도|포함|제외|기준|환산",
+})
+
+
+class ScopeTerm(NamedTuple):
+    position: str
+    family: str
+    wording: str
+
+
+def scope_terms(before, after, heading=""):
+    result = []
+    # A bare noun may itself be a qualifier ("하루 3억원"). Retain
+    # recognized modifiers even if the other side has no explicit label.
+    for m in _SCOPE.finditer(heading):
+        result.append(ScopeTerm("heading", m.lastgroup, m[0]))
+    for side, text in (("before", before), ("after", after)):
+        wording = " ".join(text.split()).strip("()（）[]{} ")
+        if not re.search("[가-힣]", wording):
+            continue
+        match = _SCOPE.search(wording)
+        result.append(ScopeTerm(side, match.lastgroup if match else "UNRESOLVED", wording))
+    return tuple(result)
+
+
+def amount_context(text, q, lower, upper):
     """Walk from one observation outward, preserving modifiers at each layer."""
     start, end = q.start, q.end
     prefixes, suffixes = [], []
@@ -338,7 +387,7 @@ def _amount_context(text, q, lower, upper):
 
 
 def amount_span(text, q):
-    return _amount_context(text, q, 0, len(text))[:2]
+    return amount_context(text, q, 0, len(text))[:2]
 
 
 def basis_identity(text, quantities, i):
@@ -390,6 +439,11 @@ def basis_identity(text, quantities, i):
 
 
 def operators(text, quantities):
+    for _, _, terms, event in scoped_operators(text, quantities):
+        yield terms, event
+
+
+def scoped_operators(text, quantities):
     """Bind left and right modifiers to their own numeric occurrence."""
     guards = condition(text)
     # Preserve conditions and adjustment arguments as a unit. Replace only
@@ -405,7 +459,7 @@ def operators(text, quantities):
     for i, q in enumerate(quantities):
         left = quantities[i - 1].end if i else 0
         right = quantities[i + 1].start if i + 1 < len(quantities) else len(text)
-        start, end, terms = _amount_context(text, q, left, right)
+        start, end, terms = amount_context(text, q, left, right)
         if q.currency_code or q.currency_symbol:
             before = _TAX_BEFORE.search(text[left:start])
             after = _TAX_AFTER.match(text[end:right])
@@ -416,4 +470,10 @@ def operators(text, quantities):
             ratio = basis_identity(text, quantities, i)
             if ratio:
                 terms.append(Qualifier("BASIS", ratio))
-        yield (tuple(terms), event)
+            # Tax is already typed. Do not compare its surface particles
+            # again as unparsed text, or lose adjacent unparsed conditions.
+            if before:
+                start = left + before.start()
+            if after:
+                end += after.end()
+        yield start, end, tuple(terms), event

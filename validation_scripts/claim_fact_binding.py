@@ -1,6 +1,6 @@
 """Occurrence-level checks on cited Korean facts. Never confer approval."""
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 from validation_scripts import content_semantic_atoms as atoms
@@ -39,10 +39,31 @@ class Fact:
     peers: tuple
     qualifiers: tuple
     recurrence: tuple
+    scope: tuple
 
     def context(self):
         return (self.label, self.periods, self.events, self.negative,
-                self.conditions, self.roles, self.operands, self.peers, self.qualifiers, self.recurrence)
+                self.conditions, self.roles, self.operands, self.peers, self.qualifiers,
+                self.recurrence, self.scope)
+
+
+# Keep the material left after parsing a labeled value. A missing dictionary
+# entry is not evidence that an unfamiliar limitation can safely be dropped.
+_ENDING = re.compile(r"(?:입니다|이다|이며|이고|입니다만|및|그리고|반면|[,，])$")
+
+
+def _scope(sentence, q, left, right, start, end, label, pair, previous):
+    before = ""
+    if not pair and previous is None:
+        # Strip only the recognized label, not the qualifiers following it.
+        head = PERIOD.sub(" ", _INTRO.sub("", sentence[left:start].strip())).strip()
+        before = head[len(label[0]):] if label and head.startswith(label[0]) else head
+    tail = sentence[end:right].strip()
+    tail = _ENDING.sub("", tail).strip()
+    if (previous and sentence[previous.end:q.start].strip() == "에서"
+            and ko.completed_change(previous, q, tail)):
+        tail = ""
+    return ko.scope_terms(before, tail, label["label"] if label else "")
 
 
 def facts(sentence):
@@ -71,8 +92,8 @@ def facts(sentence):
         prefix = " ".join(sentence[:observations[0].start].split())
         for index, role in enumerate(relations):
             role.append(("respectively", prefix, index, len(observations)))
-    modifiers = ko.operators(sentence, observations)
-    for i, (q, (qualifiers, _)) in enumerate(zip(observations, modifiers, strict=True)):
+    modifiers = ko.scoped_operators(sentence, observations)
+    for i, (q, (inner_start, inner_end, qualifiers, _)) in enumerate(zip(observations, modifiers, strict=True)):
         pos = bisect_right(boundaries, q.end - 1) - 1
         start = boundaries[pos]
         end = boundaries[pos + 1] if pos + 1 < len(boundaries) else len(sentence)
@@ -103,6 +124,8 @@ def facts(sentence):
             tuple(symbolic[i]),
             tuple(relations[i]), qualifiers,
             tuple("".join(m[0].split()) for m in ko.RECURRENCE.finditer(local)),
+            _scope(sentence, q, left, right, inner_start, inner_end, label, pair,
+                   observations[i - 1] if q.start != first.start else None),
         ))
     return tuple(result)
 
@@ -113,6 +136,8 @@ def _compatible(fact, count, source, size, multiple):
     if multiple and (not fact.label or not source.label):
         return False
     if fact.label and source.label and fact.label != source.label:
+        return False
+    if fact.scope != source.scope:
         return False
     if fact.operands != source.operands:
         return False
@@ -126,6 +151,20 @@ def _compatible(fact, count, source, size, multiple):
         return (fact.events, fact.negative, fact.conditions, fact.peers) == (
             source.events, source.negative, source.conditions, source.peers)
     return True
+
+
+def mismatch_category(fact, candidates):
+    """Contradiction requires an explicit conflict in every matching context."""
+    if not fact.label or len(fact.scope) != 1:
+        return "EDITORIAL_REVIEW"
+    term = fact.scope[0]
+    opposite = {"세전": "세후", "세후": "세전"}.get(term.wording)
+    if not opposite:
+        return "EDITORIAL_REVIEW"
+    expected = replace(fact, scope=(term._replace(wording=opposite),)).context()
+    if candidates and all(candidate == expected for candidate in candidates):
+        return "FACT_CONTRADICTION"
+    return "EDITORIAL_REVIEW"
 
 
 def _assign(options):

@@ -1,0 +1,92 @@
+name: Isolated Weekly Vol.02 delta materialization
+on:
+  push:
+    branches:
+      - staging/weekly-vol02-delta-20270101
+    paths:
+      - '.github/workflows/weekly-vol02-isolated-20270101.yml'
+permissions:
+  contents: read
+concurrency:
+  group: weekly-vol02-isolated-20270101
+  cancel-in-progress: false
+jobs:
+  materialize-data-pr-branch:
+    if: github.ref == 'refs/heads/staging/weekly-vol02-delta-20270101'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    env:
+      BASE: ce0b8cf4693409a8955f3008dd8b3ab705695584
+      BASE_BLOB: d6bb97ecd284fbad37f21bdc9713f47a67377718
+      STAGED: 7219b6cc8d2e6e25da1d2eef7e113698138c9149
+      DELTA_BLOB: 17317906bd1ba2d6ccf4189f5b991fc15f032175
+      DELTA_PATH: merge_inputs/2027-01-01/weekly-vol02-delta.json
+      OUT_BRANCH: cards/weekly-vol02-backfill-20270101
+      MANIFEST: direct-adds/weekly-vol02-backfill-20270101/direct-add.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify immutable inputs and prepare data-only branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$BASE"
+          test "$(git rev-parse "$BASE:data/cards.full.json")" = "$BASE_BLOB"
+          test "$(git rev-parse "$STAGED:$DELTA_PATH")" = "$DELTA_BLOB"
+          git show "$STAGED:$DELTA_PATH" > "$RUNNER_TEMP/weekly-delta.json"
+          test "$(git hash-object "$RUNNER_TEMP/weekly-delta.json")" = "$DELTA_BLOB"
+          git switch --detach "$BASE"
+          git show "$BASE:data/cards.full.json" > "$RUNNER_TEMP/cards.full.base.json"
+          test "$(git hash-object "$RUNNER_TEMP/cards.full.base.json")" = "$BASE_BLOB"
+          mkdir -p "$(dirname "$MANIFEST")"
+          node --input-type=module - "$RUNNER_TEMP/cards.full.base.json" "$RUNNER_TEMP/weekly-delta.json" data/cards.full.json "$MANIFEST" <<'NODE'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          const [basePath,deltaPath,fullPath,manifestPath]=process.argv.slice(2);
+          const raw=fs.readFileSync(basePath);
+          const d=JSON.parse(fs.readFileSync(deltaPath,'utf8'));
+          const blob=crypto.createHash('sha1').update('blob '+raw.length+'\0').update(raw).digest('hex');
+          if(blob!==d.base.blob||blob!==process.env.BASE_BLOB||d.manifest.base_main_commit_sha!==process.env.BASE)throw Error('base lock mismatch');
+          const base=JSON.parse(raw);
+          if(base.cards.length!==1696||base.cards.length!==d.base.count||d.add.length!==26||d.update.length!==10)throw Error('delta scope mismatch');
+          const records=new Map(base.cards.map(c=>[c.id,c]));
+          for(const c of d.update){if(!records.has(c.id))throw Error('missing update '+c.id);records.set(c.id,c);}
+          for(const c of d.add){if(records.has(c.id))throw Error('duplicate add '+c.id);records.set(c.id,c);}
+          if(new Set(d.order).size!==records.size||d.order.length!==records.size||d.order.some(id=>!records.has(id)))throw Error('order membership mismatch');
+          const result={...base,updated:d.manifest.output_updated,total:records.size,cards:d.order.map(id=>records.get(id))};
+          if(result.total!==1722||result.total!==d.manifest.expected_after)throw Error('count mismatch');
+          fs.writeFileSync(fullPath,JSON.stringify(result,null,2)+'\n');
+          fs.writeFileSync(manifestPath,JSON.stringify(d.manifest,null,2)+'\n');
+          console.log('Verified exact baseline and delta; 1696 -> 1722; add 26; update 10');
+          NODE
+          node scripts/lean_cards.mjs
+          printf '%s  %s\n' \
+            de51099f2eafa594d8165ed6e434f44cf361237728606144e7507ea596c02e33 data/cards.full.json \
+            5c6d00d4fb123f0586ac8ded06bcfcb73378d75f428c721b65baaa4914919182 public/data/cards.json \
+            5820ca1b559b35002d36afd9b2b7d8b952ba14982ab4d328ef915be4872170fe "$MANIFEST" | sha256sum -c -
+          node scripts/validate_json_schema_subset.mjs --schema schemas/manual-direct-add.v2.schema.json --instance "$MANIFEST"
+          node scripts/validate_manual_direct_add.mjs --manifest "$MANIFEST" --base "$RUNNER_TEMP/cards.full.base.json" --full data/cards.full.json
+          node scripts/validate_manual_direct_add_v4_hardening.mjs --manifest "$MANIFEST" --base "$RUNNER_TEMP/cards.full.base.json" --full data/cards.full.json
+          node scripts/validate.mjs
+          node scripts/validate_cards.mjs data/cards.full.json
+          node scripts/validate_cards.mjs public/data/cards.json
+          node scripts/lean_cards.mjs --check
+          git add -- data/cards.full.json public/data/cards.json "$MANIFEST"
+          diff -u <(printf '%s\n' data/cards.full.json public/data/cards.json "$MANIFEST" | sort) <(git diff --cached --name-only | sort)
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Backfill Weekly Vol.02 (26 add, 10 reinforce)"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$BASE"
+          test -z "$(git ls-remote --heads origin "refs/heads/$OUT_BRANCH")"
+          git push origin "HEAD:refs/heads/$OUT_BRANCH"
+          echo "Data-only branch created: $OUT_BRANCH at $(git rev-parse HEAD)"

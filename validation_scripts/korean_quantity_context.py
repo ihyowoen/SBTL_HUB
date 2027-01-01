@@ -28,6 +28,7 @@ def range_symbol(char):
 
 
 _SIGNS = {**dict.fromkeys("-−－﹣", "-"), **dict.fromkeys("+＋﹢", "+")}
+AMOUNT_LOOKAHEAD = r"(?=[\s(（\[{" + re.escape("".join(_SIGNS)) + r"]*\d)"
 _ARITHMETIC = {
     **dict.fromkeys("×*∗＊✕✖⋅·∙⨉⨯xXｘＸ", "multiply"),
     **dict.fromkeys("÷/／∕⁄", "divide"),
@@ -94,7 +95,11 @@ def symbolic_roles(text, quantities):
         family = range_symbol(grouped[:1])
         argument = grouped[1:]
         if family and (not argument or _ARGUMENT_PREFIX.fullmatch(argument)):
-            scope = "".join(_SIGNS.get(c, c) for c in argument if not c.isspace())
+            # Preserve both sides of the delimiter. A closing wrapper before
+            # the interval limits an enclosing sign to the first endpoint.
+            before, _, after = separator.partition(grouped[0])
+            scope = tuple("".join(_SIGNS.get(c, c) for c in part if not c.isspace())
+                          for part in (before, after))
             pair = (left.signal, family, right.signal, scope)
             roles[i].append(("start", pair))
             roles[i + 1].append(("end", pair))
@@ -295,7 +300,7 @@ _PAIRS = {"(": ")", "（": "）", "[": "]", "{": "}"}
 
 
 def amount_span(text, q):
-    """Expand only balanced wrappers enclosing exactly this observation."""
+    """Expand balanced groups and their signs, one enclosing layer at a time."""
     start, end = q.start, q.end
     while True:
         left, right = start, end
@@ -306,6 +311,15 @@ def amount_span(text, q):
         if not left or right == len(text) or _PAIRS.get(text[left - 1]) != text[right]:
             return start, end
         start, end = left - 1, right + 1
+        # Only step over signs attached to an already matched wrapper.
+        # This also exposes the next balanced wrapper in -(-(amount)).
+        while start:
+            pos = start
+            while pos and text[pos - 1].isspace():
+                pos -= 1
+            if not pos or text[pos - 1] not in _SIGNS:
+                break
+            start = pos - 1
 
 
 def basis_identity(text, quantities, i):

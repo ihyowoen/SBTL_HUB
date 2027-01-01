@@ -69,12 +69,14 @@ def _normalize_text(value):
     # are substantive visible copy.
     text = _presentation_labels(value)
     text=re.sub(r"^\s{0,3}#{1,6}\s+","",text)
-    # A spaced leading sign/bound is part of a numeric claim, not markup.
-    text=re.sub(
-        r"^\s*[-+>]\s+(?!\s*(?:[$€£¥₩]?\d|USD\b|EUR\b|GBP\b|KRW\b|CNY\b|RMB\b|JPY\b|AUD\b|CAD\b|CHF\b|HKD\b|SGD\b))",
-        "",text,flags=re.IGNORECASE,
-    )
     text=_strip_paired_presentation_markup(text)
+    # Inspect each physical line before collapsing whitespace. Only strip a
+    # spaced marker introducing prose, never a sign before a value or currency.
+    text = re.sub(
+        r"^[^\S\r\n]*[-+>][^\S\r\n]+(?=[^\W\d_])"
+        r"(?!(?:USD|EUR|GBP|KRW|CNY|RMB|JPY|AUD|CAD|CHF|HKD|SGD)(?![A-Za-z]))",
+        "", text, flags=re.IGNORECASE | re.MULTILINE,
+    )
     return " ".join(text.split())
 
 def _normalized_visible_value(field, value):
@@ -586,8 +588,7 @@ def _ko_clauses(text):
 def _ko_contexts(text, *, symbols_only=False):
     # Use the same paired presentation markup as visible copy, preserving
     # literal operators, leading signs and bounds in the original quote.
-    text = _strip_paired_presentation_markup(_presentation_labels(text))
-    text = " ".join(text.split())
+    text = _normalize_text(text)
     for clause in _ko_clauses(text):
         if not clause.strip():
             continue

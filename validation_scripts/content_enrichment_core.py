@@ -74,19 +74,38 @@ def _normalize_text(value):
     text=_strip_paired_presentation_markup(text)
     # Inspect each physical line before collapsing whitespace. Only strip a
     # spaced marker introducing prose, never a sign before a value or currency.
-    return " ".join(_LIST_MARKER.sub("", text).split())
+    return " ".join(_LIST_MARKER.sub("", _strip_quote_markers(text)).split())
 
 
+_PROSE = (r"(?=[^\W\d_])"
+          r"(?!(?:USD|EUR|GBP|KRW|CNY|RMB|JPY|AUD|CAD|CHF|HKD|SGD)(?![A-Za-z]))")
 _LIST_MARKER = re.compile(
-        r"^[^\S\r\n]*[-+>*][^\S\r\n]+(?=[^\W\d_])"
-        r"(?!(?:USD|EUR|GBP|KRW|CNY|RMB|JPY|AUD|CAD|CHF|HKD|SGD)(?![A-Za-z]))",
-        flags=re.IGNORECASE | re.MULTILINE,
+    r"^[^\S\r\n]*[-+*][^\S\r\n]+" + _PROSE, re.IGNORECASE | re.MULTILINE,
+)
+_QUOTE_MARKER = re.compile(
+    r"^[^\S\r\n]*(?:>[^\S\r\n]+)+(?:"
+    + _PROSE + r"|(?=[-+*][^\S\r\n]+" + _PROSE + r"))", re.IGNORECASE | re.MULTILINE,
 )
 
 
+def _strip_quote_markers(text):
+    # Preserve numeric comparisons such as "> 20 MW".
+    return _QUOTE_MARKER.sub("", text)
+
+
 def _claim_text(text):
-    # A new item starts a claim, but a wrapped line is still part of the item.
-    return "\n".join(_normalize_text(item) for item in _LIST_MARKER.split(text))
+    # Fold soft wraps inside an item only. Quoting is independent of listing.
+    parts = _LIST_MARKER.split(_strip_quote_markers(text))
+    return "\n".join(_normalize_text(item) for item in parts if item.strip())
+
+
+def visible_claim_text(value, fallback):
+    """Recover physical item boundaries before the visible hash view folds them."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return " | ".join(value)
+    return fallback
 
 
 def _normalized_visible_value(field, value):
@@ -537,7 +556,7 @@ _KO_COMPLETED_CHANGE = re.compile(
     r"(?:으)?로\s*(?P<verb>늘었다|증가했다|증가하였다|줄었다|감소했다|감소하였다)$"
 )
 _KO_FACTOR = re.compile(
-    r"\s*(?:의|중)\s*(?:(?:약|대략|거의|최대|최소)\s*)?"
+    r"\s*(?:의|중|대비)\s*(?:(?:약|대략|거의|최대|최소)\s*)?"
     r"(?:절반|반액|반(?!도체)|일부분|일부|일정\s*비율|"
     r"(?:\d+(?:\.\d+)?|한|두|세|네|몇)\s*(?:분의\s*\d+|[/⁄]\s*\d+|%|퍼센트|배))"
 )

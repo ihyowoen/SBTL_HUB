@@ -2827,7 +2827,7 @@ def _dimension_evidence_grounding_issues(
                 field_refs[field], allowed_evidence_packages)
                 for text in field_quotes(ref)]
             issues = _content_core.korean_claim_issues(
-                field, _visible_value_text(normalized[field]), quotes, dimension)
+                field, _content_core.visible_claim_text(row_06.get(field), target), quotes, dimension)
             if issues:
                 return issues
         counters = []
@@ -2871,7 +2871,7 @@ def _dimension_evidence_grounding_issues(
                 for i, quote in enumerate(_content_core.comparison_values(
                         target, allowed_evidence_texts.get(ref, []))):
                     evidence.append(((key, i), quote))
-            requests.append((field, target, evidence))
+            requests.append((field, _content_core.visible_claim_text(row_06.get(field), target), evidence))
         issues = _content_core.shared_occurrence_issues(requests)
         if issues:
             return issues

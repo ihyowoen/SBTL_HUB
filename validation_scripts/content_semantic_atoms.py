@@ -398,6 +398,8 @@ _KO_PLAIN_UNIT = re.compile(r"\s*(대분|대|톤[^\S\r\n]+(?i:LCE)|톤|즈워티
 _UNSAFE_PREFIX = re.compile(
     r"(?:[+\-−﹣－＋$€£¥₩<>≤≥≈~/\d]|\d[.,]|(?:USD|CAD|AUD|RMB|HKD|SGD|EUR|CNY|JPY|KRW|GBP|CHF)|연평균|월평균|평균|매년|각각|당|제)\s*$", re.IGNORECASE
 )
+# Only an entire unambiguous VAT annotation is not a currency code.
+_VAT_NOTE = re.compile(r"\s*[（(]\s*VAT\s*(?:별도|미포함|불포함|제외|포함)\s*[)）]", re.I)
 _UNSAFE_SUFFIX = re.compile(
     r"\s*(?:[+＋\-~=/]|[（(]\s*(?:[A-Za-z]{3}|[$€£¥₩])|[A-Za-z]{3}\b|(?:을|를)?\s*초과(?!이다)|이내)"
 )
@@ -415,8 +417,10 @@ def _composed_quantities(text):
         if (len(parts) == 1 and parts[0][2] in KOREAN_SCALE
                 and not match["last"] and not match["band"] and unit in KOREAN_CURRENCY):
             continue
+        note = _VAT_NOTE.match(text, match.end()) if unit in _KO_MONEY else None
+        suffix_start = note.end() if note else match.end()
         if (_UNSAFE_PREFIX.search(text[max(0, match.start() - 64):match.start()].rstrip())
-                or _UNSAFE_SUFFIX.match(text[match.end():])):
+                or _UNSAFE_SUFFIX.match(text, suffix_start)):
             continue
         total, previous = 0, None
         for part in parts:

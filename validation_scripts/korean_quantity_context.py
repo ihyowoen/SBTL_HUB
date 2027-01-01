@@ -45,7 +45,10 @@ def symbolic_roles(text, quantities):
             separator = right.raw.lstrip()[:1]
         if not separator and left.unit == "x":
             separator = "x"
-        operator = _ARITHMETIC.get(separator)
+        # Group delimiters may close the first operand, open the next,
+        # or surround an operator and its argument. Keep the operand order.
+        grouped = separator.strip("()（）[]{} \t\r\n")
+        operator = _ARITHMETIC.get(grouped)
         # Storage specifications conventionally pair a power rating and
         # an energy rating with a slash, e.g. 10 MW / 40 MWh.
         if separator in ("/", "／") and (
@@ -76,8 +79,10 @@ def symbolic_roles(text, quantities):
             # An isolated Latin x may be the end of a word such as "max".
             # The lexer can suppress a number immediately after an ASCII x.
             multiplier = side == "right" and re.match(
-                r"\s*[xXｘＸ]\s*(?:[(（\[{]|[+−-]?(?:\d|[.]\d))", text[q.end:])
-            if multiplier or range_symbol(token) or (token in _ARITHMETIC and token not in "xXｘＸ"):
+                r"[\s()（）\[\]{}]*[xXｘＸ×*＊]\s*(?:[(（\[{]|[+−-]?(?:\d|[.]\d))", text[q.end:])
+            if multiplier:
+                roles[i].append(("unresolved-product", "".join(text[q.end:].split())))
+            elif range_symbol(token) or (token in _ARITHMETIC and token not in "xXｘＸ"):
                 roles[i].append(("unresolved", text))
     return roles
 
@@ -198,6 +203,12 @@ def condition(text):
     return None
 
 
+_TAX = r"(?:부가(?:가치)?세|VAT|세금)\s*(?:별도|미포함|불포함|제외|포함)"
+_TAX_AFTER = re.compile(r"\s*[(（\[]?\s*(" + _TAX + r")", re.I)
+_TAX_BEFORE = re.compile(r"(" + _TAX + r")\s*[)）\]]?\s*$", re.I)
+_RATIO = re.compile(r"\s*대비\s*(?:약\s*)?[\d,.]+\s*(?:%|퍼센트|배)")
+
+
 def operators(text, quantities):
     """Bind left and right modifiers to their own numeric occurrence."""
     guards = condition(text)
@@ -216,4 +227,14 @@ def operators(text, quantities):
         right = quantities[i + 1].start if i + 1 < len(quantities) else len(text)
         prefix = _BEFORE.search(text, left, q.start)
         suffix = _AFTER.match(text[q.end:right].lstrip())
-        yield (tuple(_term(m) for m in (prefix, suffix) if m), event)
+        terms = [_term(m) for m in (prefix, suffix) if m]
+        if q.currency_code or q.currency_symbol:
+            before = _TAX_BEFORE.search(text[left:q.start])
+            after = _TAX_AFTER.match(text[q.end:right])
+            for tax in (before, after):
+                if tax:
+                    terms.append(Qualifier("TAX", "".join(tax[1].upper().split())))
+            ratio = _RATIO.match(text, q.end)
+            if ratio:
+                terms.append(Qualifier("BASIS", "".join(ratio[0].split())))
+        yield (tuple(terms), event)

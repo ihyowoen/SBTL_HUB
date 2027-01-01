@@ -329,6 +329,7 @@ def _dimension_evidence_findings(item, density, scope, true_dimensions):
         packages=_content_binding._row_evidence_token_packages(item),
     )
     evidence_support, evidence_texts, evidence_packages = evidence_context.legacy_maps()
+    evidence_texts = _content_core.comparison_texts(item, evidence_texts)
     if not evidence_support:
         findings.append(_field_finding(
             scope,
@@ -448,6 +449,7 @@ def _standalone_changed_factual_findings(item, scope):
         packages=_content_binding._row_evidence_token_packages(item),
     )
     _, evidence_texts, evidence_packages = evidence_context.legacy_maps()
+    evidence_texts = _content_core.comparison_texts(item, evidence_texts)
     findings = []
     for field in changed:
         if field not in VISIBLE_COPY_FIELDS:

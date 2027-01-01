@@ -2811,6 +2811,14 @@ def _dimension_evidence_grounding_issues(
             issues = observed([field], field_refs[field], False)
             if issues:
                 return issues
+        if dimension in ("quantitative_anchor", "changed_state"):
+            quotes = [text for ref in _unique_evidence_refs_by_identity(
+                field_refs[field], allowed_evidence_packages)
+                for text in allowed_evidence_texts.get(ref, [])]
+            issues = _content_core.korean_claim_issues(
+                field, _visible_value_text(normalized[field]), quotes, dimension)
+            if issues:
+                return issues
         counters = []
         if dimension == "quantitative_anchor":
             # Preserve the existing opt-in local entity heuristic. Applying it
@@ -3593,6 +3601,7 @@ def validate_content_enrichment_delta(rows_by_stage,label,operation_card=None,lo
 
     evidence_context=_resolve_content_evidence_context(rows_by_stage,label)
     allowed_evidence_support,allowed_evidence_texts,allowed_evidence_packages=evidence_context.legacy_maps()
+    allowed_evidence_texts = _content_core.comparison_texts(row_06, allowed_evidence_texts)
     _validate_density_audit(
         audit,row_06,label,no_change=not actual_changed,actual_changed=actual_changed,
         allowed_evidence_support=allowed_evidence_support,

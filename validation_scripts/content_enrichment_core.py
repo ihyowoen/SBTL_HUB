@@ -114,6 +114,17 @@ class ContractIssue:
     actual: object
     message: str
 
+    @property
+    def disposition(self):
+        """Repair routing for shared 0.6 issues, never a publication decision."""
+        if self.rule_id == "C06.QUANTITY.UNSUPPORTED":
+            return "PARSER_UNSUPPORTED"
+        if self.rule_id in ("C06.KO.FACT_CONTRADICTION", "C06.KO.EDITORIAL_REVIEW"):
+            return self.rule_id.rsplit(".", 1)[1]
+        if self.rule_id.startswith("C06.GROUNDING.") and not self.rule_id.startswith("C06.GROUNDING.FIELD_REFS."):
+            return "EVIDENCE_MISSING"
+        return "STRUCTURAL_ERROR"
+
     def as_finding(self, scope: str) -> dict:
         # Preserve established CLI wording without duplicating rule decisions.
         message = {
@@ -121,7 +132,7 @@ class ContractIssue:
             "C06.GROUNDING.MODALITY": "changed-state modality is stronger than the referenced quote/claim evidence",
         }.get(self.rule_id, self.message)
         return {
-            "scope": scope, "rule_id": self.rule_id, "field": self.field,
+            "scope": scope, "rule_id": self.rule_id, "field": self.field, "disposition": self.disposition,
             "expected": self.expected, "actual": self.actual,
             "message": message,
         }
@@ -372,8 +383,128 @@ def quantity_coverage_issues(row):
         if unsupported:
             issues.append(ContractIssue(
                 "C06.QUANTITY.UNSUPPORTED", field,
-                "fully parsed single-scale Korean quantity or currency amount",
+                "fully parsed Korean quantity or currency amount",
                 [raw for _, _, raw in unsupported],
-                "Korean quantity expression is not fully parsed; route to evidence/content repair rather than certifying partial numeric tokens",
+                "PARSER_UNSUPPORTED: Korean quantity is unresolved; request parser or editorial review",
             ))
     return issues
+
+
+# Additional constraints on an already referenced quote. These checks may
+# reject a claim, but cannot independently authorize one or supply evidence.
+_KO_SCOPE = re.compile(r"(?<!\d)[.。!?;]|[.。!?;](?!\d)|\n|(?:이고|이며|지만|반면|였고)\s+|,\s+")
+_KO_LIMIT = re.compile(
+    r"넘지\s*않|초과하지\s*않|미만|이하|이상|초과|최대|최소|상한|하한|이내|"
+    r"넘는|넘었|웃돌|밑돌|적어도|가량|수준|안팎|내외|(?<![가-힣])약(?=\s*\d)|(?<=원)대|(?<=달러)대"
+)
+_KO_NEGATION = re.compile(r"아니|아닌|않[았는다고을]|없[었는다고을음어지]|부인|않[으며아]|못했|불허|무산|취소")
+_KO_PHASE = re.compile(
+    r"검토|제안|예정|예고|목표|계획|전망|예상|추정|가능|확정|승인|발표|체결|착공|준공|가동(?!률)|"
+    r"출하|양산|준비|추진|예비|시행|보류|허가|완료|중단|중지|때문에|원인으로|실적|과거|현재|향후|내년|지난해|올해|누적|연간|월간|(?<![가-힣])연(?=\s*\d)|연평균|월평균|평균|"
+    r"(?<=[원대톤])\s*(?:씩|당|짜리)|(?<![가-힣])(?:매년|매월|각각|매일)"
+)
+_KO_METRIC = re.compile(
+    r"회수율|재활용률|충전량|방전량|낙찰률|응찰률|조달액|집행액|가동률|이용률|"
+    r"매출액|매출|영업이익|순이익|총자산|자기자본|총사업비|생산량|판매량|출하량|"
+    r"생산능력|생산\s*용량|정격\s*출력|발전량|인도량|공급량"
+)
+_KO_ACTOR = re.compile(r"([가-힣A-Za-z0-9-]+(?:\s+[가-힣]+){0,2})\s+(?:설비|공장|발전소|사업장|저장소)(?:은|는|이|가|의)")
+_KO_DATE = re.compile(r"\d{4}년(?:\s*\d+[월분기]+)?|\d분기")
+_KO_RATED = re.compile(
+    r"(?:The rated output is |La puissance nominale est de |Die Nennleistung beträgt |"
+    r"La potencia nominal es de |定格出力は)([0-9]+) MW(?:\.|です。)"
+)
+
+
+_KO_RATIO_ROW = re.compile(
+    r"(?P<label>[가-힣A-Za-z]{2,20} [12][0-9]{3}년(?: [1-4]분기)? "
+    r"(?:자기자본|총사업비|총자산|매출액|발전량) 대비)\s*\(%\)\s*(?P<n>[0-9]+(?:\.[0-9]+)?)"
+)
+
+
+def comparison_quote(text):
+    """Project a labeled ratio row or a complete, unqualified rated-output sentence."""
+    ratio = _KO_RATIO_ROW.fullmatch(text)
+    if ratio:
+        return ratio["label"] + " " + ratio["n"] + "%이다."
+    prefix, _, sentence = text.rpartition(". ")
+    m = _KO_RATED.fullmatch(sentence)
+    if not m:
+        return text
+    return (prefix + ". " if prefix else "") + "정격 출력은 " + m[1] + " MW이다."
+
+
+def comparison_texts(row, texts):
+    """One-for-one projection only for an exact whole-field rendering.
+
+    Original packages, refs and lexical evidence are never extended. In
+    particular an unscoped table row cannot authorize a freestanding percent.
+    """
+    targets = {_visible_value_text(_normalized_visible_value(k, row.get(k)))
+               for k in VISIBLE_COPY_FIELDS}
+
+    def render(text):
+        projected = comparison_quote(text)
+        return projected if projected in targets and text not in targets else text
+
+    return {ref: [render(text) for text in values] for ref, values in texts.items()}
+
+
+def _ko_signature(clause):
+    def terms(pattern):
+        return tuple(re.sub(r"\s+", "", m[0]) for m in pattern.finditer(clause))
+    limits = terms(_KO_LIMIT)
+    negative = terms(_KO_NEGATION)
+    phase = terms(_KO_PHASE)
+    actors = tuple(m[1] for m in _KO_ACTOR.finditer(clause))
+    return limits, negative, phase, terms(_KO_METRIC), actors, terms(_KO_DATE)
+
+
+def _ko_contexts(text):
+    for clause in _KO_SCOPE.split(text):
+        if not clause.strip():
+            continue
+        signature = _ko_signature(clause)
+        quantities = _semantic_atoms.quantitative_observations(clause, include_temporal=True)
+        if not quantities:
+            yield None, signature
+        for index, q in enumerate(quantities):
+            # Keep separate values attached to their position when the same
+            # clause contains multiple metrics, owners or different bounds.
+            ordered = len(signature[0]) > 1 or len(signature[3]) > 1 or len(signature[4]) > 1
+            yield q.signal, signature + (index if ordered else None,)
+
+
+def korean_claim_issues(field, text, quotes, dimension):
+    if not quotes or not re.search("[가-힣]", text):
+        return []
+    evidence = {}
+    for quote in quotes:
+        for signal, signature in _ko_contexts(quote):
+            evidence.setdefault(signal, []).append(signature)
+    for signal, signature in _ko_contexts(text):
+        if signal is None:
+            if dimension != "changed_state" or not (signature[1] or signature[2]):
+                continue
+        elif dimension != "quantitative_anchor":
+            continue
+        candidates = evidence.get(signal, ())
+        if not candidates:
+            # Existing occurrence and modality contracts own missing evidence.
+            continue
+        if signature in candidates:
+            candidates.remove(signature)
+            continue
+        # Do not infer a contradiction from lack of lexical equivalence.
+        # A mismatch requires explicit review, including ambiguous scope.
+        category = "EDITORIAL_REVIEW"
+        if all(bool(c[1]) != bool(signature[1]) and c[:1] == signature[:1]
+               and c[2:] == signature[2:] for c in candidates):
+            category = "FACT_CONTRADICTION"
+        return [ContractIssue(
+            "C06.KO." + category, field,
+            "matching bound, polarity, stage, metric, subject and period within a cited clause",
+            {"signal": signal, "claim": signature, "source": candidates},
+            f"C06.KO.{category}: {field} Korean claim context differs from cited evidence ({signal})",
+        )]
+    return []

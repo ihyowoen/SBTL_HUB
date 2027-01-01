@@ -92,11 +92,14 @@ class QuantityObservationTests(unittest.TestCase):
         self.assertEqual(atoms.quantitative_observations('20만달러')[0].currency_code,
                          'dollar_unspecified')
 
-    def test_unsupported_compound_amount_is_not_split_into_bare_numbers(self):
-        for text in ('1조 2000억원','1억2000만원','1조 2천억원','2천억원'):
+    def test_supported_compound_amount_is_one_exact_observation(self):
+        for text, expected in (('1조 2000억원', '1200000000000 krw'),
+                               ('1억2000만원', '120000000 krw'), ('1조 2천억원', '1200000000000 krw'),
+                               ('2천억원', '200000000000 krw'), ('3,455억 6천만원','345560000000 krw'),
+                               ('3억 5천만원대','band:350000000 krw'), ('3억 5원대','band:300000005 krw')):
             with self.subTest(text=text):
-                self.assertTrue(atoms.unsupported_quantity_spans(text))
-                self.assertFalse(atoms.quantitative_signals(text))
+                self.assertFalse(atoms.unsupported_quantity_spans(text))
+                self.assertEqual(atoms.quantitative_signals(text), (expected,))
 
     def test_unsupported_quote_does_not_supply_an_inner_number(self):
         for text in ('1조 2000억원', '1조 2천억원'):
@@ -107,11 +110,11 @@ class QuantityObservationTests(unittest.TestCase):
 
     def test_compound_suffix_cannot_hide_coverage_or_supply_partial_atoms(self):
         from validation_scripts import content_claim_relations as relations
-        for text in ('3억 5천만원대','3억 5천만원씩','3억 5천만원짜리',
-                     '3,455억 6천만원','3억 5천만원 이내','3억 5천만원을 초과',
+        for text in ('3억 5천만원씩','3억 5천만원짜리',
+                     '3억 5천만원 이내','3억 5천만원을 초과',
                      '3억 5천만원(USD)','연평균 3억 5천만원',
                      '3억 5천만원＋4억 5천만원','３억 ５천만원대',
-                     '3억 ５천만원씩','２천억원대','3억 5000원씩','3억 5원대',
+                     '3억 ５천만원씩','２천억원대','3억 5000원씩',
                      '3억5원씩','3억 5만 3원씩','3억 5천 만 6원씩'):
             with self.subTest(text=text):
                 self.assertTrue(atoms.unsupported_quantity_spans(text))
@@ -198,7 +201,7 @@ class QuantityObservationTests(unittest.TestCase):
         self.assertTrue(local(chain))
 
     def test_compound_amount_is_an_explicit_coverage_block_both_paths(self):
-        for amount in ('1조 2000억원','1억2000만원','1조 2천억원'):
+        for amount in ('1조 2000억원씩','1억2000만원짜리','1조 2천억원(USD)'):
             chain=chain_for('투자액은 10억원이다.',f'투자액은 {amount}이다.',
                             f'투자액은 {amount}이다.')
             with self.subTest(amount=amount):
@@ -208,7 +211,7 @@ class QuantityObservationTests(unittest.TestCase):
 
     def test_compound_in_unmapped_field_is_not_silently_skipped(self):
         chain=chain_for('Capacity is 10 MW','Capacity is 20 MW','Capacity is 20 MW')
-        chain['0.6'][0]['sub']='투자액은 1조 2000억원이다.'
+        chain['0.6'][0]['sub']='투자액은 1조 2000억원씩이다.'
         with self.assertRaisesRegex(binding.Blocked,'C06.QUANTITY.UNSUPPORTED'): full(chain)
         self.assertIn('C06.QUANTITY.UNSUPPORTED',[x.get('rule_id') for x in local(chain)])
 
@@ -374,7 +377,7 @@ class StandaloneAtomCliTests(unittest.TestCase):
                 self.assertIn('materialized_operation',result['validation_scope']['not_verified'])
 
     def test_cli_unparsed_amount_reports_coverage_rule(self):
-        chain=chain_for('투자액은 10억원이다.','투자액은 1조 2000억원이다.','투자액은 1조 2000억원이다.')
+        chain=chain_for('투자액은 10억원이다.','투자액은 1조 2000억원씩이다.','투자액은 1조 2000억원씩이다.')
         proc,result=self.run_cli(chain)
         self.assertEqual(proc.returncode,1,proc.stderr)
         self.assertIn('C06.QUANTITY.UNSUPPORTED',[x.get('rule_id') for x in result['findings']])

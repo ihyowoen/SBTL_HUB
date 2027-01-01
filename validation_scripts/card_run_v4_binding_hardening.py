@@ -1825,8 +1825,8 @@ def _copular_factual_polarized_tokens(tail):
     )[0]
     residual=list(tail)
     spans=[]
-    for match in QUANT_SIGNAL_RE.finditer(tail):
-        spans.append((match.start(),match.end()))
+    for observation in _semantic_atoms.quantitative_observations(tail, include_temporal=True):
+        spans.append((observation.start,observation.end))
     for dimension in (
         "prior_state","changed_state","boundary_or_uncertainty",
         "transmission_path","next_watchpoint",
@@ -1905,8 +1905,8 @@ def _korean_factual_tokens(text):
         clause=clause_observation.text
         residual=list(clause)
         spans=[]
-        for match in QUANT_SIGNAL_RE.finditer(clause):
-            spans.append((match.start(),match.end()))
+        for observation in _semantic_atoms.quantitative_observations(clause, include_temporal=True):
+            spans.append((observation.start,observation.end))
         for dimension in DENSITY_DIMENSIONS:
             if dimension=="quantitative_anchor":
                 continue
@@ -2533,19 +2533,19 @@ def _factual_quantitative_pair_counter(text):
         return counts
     text=_mask_temporal_period_spans(text)
     identities=_factual_identity_spans(text)
-    for match in QUANT_SIGNAL_RE.finditer(text):
-        signal=_quantitative_signal_from_match(match)
-        left,right=_claim_segment_bounds(text,match.start(),match.end())
+    for observation in _semantic_atoms.quantitative_observations(text, include_temporal=True):
+        signal=observation.signal
+        left,right=_claim_segment_bounds(text,observation.start,observation.end)
         local=[span for span in identities if span[0]>=left and span[1]<=right]
         if not local:
             continue
         following=sorted(
-            (span for span in local if span[0]>=match.end()),
+            (span for span in local if span[0]>=observation.end),
             key=lambda span:span[0],
         )
         postpositive=None
         for span in following:
-            bridge=text[match.end():span[0]]
+            bridge=text[observation.end:span[0]]
             if re.fullmatch(
                 r"\s*(?:for|of|at|in|by|from|to|with)\s+(?:the\s+)?",
                 bridge,re.IGNORECASE,
@@ -2557,7 +2557,7 @@ def _factual_quantitative_pair_counter(text):
         if postpositive is not None:
             subjects=[postpositive[2]]
         else:
-            subjects=_claim_subjects_for_span(text,match.start(),match.end())
+            subjects=_claim_subjects_for_span(text,observation.start,observation.end)
             if subjects==["__generic__"] and local:
                 subjects=[min(local,key=lambda span:span[0])[2]]
         for subject in subjects:

@@ -71,10 +71,10 @@ def ordered_terms(text: str) -> tuple[str, ...]:
     """Retain order and prepositions; canonicalize only existing quantity atoms."""
     out = []
     end = 0
-    for match in atoms.QUANT_SIGNAL_RE.finditer(text):
-        out.extend(x.casefold() for x in _WORD.findall(text[end:match.start()]))
-        out.append('quantity:' + atoms.quantity_from_match(match).signal)
-        end = match.end()
+    for observation in atoms.quantitative_observations(text, include_temporal=True):
+        out.extend(x.casefold() for x in _WORD.findall(text[end:observation.start]))
+        out.append('quantity:' + observation.signal)
+        end = observation.end
     out.extend(x.casefold() for x in _WORD.findall(text[end:]))
     return tuple(out)
 

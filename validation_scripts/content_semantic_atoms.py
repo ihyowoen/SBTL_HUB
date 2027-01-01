@@ -336,6 +336,26 @@ _KOREAN_MONEY_EXPRESSION = re.compile(
     r"(?![A-Za-z0-9])" + _KOREAN_QUANTITY_END
 )
 
+# Coverage and normalization have different boundaries. A recognized currency
+# followed by an unmodeled Korean suffix (e.g. 만원대, 만원씩) must not make
+# the WHOLE compound disappear from coverage and leak bare inner numbers.
+# Atomic scale alternatives keep the already-supported single scale 백만
+# from being reinterpreted as the unsupported sequence 백 + 만.
+_COMPOUND_SCALE = r"(?>백만|십|백|천|만|억|조)"
+_COMPOUND_NUMBER = r"\d[\d,.]*"
+_COMPOUND_START = r"(?<!\d)(?:[+−﹣－＋-]\s*)?" + _COMPOUND_NUMBER + r"\s*"
+_COMPOUND_CURRENCY = r"(?:달러|유로|위안|원|엔)"
+_KOREAN_COMPOUND_COVERAGE = (
+    # A second numeric group is required when a whitespace-separated scale
+    # might instead start an ordinary word (20억 조달, 20만 천연가스).
+    re.compile(_COMPOUND_START + _COMPOUND_SCALE + r"+"
+               + r"(?:\s*" + _COMPOUND_NUMBER + r"\s*" + _COMPOUND_SCALE + r"+)+"
+               + r"(?:\s*" + _COMPOUND_CURRENCY + r")?"),
+    # A single numeric group with multiple scales requires a terminal currency.
+    re.compile(_COMPOUND_START + _COMPOUND_SCALE + r"(?:\s*" + _COMPOUND_SCALE + r")+"
+               + r"\s*" + _COMPOUND_CURRENCY),
+)
+
 
 def unsupported_quantity_spans(text):
     spans = []
@@ -345,12 +365,20 @@ def unsupported_quantity_spans(text):
         if parsed is None or not (parsed.groupdict().get("korean_currency")
                                  or parsed.groupdict().get("korean_magnitude")):
             spans.append((match.start(), match.end(), whole))
-    return tuple(spans)
+    for pattern in _KOREAN_COMPOUND_COVERAGE:
+        for match in pattern.finditer(text):
+            whole = match.group(0).rstrip()
+            span = (match.start(), match.start() + len(whole), whole)
+            # Do not add duplicate findings or replace the existing unsupported
+            # span by a shorter one. Retain coverage of every inner numeric atom.
+            if not any(start <= span[0] and end >= span[1] for start, end, _ in spans):
+                spans.append(span)
+    return tuple(sorted(spans))
 
 
-def quantitative_observations(text):
+def quantitative_observations(text, *, include_temporal=False):
     unsupported = unsupported_quantity_spans(text)
-    temporal = temporal_period_spans(text)
+    temporal = () if include_temporal else temporal_period_spans(text)
     return tuple(
         quantity_from_match(match)
         for match in QUANT_SIGNAL_RE.finditer(text)

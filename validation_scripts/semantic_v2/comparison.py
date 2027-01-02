@@ -25,6 +25,12 @@ from .models import (
     TermStatus,
 )
 from .scope_graph import fact_node, scope_signature
+from .resolution import (
+    event_resolution_issue,
+    expression_resolution_issue as _expression_resolution_issue,
+    period_resolution_issue,
+    relation_resolution_issue,
+)
 
 
 def _term_key(term: Term | None):
@@ -87,15 +93,13 @@ def _simple_scalar(node: Expression | None):
 
 
 def _relation_signature(relation: Relation, events: Mapping[str, Event] | None):
+    if relation_resolution_issue(relation) is not None:
+        return None
     actor = _term_key(relation.actor)
-    if relation.actor is not None and actor is None:
-        return None
-    if relation.status is not TermStatus.KNOWN:
-        return None
     target_event = None
     if relation.target_event_id is not None:
         target = (events or {}).get(relation.target_event_id)
-        if target is None:
+        if not isinstance(target, Event) or target.event_id != relation.target_event_id:
             return None
         target_event = _event_signature(target)
         if target_event is None:
@@ -111,12 +115,10 @@ def _relation_signature(relation: Relation, events: Mapping[str, Event] | None):
 
 
 def _event_signature(event: Event):
+    if event_resolution_issue(event) is not None:
+        return None
     actor = _term_key(event.actor)
     action = _term_key(event.action)
-    if event.actor is not None and actor is None:
-        return None
-    if action is None:
-        return None
     transition = None
     if event.transition is not None:
         transition = (
@@ -253,7 +255,7 @@ def _fact_provenance_issue(
     )
     for event_id in dict.fromkeys(event_ids):
         event = (events or {}).get(event_id)
-        if event is None:
+        if not isinstance(event, Event) or event.event_id != event_id:
             # An unresolved reference is a semantic review condition, not
             # malformed source provenance. The event/relation comparison below
             # will fail closed with REVIEW_REQUIRED.
@@ -303,24 +305,6 @@ def _fact_provenance_issue(
             return "unauthorized_scope_graph_source_span"
         if not _span_inside_any(graph_span, allowed_quote_spans):
             return "scope_graph_outside_authorized_quote"
-    return None
-
-
-def _expression_resolution_issue(node: Expression | Quantity, label: str = "expression") -> str | None:
-    if isinstance(node, Quantity):
-        return None
-    if node.kind is ExpressionKind.UNPARSED:
-        return f"{label}.unparsed"
-    if node.unresolved:
-        return f"{label}.unresolved"
-    if node.kind is ExpressionKind.SCALAR and (
-        len(node.children) != 1 or not isinstance(node.children[0], Quantity)
-    ):
-        return f"{label}.invalid_scalar"
-    for index, child in enumerate(node.children):
-        issue = _expression_resolution_issue(child, f"{label}.child[{index}]")
-        if issue is not None:
-            return issue
     return None
 
 
@@ -480,6 +464,14 @@ def compare_facts(
                 "V2.IDENTITY.MISMATCH", (axis,), rule_version,
             )
 
+    for side, fact in (("claim", claim), ("evidence", evidence)):
+        if fact.period is not None:
+            period_issue = period_resolution_issue(fact.period, f"{side}.period")
+            if period_issue is not None:
+                return _finding(
+                    claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+                    "V2.PERIOD.UNRESOLVED", (period_issue,), rule_version,
+                )
     claim_period = _period_key(claim.period)
     evidence_period = _period_key(evidence.period)
     if (claim.period is None) != (evidence.period is None):
@@ -502,11 +494,23 @@ def compare_facts(
     if claim.event_id is not None:
         claim_event = (claim_events or {}).get(claim.event_id)
         evidence_event = (evidence_events or {}).get(evidence.event_id)
-        if claim_event is None or evidence_event is None:
+        if (
+            not isinstance(claim_event, Event)
+            or claim_event.event_id != claim.event_id
+            or not isinstance(evidence_event, Event)
+            or evidence_event.event_id != evidence.event_id
+        ):
             return _finding(
                 claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
                 "V2.EVENT.UNRESOLVED_REFERENCE", ("event_definition",), rule_version,
             )
+        for side, event in (("claim", claim_event), ("evidence", evidence_event)):
+            event_issue = event_resolution_issue(event, f"{side}.event")
+            if event_issue is not None:
+                return _finding(
+                    claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+                    "V2.EVENT.UNRESOLVED_SEMANTICS", (event_issue,), rule_version,
+                )
         left_event = _event_signature(claim_event)
         right_event = _event_signature(evidence_event)
         if left_event is None or right_event is None:

@@ -348,6 +348,14 @@ class Expression:
                 raise ValueError(f"{self.kind.value} requires exactly two ordered operands")
             if self.operand_order not in {(0, 1), (1, 0)}:
                 raise ValueError(f"{self.kind.value} requires an explicit operand_order")
+        if self.kind is ExpressionKind.PERCENT_OF:
+            # One operand represents an explicitly unresolved omitted base.
+            # A complete expression requires base then ratio, in source order.
+            if len(self.children) == 1 and self.unresolved:
+                if self.operand_order not in {(), (0,)}:
+                    raise ValueError("partial PERCENT_OF requires one ratio operand")
+            elif len(self.children) != 2 or self.operand_order != (0, 1):
+                raise ValueError("PERCENT_OF requires two ordered operands or one explicitly unresolved operand")
         if self.kind is ExpressionKind.UNCERTAINTY and len(self.children) != 2:
             raise ValueError("UNCERTAINTY requires exactly two ordered children")
         if self.kind in {ExpressionKind.APPROXIMATION, ExpressionKind.RECURRENCE, ExpressionKind.COMPARISON} and len(self.children) != 1:

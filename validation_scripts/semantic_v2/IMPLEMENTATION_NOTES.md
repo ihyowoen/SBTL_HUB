@@ -89,3 +89,29 @@ The new tests are additive. The 5,084-case legacy operator matrix and the PR #40
 ## Acceptance boundary for this increment
 
 V2-01 / V2-02 / V2-03 / V2-04 / V2-05 can be considered technically complete only after the branch CI has compiled the new modules, run the new Fact IR/document/quantity/Scope Graph/comparison/legacy-adapter tests and active regression, and the lossless reconstruction checks pass. This does not complete V2-06 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.
+
+### Semantic closure gate (follow-up to review of 1cf664a74a)
+
+A present but unresolved value is not equivalent to an omitted optional axis.
+`resolution.py` now shares period, expression, event and relation resolution
+checks between strict comparison and the legacy adapter. Both direct event
+references and relation-target events are gated before their signatures can
+certify equality. Unresolved transition endpoints (including an optional but
+supplied delta), unresolved event periods and unknown event state/completion/
+polarity produce a hold; no numeric or date inference is introduced. An event
+map key must match the referenced object's own event ID.
+
+PERCENT_OF accepts two source-ordered operands or a single operand carrying
+an explicit unresolved reason. An empty shape, a missing base presented as
+complete, and a non-ratio percentage operand cannot certify support. The
+one-operand partial parser representation remains lossless and review-only.
+Reporting periods with both endpoints absent are valid IR observations but not
+evidence-ready, whether supplied to a Fact, Event or relation-target Event.
+
+Baseline 1cf664a74a: 112 existing V2 tests passed; the new nine test methods
+reproduce 56 failing assertions/subtests on the unchanged baseline. With this
+change all 121 local V2 tests pass. The test matrix exercises partial/unparsed
+before/after/delta, exact and mismatched references, present vs absent period,
+malformed/valid percent-of operands, and positive controls. These local results
+do not stand in for the complete CI workflow or independent exact-HEAD review.
+No active Full/Local integration or publication changes.

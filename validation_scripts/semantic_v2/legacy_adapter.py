@@ -32,6 +32,7 @@ from .models import (
     TermStatus,
 )
 from .quantity_parser import QuantityParseResult, QuantityParseStatus, parse_quantity_expression
+from .resolution import event_resolution_issue, expression_resolution_issue, period_resolution_issue, relation_resolution_issue
 
 
 class AdaptationStatus(str, Enum):
@@ -172,8 +173,9 @@ def _expression_inside(value: Expression | Quantity, sentence_span: SourceSpan, 
         return
     if not value.spans or any(not _inside(span, sentence_span) for span in value.spans):
         unresolved.append(f"{name}_source_span_invalid")
-    if value.kind.value == "UNPARSED" or value.unresolved:
-        unresolved.append(f"{name}_semantic_state_unresolved")
+    issue = expression_resolution_issue(value, name)
+    if issue is not None:
+        unresolved.append(issue)
     if value.operator is not None and (
         not value.operator_spans
         or any(not _inside(span, sentence_span) for span in value.operator_spans)
@@ -184,6 +186,9 @@ def _expression_inside(value: Expression | Quantity, sentence_span: SourceSpan, 
 
 
 def _event_inside(event: Event, sentence_span: SourceSpan, name: str, unresolved: list[str]) -> None:
+    issue = event_resolution_issue(event, name)
+    if issue is not None:
+        unresolved.append(issue)
     if not event.spans or any(not _inside(span, sentence_span) for span in event.spans):
         unresolved.append(f"{name}_source_span_invalid")
     if event.actor is not None:
@@ -338,9 +343,15 @@ def adapt_legacy_fact(
     _term_inside(entity, sentence_span, "entity", unresolved)
     _term_inside(metric, sentence_span, "metric", unresolved)
     if period is not None:
+        issue = period_resolution_issue(period)
+        if issue is not None:
+            unresolved.append(issue)
         if not period.spans or any(not _inside(span, sentence_span) for span in period.spans):
             unresolved.append("period_source_span_invalid")
     for index, relation in enumerate(relations):
+        issue = relation_resolution_issue(relation, f"relation[{index}]")
+        if issue is not None:
+            unresolved.append(issue)
         if not relation.spans or any(not _inside(span, sentence_span) for span in relation.spans):
             unresolved.append(f"relation_source_span_invalid:{index}")
         if relation.actor is not None:
@@ -377,6 +388,10 @@ def adapt_legacy_fact(
         unresolved.append("source_quote_id_missing")
     if parsed.status is not QuantityParseStatus.PARSED:
         unresolved.extend(parsed.unresolved or (f"quantity_{parsed.status.value.lower()}",))
+    else:
+        issue = expression_resolution_issue(parsed.expression)
+        if issue is not None:
+            unresolved.append(issue)
     unresolved.extend(_unmapped_legacy_fields(
         legacy,
         entity=entity,

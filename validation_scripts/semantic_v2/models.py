@@ -84,7 +84,7 @@ def _validate_spans(spans: tuple["SourceSpan", ...], name: str = "spans") -> Non
         raise TypeError(f"{name} must contain SourceSpan values")
 
 
-@dataclass_frozen=True, slots=True)
+@dataclass(frozen=True, slots=True)
 class SourceSpan:
     """Half-open Unicode-code-point range into one immutable source version.
 

@@ -40,6 +40,13 @@ class DocumentParserTests(unittest.TestCase):
         self.assertEqual(parsed.source_sha256, sha256(source.encode("utf-8")).hexdigest())
         self.assertEqual(parsed.source_text, source)
 
+    def test_heading_marker_and_content_have_separate_exact_spans(self):
+        parsed = self.parse("  ## 제목\r\n")
+        heading = parsed.blocks[0]
+        self.assertEqual(heading.kind, BlockKind.HEADING)
+        self.assertEqual(parsed.slice(heading.marker_spans[0]), "  ## ")
+        self.assertEqual(parsed.slice(heading.content_span), "제목")
+
     def test_list_marker_is_not_confused_with_adjacent_negative_number(self):
         parsed = self.parse("- 투자액은 -3억원이다.\n-3억원은 음수다.\n")
         self.assertEqual(parsed.blocks[0].kind, BlockKind.LIST_ITEM)

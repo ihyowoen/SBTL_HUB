@@ -258,7 +258,7 @@ def _special_kind(text: str, next_text: str | None = None) -> tuple[str, dict[st
         return BlockKind.FENCED_CODE, {"fence": fence[1], "info": fence[2].strip()}, 0, fence.end(1)
     heading = _HEADING.match(text)
     if heading:
-        return BlockKind.HEADING, {"level": str(len(heading[1]))}, 0, heading.end(1)
+        return BlockKind.HEADING, {"level": str(len(heading[1]))}, 0, heading.start(2)
     if _THEMATIC.fullmatch(text):
         return BlockKind.THEMATIC_BREAK, {}, 0, len(text)
     quote = _quote_prefix(text)

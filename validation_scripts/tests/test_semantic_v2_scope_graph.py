@@ -348,6 +348,16 @@ class FactComparisonTests(unittest.TestCase):
         self.assertEqual(result.decision, Decision.INVALID_STRUCTURE)
         self.assertEqual(result.reason_code, "V2.AUTHORITY.PROVENANCE_MISSING_OR_UNAUTHORIZED")
 
+        missing_actor = replace(evidence_actor, spans=())
+        missing_event = replace(evidence_event, actor=missing_actor)
+        missing_result = self.compare(
+            claim=claim, evidence=evidence,
+            claim_events={"event:claim": claim_event},
+            evidence_events={"event:evidence": missing_event},
+        )
+        self.assertEqual(missing_result.decision, Decision.INVALID_STRUCTURE)
+        self.assertEqual(missing_result.reason_code, "V2.AUTHORITY.PROVENANCE_MISSING_OR_UNAUTHORIZED")
+
     def test_exact_fact_with_authorized_quote_and_matching_empty_scope_is_supported(self):
         result = self.compare()
         self.assertEqual(result.decision, Decision.SUPPORTED)

@@ -254,7 +254,9 @@ def _fact_provenance_issue(
     for event_id in dict.fromkeys(event_ids):
         event = (events or {}).get(event_id)
         if event is None:
-            missing.append(f"event_definition:{event_id}")
+            # An unresolved reference is a semantic review condition, not
+            # malformed source provenance. The event/relation comparison below
+            # will fail closed with REVIEW_REQUIRED.
             continue
         event_spans: list = []
         event_missing: list[str] = []

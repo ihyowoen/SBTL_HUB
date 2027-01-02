@@ -29,13 +29,6 @@ class IRVersion:
         _require_nonempty(self.rule_version, "rule_version")
 
 
-DEFAULT_FACT_IR_VERSION = IRVersion(
-    schema_version="fact-ir-v1",
-    extractor_version="fact-extractor-v1",
-    rule_version="fact-rules-v1",
-)
-
-
 class TermStatus(str, Enum):
     KNOWN = "KNOWN"
     ABSENT = "ABSENT"
@@ -119,6 +112,13 @@ class ScopeEdgeType(str, Enum):
 def _require_nonempty(value: str, name: str) -> None:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name} must be a non-empty string")
+
+
+DEFAULT_FACT_IR_VERSION = IRVersion(
+    schema_version="fact-ir-v1",
+    extractor_version="fact-extractor-v1",
+    rule_version="fact-rules-v1",
+)
 
 
 def _validate_spans(spans: tuple["SourceSpan", ...], name: str = "spans") -> None:

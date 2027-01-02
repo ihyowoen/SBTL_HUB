@@ -1,7 +1,7 @@
 # SBTL V2 — Fact IR and lossless document parser implementation
 
 Date: 2027-01-02  
-Implementation stage: V2-01 / V2-02 / V2-03 / V2-04  
+Implementation stage: V2-01 / V2-02 / V2-03 / V2-04 / V2-05 / V2-05  
 Base: main at 7bc64a0c7c338c2496d9f82451a9cf8414a80396  
 Status: isolated implementation branch; no production integration or promotion
 
@@ -29,6 +29,22 @@ The implementation is intentionally additive under validation_scripts/semantic_v
   - Supports one modifier applying to one Fact while being explicitly independent of another Fact.
   - Rejects dangling edges, cross-source spans, invalid edge types, duplicate IDs, and cyclic nesting.
   - An unresolved modifier makes the graph incomplete and prevents an evidence-ready scope signature.
+- validation_scripts/semantic_v2/legacy_adapter.py
+  - Adapts the existing 0.6 claim_fact_binding.Fact shape through a structural view; it does not import or modify the active validator.
+  - Requires the legacy sentence to match the exact decoded source slice at a caller-supplied source offset. A normalized/rewritten sentence without a source map returns UNMAPPED.
+  - Re-parses the exact quantity substring with the V2-03 parser and preserves the full sentence span, metric-label span, and quantity span.
+  - Requires entity identity, period, event definitions, relation mappings, and scope modifiers to be supplied explicitly when present in the legacy record.
+  - Any legacy period/event/condition/negative/role/operand/peer/qualifier/recurrence/scope field not explicitly mapped remains in Fact.unresolved or an UNRESOLVED ScopeNode.
+  - Fact.unresolved is a hard REVIEW_REQUIRED gate in compare_facts; it cannot be ignored by an otherwise matching expression.
+  - Returns ADAPTED, UNRESOLVED, or UNMAPPED. It is a shadow bridge only; no active Full/Local wiring is enabled.
+- validation_scripts/semantic_v2/legacy_adapter.py
+  - Adapts the existing 0.6 claim_fact_binding.Fact shape through a structural view; it does not import or modify the active validator.
+  - Requires the legacy sentence to match the exact decoded-source slice at a caller-supplied source offset. A normalized/rewritten sentence without a source map returns UNMAPPED.
+  - Re-parses the exact quantity substring with the V2-03 parser and preserves the full sentence span, metric-label span, and quantity span.
+  - Requires entity identity, period, event definitions, relation mappings, and source-located Scope modifiers to be supplied explicitly when present in the legacy record.
+  - Any legacy period/event/condition/negative/role/operand/peer/qualifier/recurrence/scope field not explicitly mapped remains in Fact.unresolved or an UNRESOLVED ScopeNode.
+  - Fact.unresolved is a hard REVIEW_REQUIRED gate in compare_facts; it cannot be ignored by an otherwise matching expression.
+  - Returns ADAPTED, UNRESOLVED, or UNMAPPED. It is a shadow bridge only; no active Full/Local wiring is enabled.
 - validation_scripts/semantic_v2/comparison.py
   - Compares one claim Fact with one evidence Fact using version-compatible exact entity/metric identity, period, expression structure, event state, relation state, and Scope Graph signature.
   - Requires FieldRef authorization for every evidence quote span, including modifier/edge/event provenance, before returning SUPPORTED.
@@ -77,4 +93,4 @@ The new tests are additive. The 5,084-case legacy operator matrix and the PR #40
 
 ## Acceptance boundary for this increment
 
-V2-01 / V2-02 / V2-03 / V2-04 can be considered technically complete only after the branch CI has compiled the new modules, run the new Fact IR/document/quantity/Scope Graph/comparison tests and active regression, and the lossless reconstruction checks pass. This does not complete V2-03 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.
+V2-01 / V2-02 / V2-03 / V2-04 / V2-05 can be considered technically complete only after the branch CI has compiled the new modules, run the new Fact IR/document/quantity/Scope Graph/comparison/legacy-adapter tests and active regression, and the lossless reconstruction checks pass. This does not complete V2-03 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.

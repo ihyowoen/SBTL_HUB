@@ -2,6 +2,7 @@
 
 from .models import (
     DEFAULT_FACT_IR_VERSION,
+    DEFAULT_SCOPE_GRAPH_IR_VERSION,
     Decision,
     Event,
     Expression,
@@ -51,16 +52,23 @@ from .scope_graph import (
     scope_signature,
 )
 from .comparison import compare_facts
+from .legacy_adapter import (
+    AdaptationResult,
+    AdaptationStatus,
+    LegacyFactView,
+    LegacySourceContext,
+    adapt_legacy_fact,
+)
 
 __all__ = [
-    "BlockKind", "DEFAULT_FACT_IR_VERSION", "Decision", "DocumentBlock", "DocumentLine", "Event",
+    "AdaptationResult", "AdaptationStatus", "BlockKind", "DEFAULT_FACT_IR_VERSION", "DEFAULT_SCOPE_GRAPH_IR_VERSION", "Decision", "DocumentBlock", "DocumentLine", "Event",
     "Expression", "ExpressionKind", "Fact", "FieldRef", "Finding", "IRVersion",
-    "ModifierKind", "ParsedDocument", "ParserIssue", "Period", "Quantity",
+    "LegacyFactView", "LegacySourceContext", "ModifierKind", "ParsedDocument", "ParserIssue", "Period", "Quantity",
     "QuantityParseResult", "QuantityParseStatus", "QuantityToken",
     "QuantityTokenKind", "Relation", "RelationType", "ScopeEdge",
     "ScopeEdgeType", "ScopeGraph", "ScopeNode", "ScopeNodeKind",
     "ScopeResolution", "SourceSpan", "TableCell", "Term", "TermStatus",
-    "Transition", "compare_facts", "fact_node", "independent_modifiers_for_fact",
+    "Transition", "adapt_legacy_fact", "compare_facts", "fact_node", "independent_modifiers_for_fact",
     "modifiers_for_fact", "parse_bytes", "parse_quantity_expression",
     "parse_text", "scope_signature", "to_primitive",
 ]

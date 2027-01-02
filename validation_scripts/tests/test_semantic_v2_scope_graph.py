@@ -244,6 +244,16 @@ class FactComparisonTests(unittest.TestCase):
             **kwargs,
         )
 
+    def test_fact_level_unresolved_reasons_block_supported_decision(self):
+        unresolved_evidence = replace(
+            self.evidence,
+            unresolved=("legacy_scope_not_mapped",),
+        )
+        result = self.compare(evidence=unresolved_evidence)
+        self.assertEqual(result.decision, Decision.REVIEW_REQUIRED)
+        self.assertEqual(result.reason_code, "V2.FACT.UNRESOLVED")
+        self.assertIn("legacy_scope_not_mapped", result.missing)
+
     def test_incompatible_fact_or_scope_ir_versions_block_comparison(self):
         newer_fact = replace(
             self.claim,

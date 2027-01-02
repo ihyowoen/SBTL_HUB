@@ -121,6 +121,13 @@ DEFAULT_FACT_IR_VERSION = IRVersion(
 )
 
 
+DEFAULT_SCOPE_GRAPH_IR_VERSION = IRVersion(
+    schema_version="fact-ir-v1",
+    extractor_version="scope-extractor-v1",
+    rule_version="scope-rules-v1",
+)
+
+
 def _validate_spans(spans: tuple["SourceSpan", ...], name: str = "spans") -> None:
     if not isinstance(spans, tuple):
         raise TypeError(f"{name} must be a tuple")

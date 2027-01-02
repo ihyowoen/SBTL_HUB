@@ -284,6 +284,12 @@ def compare_facts(
             claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
             "V2.VERSION.INCOMPATIBLE", ("matching_ir_versions",), rule_version,
         )
+    if claim.unresolved or evidence.unresolved:
+        unresolved = tuple(dict.fromkeys(claim.unresolved + evidence.unresolved))
+        return _finding(
+            claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+            "V2.FACT.UNRESOLVED", unresolved, rule_version,
+        )
     if not field_ref.allowed_quote_ids:
         return _finding(
             claim, field_ref, evidence, Decision.INVALID_STRUCTURE,

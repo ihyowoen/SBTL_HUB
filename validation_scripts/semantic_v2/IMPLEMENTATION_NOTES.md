@@ -30,8 +30,8 @@ The implementation is intentionally additive under validation_scripts/semantic_v
   - Rejects dangling edges, cross-source spans, invalid edge types, duplicate IDs, and cyclic nesting.
   - An unresolved modifier makes the graph incomplete and prevents an evidence-ready scope signature.
 - validation_scripts/semantic_v2/comparison.py
-  - Compares one claim Fact with one evidence Fact using exact entity/metric identity, period, expression structure, event state, relation state, and Scope Graph signature.
-  - Requires FieldRef authorization for every evidence quote span before returning SUPPORTED.
+  - Compares one claim Fact with one evidence Fact using version-compatible exact entity/metric identity, period, expression structure, event state, relation state, and Scope Graph signature.
+  - Requires FieldRef authorization for every evidence quote span, including modifier/edge/event provenance, before returning SUPPORTED.
   - Exact scalar disagreement with matching dimensions is CONTRADICTION; different identity, period, or expression structure is UNSUPPORTED; unresolved semantics are REVIEW_REQUIRED.
   - Does not infer paraphrase equivalence, arithmetic equivalence, range-to-scalar projection, or modifier attachment.
   - Remains an isolated V2 primitive; it is not connected to Full/Local or the active 0.6 validator.

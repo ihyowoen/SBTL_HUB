@@ -29,6 +29,13 @@ class IRVersion:
         _require_nonempty(self.rule_version, "rule_version")
 
 
+DEFAULT_FACT_IR_VERSION = IRVersion(
+    schema_version="fact-ir-v1",
+    extractor_version="fact-extractor-v1",
+    rule_version="fact-rules-v1",
+)
+
+
 class TermStatus(str, Enum):
     KNOWN = "KNOWN"
     ABSENT = "ABSENT"
@@ -424,9 +431,12 @@ class Fact:
     relations: tuple[Relation, ...]
     spans: tuple[SourceSpan, ...]
     unresolved: tuple[str, ...] = ()
+    version: IRVersion = DEFAULT_FACT_IR_VERSION
 
     def __post_init__(self) -> None:
         _require_nonempty(self.fact_id, "fact_id")
+        if not isinstance(self.version, IRVersion):
+            raise TypeError("version must be IRVersion")
         if self.entity is not None and not isinstance(self.entity, Term):
             raise TypeError("entity must be Term or None")
         if self.metric is not None and not isinstance(self.metric, Term):

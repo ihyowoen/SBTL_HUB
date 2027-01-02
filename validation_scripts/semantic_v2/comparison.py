@@ -269,6 +269,21 @@ def compare_facts(
         raise TypeError("claim and evidence must be Fact")
     if not isinstance(field_ref, FieldRef):
         raise TypeError("field_ref must be FieldRef")
+    if not isinstance(claim_scope, ScopeGraph) or not isinstance(evidence_scope, ScopeGraph):
+        return _finding(
+            claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+            "V2.SCOPE.MISSING_GRAPH", ("scope_graph",), rule_version,
+        )
+    if (
+        claim.version != evidence.version
+        or claim_scope.version != evidence_scope.version
+        or claim.version.schema_version != claim_scope.version.schema_version
+        or evidence.version.schema_version != evidence_scope.version.schema_version
+    ):
+        return _finding(
+            claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+            "V2.VERSION.INCOMPATIBLE", ("matching_ir_versions",), rule_version,
+        )
     if not field_ref.allowed_quote_ids:
         return _finding(
             claim, field_ref, evidence, Decision.INVALID_STRUCTURE,

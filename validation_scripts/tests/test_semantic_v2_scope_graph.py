@@ -1,6 +1,7 @@
 """Scope graph and strict Fact comparison regressions for V2-04."""
 
 import unittest
+from dataclasses import replace
 from hashlib import sha256
 
 from validation_scripts.semantic_v2.models import (
@@ -242,6 +243,26 @@ class FactComparisonTests(unittest.TestCase):
             field_ref=self.field_ref,
             **kwargs,
         )
+
+    def test_incompatible_fact_or_scope_ir_versions_block_comparison(self):
+        newer_fact = replace(
+            self.claim,
+            version=IRVersion("fact-ir-v2", "fact-extractor-v2", "fact-rules-v2"),
+        )
+        result = self.compare(claim=newer_fact)
+        self.assertEqual(result.decision, Decision.REVIEW_REQUIRED)
+        self.assertEqual(result.reason_code, "V2.VERSION.INCOMPATIBLE")
+
+        newer_scope = ScopeGraph(
+            self.evidence_graph.graph_id,
+            IRVersion("fact-ir-v1", "scope-extractor-v2", "scope-rules-v2"),
+            self.evidence_graph.source_span,
+            self.evidence_graph.nodes,
+            self.evidence_graph.edges,
+        )
+        result = self.compare(evidence_scope=newer_scope)
+        self.assertEqual(result.decision, Decision.REVIEW_REQUIRED)
+        self.assertEqual(result.reason_code, "V2.VERSION.INCOMPATIBLE")
 
     def test_exact_fact_with_authorized_quote_and_matching_empty_scope_is_supported(self):
         result = self.compare()

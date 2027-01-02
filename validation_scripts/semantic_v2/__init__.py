@@ -1,6 +1,7 @@
 """Versioned semantic IR, lossless parsers, and isolated comparison primitives."""
 
 from .models import (
+    DEFAULT_FACT_IR_VERSION,
     Decision,
     Event,
     Expression,
@@ -52,7 +53,7 @@ from .scope_graph import (
 from .comparison import compare_facts
 
 __all__ = [
-    "BlockKind", "Decision", "DocumentBlock", "DocumentLine", "Event",
+    "BlockKind", "DEFAULT_FACT_IR_VERSION", "Decision", "DocumentBlock", "DocumentLine", "Event",
     "Expression", "ExpressionKind", "Fact", "FieldRef", "Finding", "IRVersion",
     "ModifierKind", "ParsedDocument", "ParserIssue", "Period", "Quantity",
     "QuantityParseResult", "QuantityParseStatus", "QuantityToken",

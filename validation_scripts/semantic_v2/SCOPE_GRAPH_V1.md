@@ -18,7 +18,7 @@ The graph is not a natural-language inference engine. A caller must provide expl
 
 A resolved modifier must have a canonical value and at least one explicit fact relation. Every edge must carry its own source span; an ungrounded attachment edge is invalid. V1 permits at most one APPLIES_TO target per modifier, but the same modifier may be INDEPENDENT_OF other facts. An unresolved modifier has no resolved fact relations and makes the graph incomplete.
 
-Every node and edge span must remain inside the graph's exact source ID, version, SHA-256, and source span. Graph IDs and locally assigned node IDs are structural identifiers, not evidence permissions.
+Every node and edge span must remain inside the graph's exact source ID, version, SHA-256, and source span. Fact and ScopeGraph schema versions must match; claim/evidence Fact versions and claim/evidence ScopeGraph versions must match exactly before comparison. Graph IDs and locally assigned node IDs are structural identifiers, not evidence permissions.
 
 ## Comparison contract
 

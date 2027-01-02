@@ -6,7 +6,7 @@ Status: isolated shadow adapter; no active Full/Local integration.
 
 The adapter accepts a structural view of the legacy 0.6 `claim_fact_binding.Fact` record plus:
 
-- Exact `LegacySourceContext`: source ID, version ID, SHA-256, language, block ID, quote ID, decoded source text, and absolute sentence start.
+- Exact `LegacySourceContext`: source ID, version ID, SHA-256, language, block ID, quote ID, decoded source text, absolute sentence start, and the exact authorized quote span carrying that quote ID.
 - Explicit entity and metric Terms (metric may be derived only from one exact occurrence of the legacy label before the quantity).
 - Optional Period, Event reference plus its Event definition, typed Relations, and source-located Scope modifier nodes/edges.
 - An explicit list of legacy fields that the caller has fully mapped into the V2 structures.
@@ -17,7 +17,7 @@ Before parsing, the adapter verifies:
 
 `decoded_text[sentence_start : sentence_start + len(legacy_sentence)] == legacy_sentence`
 
-If this exact equality fails, the adapter returns UNMAPPED and does not construct a Fact or ScopeGraph. This deliberately rejects normalized, rewritten, whitespace-folded, presentation-stripped, or reconstructed sentence text unless a separate exact source map is supplied.
+The sentence span must also be contained by the supplied authorized quote span, with matching source identity and quote ID. If either check fails, the adapter returns UNMAPPED and does not construct a Fact or ScopeGraph. This deliberately rejects normalized, rewritten, whitespace-folded, presentation-stripped, or reconstructed sentence text unless a separate exact source map is supplied.
 
 Quantity start/end offsets are relative to the exact legacy sentence and are converted to absolute decoded-source code-point offsets. The exact substring is parsed by V2-03; original sentence text and source bytes remain unchanged.
 

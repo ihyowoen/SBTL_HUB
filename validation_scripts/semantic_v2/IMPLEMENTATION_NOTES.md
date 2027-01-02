@@ -39,7 +39,7 @@ The implementation is intentionally additive under validation_scripts/semantic_v
   - Returns ADAPTED, UNRESOLVED, or UNMAPPED. It is a shadow bridge only; no active Full/Local wiring is enabled.
 - validation_scripts/semantic_v2/legacy_adapter.py
   - Adapts the existing 0.6 claim_fact_binding.Fact shape through a structural view; it does not import or modify the active validator.
-  - Requires the legacy sentence to match the exact decoded-source slice at a caller-supplied source offset. A normalized/rewritten sentence without a source map returns UNMAPPED.
+  - Requires the legacy sentence to match the exact decoded-source slice at a caller-supplied source offset and be contained in its exact authorized quote span. A normalized/rewritten sentence without a source map returns UNMAPPED.
   - Re-parses the exact quantity substring with the V2-03 parser and preserves the full sentence span, metric-label span, and quantity span.
   - Requires entity identity, period, event definitions, relation mappings, and source-located Scope modifiers to be supplied explicitly when present in the legacy record.
   - Any legacy period/event/condition/negative/role/operand/peer/qualifier/recurrence/scope field not explicitly mapped remains in Fact.unresolved or an UNRESOLVED ScopeNode.

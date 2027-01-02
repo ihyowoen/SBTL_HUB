@@ -105,10 +105,10 @@ class DocumentParserTests(unittest.TestCase):
 
     def test_backslash_does_not_escape_a_closing_backtick_inside_code_span(self):
         tick = chr(96)
-        source = "| 이름 | 설명 |\n| --- | --- |\n| A | " + tick + "a" + chr(92) + tick + " | B |\n"
+        source = "| 이름 | 설명 | 추가 |\n| --- | --- | --- |\n| A | " + tick + "a" + chr(92) + tick + " | B |\n"
         parsed = self.parse(source)
         body = [cell for cell in parsed.blocks[0].cells if cell.row_kind == "body"]
-        self.assertEqual(len(body), 2)
+        self.assertEqual(len(body), 3)
         self.assertIn(tick + "a" + chr(92) + tick, parsed.slice(body[1].span))
 
     def test_unmatched_backtick_does_not_swallow_table_delimiters(self):

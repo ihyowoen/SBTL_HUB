@@ -505,6 +505,8 @@ class ScopeEdge:
         if not isinstance(self.relation, ScopeEdgeType):
             raise TypeError("relation must be ScopeEdgeType")
         _validate_spans(self.spans)
+        if not self.spans:
+            raise ValueError("scope edges require source provenance")
 
 
 @dataclass(frozen=True, slots=True)

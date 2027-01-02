@@ -56,6 +56,7 @@ The parser requires the source slice length to match the span length. It never n
 - Physical units are normalized to supported base units: W, Wh, g, m, m2, and seconds.
 - Calendar months and years remain calendar units; they are not converted into a fixed number of seconds.
 - Percent is represented as a ratio (10% -> 0.1). Percentage points remain a distinct dimension (10%p -> 10).
+- PERCENT_OF requires a PARSED ratio operand. Percentage-point operands (for example, `3억원의 15%p`) are ambiguous and cannot be promoted to a completed percent-of expression.
 - Compact day units such as `3일` are distinguished from Korean numeral compounds; time-of-day and calendar-period forms such as `3시`, `3월`, and `2024년` are held as ambiguous period-like input.
 
 ## Expression forms

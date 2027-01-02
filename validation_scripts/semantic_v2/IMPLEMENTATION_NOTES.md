@@ -25,7 +25,7 @@ The implementation is intentionally additive under validation_scripts/semantic_v
 
 - validation_scripts/semantic_v2/scope_graph.py and models.ScopeGraph
   - Represents Fact anchors and typed modifier nodes with source spans.
-  - Requires explicit APPLIES_TO, INDEPENDENT_OF, or NESTED_IN edges; proximity never implies attachment.
+  - Requires explicit source-located APPLIES_TO, INDEPENDENT_OF, or NESTED_IN edges; proximity never implies attachment.
   - Supports one modifier applying to one Fact while being explicitly independent of another Fact.
   - Rejects dangling edges, cross-source spans, invalid edge types, duplicate IDs, and cyclic nesting.
   - An unresolved modifier makes the graph incomplete and prevents an evidence-ready scope signature.

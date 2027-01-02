@@ -102,7 +102,7 @@ def add_bound_modifier(graph, fact_id, *, node_id="modifier:tax", kind=ModifierK
         resolution=ScopeResolution.RESOLVED,
         canonical_value=canonical,
     )
-    edge = ScopeEdge(modifier.node_id, fact_node.node_id, ScopeEdgeType.APPLIES_TO)
+    edge = ScopeEdge(modifier.node_id, fact_node.node_id, ScopeEdgeType.APPLIES_TO, (modifier.spans[0],))
     return ScopeGraph(
         graph_id=graph.graph_id,
         version=graph.version,
@@ -140,8 +140,8 @@ class ScopeGraphTests(unittest.TestCase):
         graph = ScopeGraph(
             "g1", VERSION, source, (fact_a, fact_b, modifier),
             (
-                ScopeEdge("m1", "fact:a", ScopeEdgeType.INDEPENDENT_OF),
-                ScopeEdge("m1", "fact:b", ScopeEdgeType.APPLIES_TO),
+                ScopeEdge("m1", "fact:a", ScopeEdgeType.INDEPENDENT_OF, (modifier.spans[0],)),
+                ScopeEdge("m1", "fact:b", ScopeEdgeType.APPLIES_TO, (modifier.spans[0],)),
             ),
         )
         self.assertEqual(modifiers_for_fact(graph, "a"), ())
@@ -178,9 +178,9 @@ class ScopeGraphTests(unittest.TestCase):
         graph = ScopeGraph(
             "g1", VERSION, source, (fact_node, outer, inner),
             (
-                ScopeEdge("m:outer", "fact:f1", ScopeEdgeType.APPLIES_TO),
-                ScopeEdge("m:inner", "fact:f1", ScopeEdgeType.APPLIES_TO),
-                ScopeEdge("m:inner", "m:outer", ScopeEdgeType.NESTED_IN),
+                ScopeEdge("m:outer", "fact:f1", ScopeEdgeType.APPLIES_TO, (outer.spans[0],)),
+                ScopeEdge("m:inner", "fact:f1", ScopeEdgeType.APPLIES_TO, (inner.spans[0],)),
+                ScopeEdge("m:inner", "m:outer", ScopeEdgeType.NESTED_IN, (inner.spans[0],)),
             ),
         )
         signature = scope_signature(graph, "f1")
@@ -207,18 +207,22 @@ class ScopeGraphTests(unittest.TestCase):
             ScopeGraph(
                 "g1", VERSION, source, (fact_node, a, b),
                 (
-                    ScopeEdge("m:a", "fact:f1", ScopeEdgeType.APPLIES_TO),
-                    ScopeEdge("m:b", "fact:f1", ScopeEdgeType.APPLIES_TO),
-                    ScopeEdge("m:a", "m:b", ScopeEdgeType.NESTED_IN),
-                    ScopeEdge("m:b", "m:a", ScopeEdgeType.NESTED_IN),
+                    ScopeEdge("m:a", "fact:f1", ScopeEdgeType.APPLIES_TO, (a.spans[0],)),
+                    ScopeEdge("m:b", "fact:f1", ScopeEdgeType.APPLIES_TO, (b.spans[0],)),
+                    ScopeEdge("m:a", "m:b", ScopeEdgeType.NESTED_IN, (a.spans[0],)),
+                    ScopeEdge("m:b", "m:a", ScopeEdgeType.NESTED_IN, (b.spans[0],)),
                 ),
             )
+
+    def test_scope_edges_require_source_provenance(self):
+        with self.assertRaisesRegex(ValueError, "source provenance"):
+            ScopeEdge("m1", "fact:f1", ScopeEdgeType.APPLIES_TO)
 
     def test_dangling_or_cross_type_edges_are_rejected(self):
         source = span("source")
         fact_node = ScopeNode("fact:f1", ScopeNodeKind.FACT, "", (span("source", 1, 10),), fact_id="f1")
         with self.assertRaisesRegex(ValueError, "unknown node"):
-            ScopeGraph("g1", VERSION, source, (fact_node,), (ScopeEdge("missing", "fact:f1", ScopeEdgeType.APPLIES_TO),))
+            ScopeGraph("g1", VERSION, source, (fact_node,), (ScopeEdge("missing", "fact:f1", ScopeEdgeType.APPLIES_TO, (span("source", 11, 12),)),))
 
 
 class FactComparisonTests(unittest.TestCase):

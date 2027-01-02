@@ -62,6 +62,15 @@ class DocumentParserTests(unittest.TestCase):
         self.assertEqual(len(parsed.issues), 2)
         self.assertTrue(all(issue.code == "AMBIGUOUS_LINE_PREFIX" for issue in parsed.issues))
 
+    def test_parenthesized_or_signed_numeric_blockquote_prefixes_remain_ambiguous(self):
+        source = "> (3억원)\n> -3억원\n> -(3억원)\n> 약 3억원\n> - 투자액은 3억원이다.\n"
+        parsed = self.parse(source)
+        self.assertEqual([block.kind for block in parsed.blocks], [
+            BlockKind.AMBIGUOUS_PREFIX, BlockKind.AMBIGUOUS_PREFIX,
+            BlockKind.AMBIGUOUS_PREFIX, BlockKind.AMBIGUOUS_PREFIX,
+            BlockKind.BLOCKQUOTE,
+        ])
+
     def test_numeric_and_qualified_unordered_prefixes_remain_ambiguous(self):
         parsed = self.parse("- (3억원)\n- 약 3억원\n- 투자액은 3억원이다.\n")
         self.assertEqual([block.kind for block in parsed.blocks], [

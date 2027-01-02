@@ -283,12 +283,21 @@ def _quote_prefix(line: str) -> tuple[str, int] | None:
     if not match:
         return None
     body = match["body"]
-    first = body.lstrip()[:1]
-    if first.isdigit() or first in {"=", "<", ">"}:
-        return "ambiguous", match.end("space") + (len(body) - len(body.lstrip()))
-    if first in {"+", "-"} and re.match(r"^[+-][ \t]+", body.lstrip()):
-        return "quote", match.end("space") + (len(body) - len(body.lstrip()))
-    return "quote", match.end("space")
+    candidate = body.lstrip()
+    first = candidate[:1]
+    marker_end = match.end("space") + (len(body) - len(candidate))
+    if first.isdigit() or first in {"=", "<", ">", "(", "（", "[", "{", "±", "≈", "~", "∼", "△", "▲"}:
+        return "ambiguous", marker_end
+    if first in {"+", "-", "−"}:
+        remainder = candidate[1:].lstrip()
+        if remainder[:1].isdigit() or remainder[:1] in {"(", "（", "[", "{", "±", "≈", "~", "∼"}:
+            return "ambiguous", marker_end
+        if re.match(r"^[+-][ \t]+", candidate):
+            return "quote", marker_end
+        return "ambiguous", marker_end
+    if re.match(r"^(?:약|대략|최소|최대)\s+[0-9]", candidate):
+        return "ambiguous", marker_end
+    return "quote", marker_end
 
 
 def _list_prefix(line: str) -> tuple[str, int, str] | None:

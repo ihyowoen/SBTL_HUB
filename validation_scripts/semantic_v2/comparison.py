@@ -135,6 +135,98 @@ def _event_signature(event: Event):
     )
 
 
+def _expression_provenance(node: Expression | Quantity, label: str, output: list, missing: list) -> None:
+    if isinstance(node, Quantity):
+        if not node.spans:
+            missing.append(label)
+        output.extend(node.spans)
+        return
+    if not node.spans:
+        missing.append(label)
+    output.extend(node.spans)
+    if node.operator is not None and not node.operator_spans:
+        missing.append(label + ".operator")
+    output.extend(node.operator_spans)
+    for index, child in enumerate(node.children):
+        _expression_provenance(child, f"{label}.child[{index}]", output, missing)
+
+
+def _event_provenance(event: Event, label: str, output: list, missing: list) -> None:
+    if not event.spans:
+        missing.append(label)
+    output.extend(event.spans)
+    for index, period in enumerate(event.periods):
+        if not period.spans:
+            missing.append(f"{label}.period[{index}]")
+        output.extend(period.spans)
+    if event.transition is not None:
+        if not event.transition.spans:
+            missing.append(label + ".transition")
+        output.extend(event.transition.spans)
+        _expression_provenance(event.transition.before, label + ".before", output, missing)
+        _expression_provenance(event.transition.after, label + ".after", output, missing)
+        if event.transition.delta is not None:
+            _expression_provenance(event.transition.delta, label + ".delta", output, missing)
+
+
+def _evidence_provenance_issue(
+    fact: Fact,
+    scope_graph,
+    field_ref: FieldRef,
+    events: Mapping[str, Event] | None,
+) -> str | None:
+    spans = []
+    missing = []
+    if not fact.spans:
+        missing.append("fact")
+    spans.extend(fact.spans)
+    for label, term in (("entity", fact.entity), ("metric", fact.metric)):
+        if term is not None:
+            if not term.spans:
+                missing.append(label)
+            spans.extend(term.spans)
+    if fact.period is not None:
+        if not fact.period.spans:
+            missing.append("period")
+        spans.extend(fact.period.spans)
+    if fact.expression is not None:
+        _expression_provenance(fact.expression, "expression", spans, missing)
+    for index, relation in enumerate(fact.relations):
+        if not relation.spans:
+            missing.append(f"relation[{index}]")
+        spans.extend(relation.spans)
+        if relation.actor is not None:
+            spans.extend(relation.actor.spans)
+    event_ids = []
+    if fact.event_id is not None:
+        event_ids.append(fact.event_id)
+    event_ids.extend(
+        relation.target_event_id
+        for relation in fact.relations
+        if relation.target_event_id is not None
+    )
+    for event_id in dict.fromkeys(event_ids):
+        event = (events or {}).get(event_id)
+        if event is not None:
+            _event_provenance(event, f"event:{event_id}", spans, missing)
+    if scope_graph is not None:
+        for node in scope_graph.nodes:
+            if not node.spans:
+                missing.append(f"scope_node:{node.node_id}")
+            spans.extend(node.spans)
+        for index, edge in enumerate(scope_graph.edges):
+            if not edge.spans:
+                missing.append(f"scope_edge[{index}]")
+            spans.extend(edge.spans)
+    if missing:
+        return missing[0]
+    allowed = set(field_ref.allowed_quote_ids)
+    for index, source_span in enumerate(spans):
+        if source_span.quote_id is None or source_span.quote_id not in allowed:
+            return f"unauthorized_source_span[{index}]"
+    return None
+
+
 def _finding(
     claim: Fact,
     field_ref: FieldRef,
@@ -182,13 +274,14 @@ def compare_facts(
             claim, field_ref, evidence, Decision.INVALID_STRUCTURE,
             "V2.AUTHORITY.EMPTY_ALLOWLIST", ("authorized_quote_id",), rule_version,
         )
-    if not evidence.spans or any(
-        span.quote_id is None or span.quote_id not in field_ref.allowed_quote_ids
-        for span in evidence.spans
-    ):
+    provenance_issue = _evidence_provenance_issue(
+        evidence, evidence_scope, field_ref, evidence_events,
+    )
+    if provenance_issue is not None:
         return _finding(
             claim, field_ref, evidence, Decision.INVALID_STRUCTURE,
-            "V2.AUTHORITY.QUOTE_NOT_ALLOWED", ("authorized_evidence_span",), rule_version,
+            "V2.AUTHORITY.PROVENANCE_MISSING_OR_UNAUTHORIZED",
+            (provenance_issue,), rule_version,
         )
 
     for axis in ("entity", "metric"):

@@ -252,13 +252,30 @@ class FactComparisonTests(unittest.TestCase):
         evidence, graph = make_fact("evidence-2", "evidence-2", quote_id="q-unauthorized")
         result = self.compare(evidence=evidence, evidence_scope=graph)
         self.assertEqual(result.decision, Decision.INVALID_STRUCTURE)
-        self.assertEqual(result.reason_code, "V2.AUTHORITY.QUOTE_NOT_ALLOWED")
+        self.assertEqual(result.reason_code, "V2.AUTHORITY.PROVENANCE_MISSING_OR_UNAUTHORIZED")
 
     def test_dropped_tax_or_approval_scope_is_unsupported(self):
         evidence_graph = add_bound_modifier(self.evidence_graph, "evidence-1")
         result = self.compare(evidence_scope=evidence_graph)
         self.assertEqual(result.decision, Decision.UNSUPPORTED)
         self.assertEqual(result.reason_code, "V2.SCOPE.MISMATCH")
+
+    def test_unlisted_modifier_quote_cannot_authorize_a_scope_edge(self):
+        fact_node = self.evidence_graph.nodes[0]
+        modifier_span = span("evidence", 21, 30, "q-unauthorized")
+        modifier = ScopeNode(
+            "m:unauthorized", ScopeNodeKind.MODIFIER, "부가세 별도",
+            (modifier_span,), modifier_kind=ModifierKind.TAX_BASIS,
+            resolution=ScopeResolution.RESOLVED, canonical_value="tax:excluded",
+        )
+        graph = ScopeGraph(
+            "graph:evidence-1", VERSION, self.evidence_graph.source_span,
+            (fact_node, modifier),
+            (ScopeEdge("m:unauthorized", fact_node.node_id, ScopeEdgeType.APPLIES_TO, (modifier_span,)),),
+        )
+        result = self.compare(evidence_scope=graph)
+        self.assertEqual(result.decision, Decision.INVALID_STRUCTURE)
+        self.assertEqual(result.reason_code, "V2.AUTHORITY.PROVENANCE_MISSING_OR_UNAUTHORIZED")
 
     def test_unresolved_modifier_blocks_supported_decision(self):
         source = span("evidence", 0, 100, "q-1")
@@ -306,8 +323,8 @@ class FactComparisonTests(unittest.TestCase):
         self.assertEqual(result.reason_code, "V2.IDENTITY.MISMATCH")
 
     def test_period_mismatch_is_unsupported_not_a_value_contradiction(self):
-        claim_period = Period("gregorian", None, "2024-01-01", "2025-01-01", "year", "actual")
-        evidence_period = Period("gregorian", None, "2025-01-01", "2026-01-01", "year", "actual")
+        claim_period = Period("gregorian", None, "2024-01-01", "2025-01-01", "year", "actual", (span("claim", 30, 35),))
+        evidence_period = Period("gregorian", None, "2025-01-01", "2026-01-01", "year", "actual", (span("evidence", 30, 35, "q-1"),))
         claim, claim_graph = make_fact("claim-p", "claim-p")
         evidence, evidence_graph = make_fact("evidence-p", "evidence-p", quote_id="q-1")
         claim = Fact(claim.fact_id, claim.entity, claim.metric, claim_period, claim.expression, None, (), claim.spans)
@@ -319,8 +336,8 @@ class FactComparisonTests(unittest.TestCase):
     def test_relation_target_event_must_resolve_before_comparison(self):
         actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A")
         action = Term("action", TermStatus.KNOWN, "투자", "action:invest")
-        claim_event = Event("event:claim", actor, action, "planned", "pending", "affirmative")
-        evidence_event = Event("event:evidence", actor, action, "planned", "pending", "affirmative")
+        claim_event = Event("event:claim", actor, action, "planned", "pending", "affirmative", spans=(span("claim", 30, 40),))
+        evidence_event = Event("event:evidence", actor, action, "planned", "pending", "affirmative", spans=(span("evidence", 30, 40, "q-1"),))
         claim_relation = Relation(
             RelationType.CONDITION, actor, "event:claim", "approval pending",
             "affirmative", TermStatus.KNOWN, (span("claim", 15, 18),),
@@ -349,8 +366,8 @@ class FactComparisonTests(unittest.TestCase):
     def test_planned_vs_completed_event_state_is_a_contradiction(self):
         action = Term("action", TermStatus.KNOWN, "투자", "action:invest")
         actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A")
-        planned = Event("event:claim", actor, action, "planned", "pending", "affirmative")
-        completed = Event("event:evidence", actor, action, "completed", "complete", "affirmative")
+        planned = Event("event:claim", actor, action, "planned", "pending", "affirmative", spans=(span("claim", 30, 40),))
+        completed = Event("event:evidence", actor, action, "completed", "complete", "affirmative", spans=(span("evidence", 30, 40, "q-1"),))
         claim, claim_graph = make_fact("claim-event", "claim-event", event_id="event:claim")
         evidence, evidence_graph = make_fact("evidence-event", "evidence-event", quote_id="q-1", event_id="event:evidence")
         result = self.compare(

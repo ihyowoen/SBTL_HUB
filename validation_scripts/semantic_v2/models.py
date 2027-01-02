@@ -229,6 +229,9 @@ class Expression:
     basis: str | None = None
     spans: tuple[SourceSpan, ...] = ()
     unresolved: tuple[str, ...] = ()
+    operator: str | None = None
+    operator_spans: tuple[SourceSpan, ...] = ()
+    sign_convention: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.kind, ExpressionKind):
@@ -244,18 +247,50 @@ class Expression:
         if self.bounds is not None and (not isinstance(self.bounds, tuple) or len(self.bounds) != 2):
             raise ValueError("bounds must be a two-item tuple")
         _validate_spans(self.spans)
+        _validate_spans(self.operator_spans, "operator_spans")
+        if self.operator is not None:
+            _require_nonempty(self.operator, "operator")
+        if self.operator_spans and self.operator is None:
+            raise ValueError("operator_spans require an operator")
+        for operator_span in self.operator_spans:
+            if self.spans and not any(
+                parent.source_id == operator_span.source_id
+                and parent.version_id == operator_span.version_id
+                and parent.source_sha256 == operator_span.source_sha256
+                and parent.start <= operator_span.start < operator_span.end <= parent.end
+                for parent in self.spans
+            ):
+                raise ValueError("operator span must be contained by an expression span")
+        for child in self.children:
+            for child_span in child.spans:
+                if self.spans and not any(
+                    parent.source_id == child_span.source_id
+                    and parent.version_id == child_span.version_id
+                    and parent.source_sha256 == child_span.source_sha256
+                    and parent.start <= child_span.start < child_span.end <= parent.end
+                    for parent in self.spans
+                ):
+                    raise ValueError("child span must be contained by its parent expression")
+        if self.sign_convention is not None and self.sign_convention not in {"unary_positive", "unary_negative", "accounting_negative", "grouping_parentheses"}:
+            raise ValueError("invalid sign_convention")
         if not isinstance(self.unresolved, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.unresolved):
             raise ValueError("unresolved must contain non-empty strings")
         if self.kind is ExpressionKind.UNPARSED and not self.unresolved:
             raise ValueError("UNPARSED expressions must preserve an unresolved reason or token")
         if self.kind in {
             ExpressionKind.ADD, ExpressionKind.SUBTRACT, ExpressionKind.MULTIPLY,
-            ExpressionKind.DIVIDE, ExpressionKind.RANGE,
+            ExpressionKind.DIVIDE, ExpressionKind.RANGE, ExpressionKind.PARTITIVE,
         }:
             if len(self.children) != 2:
                 raise ValueError(f"{self.kind.value} requires exactly two ordered operands")
             if self.operand_order not in {(0, 1), (1, 0)}:
                 raise ValueError(f"{self.kind.value} requires an explicit operand_order")
+        if self.kind is ExpressionKind.UNCERTAINTY and len(self.children) != 2:
+            raise ValueError("UNCERTAINTY requires exactly two ordered children")
+        if self.kind in {ExpressionKind.APPROXIMATION, ExpressionKind.RECURRENCE, ExpressionKind.COMPARISON} and len(self.children) != 1:
+            raise ValueError(f"{self.kind.value} requires exactly one child")
+        if self.kind is ExpressionKind.ADJUSTMENT and len(self.children) not in {1, 2}:
+            raise ValueError("ADJUSTMENT requires one or two ordered children")
         for name in ("comparator", "uncertainty", "frequency", "basis"):
             value = getattr(self, name)
             if value is not None and (not isinstance(value, str) or not value.strip()):

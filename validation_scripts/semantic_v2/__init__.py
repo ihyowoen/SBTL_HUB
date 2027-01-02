@@ -10,6 +10,13 @@ from .document_parser import (
     parse_bytes,
     parse_text,
 )
+from .quantity_parser import (
+    QuantityParseResult,
+    QuantityParseStatus,
+    QuantityToken,
+    QuantityTokenKind,
+    parse_quantity_expression,
+)
 from .models import (
     Decision,
     Event,
@@ -33,7 +40,7 @@ from .models import (
 __all__ = [
     "BlockKind", "Decision", "DocumentBlock", "DocumentLine", "Event",
     "Expression", "ExpressionKind", "Fact", "FieldRef", "Finding", "IRVersion", "ParsedDocument",
-    "ParserIssue", "Period", "Quantity", "Relation", "RelationType", "SourceSpan",
+    "ParserIssue", "Period", "Quantity", "QuantityParseResult", "QuantityParseStatus", "QuantityToken", "QuantityTokenKind", "Relation", "RelationType", "SourceSpan",
     "TableCell", "Term", "TermStatus", "Transition", "parse_bytes", "parse_text",
-    "to_primitive",
+    "parse_quantity_expression", "to_primitive",
 ]

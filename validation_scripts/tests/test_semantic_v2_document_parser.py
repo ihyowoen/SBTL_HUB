@@ -150,6 +150,22 @@ class DocumentParserTests(unittest.TestCase):
         self.assertEqual(parsed.issues[0].code, "UNCLOSED_FENCE")
         parsed.assert_lossless()
 
+    def test_empty_table_cells_keep_a_zero_width_source_offset(self):
+        source = "| A || C |\n| --- | --- | --- |\n| x || z |\n"
+        parsed = self.parse(source)
+        table = parsed.blocks[0]
+        empty = [cell for cell in table.cells if cell.span is None]
+        self.assertEqual(len(empty), 2)
+        self.assertTrue(all(cell.empty_at is not None for cell in empty))
+        parsed.assert_lossless()
+
+    def test_cr_only_line_endings_are_preserved(self):
+        source = "첫 줄\r둘째 줄\r"
+        parsed = self.parse(source)
+        self.assertEqual(parsed.slice(parsed.blocks[0].span), source)
+        self.assertEqual([line.ending for line in parsed.blocks[0].lines], ["\r", "\r"])
+        parsed.assert_lossless()
+
     def test_empty_and_no_final_newline_documents_are_valid(self):
         empty = self.parse("")
         self.assertEqual(empty.blocks, ())

@@ -250,7 +250,7 @@ def _list_prefix(line: str) -> tuple[str, int, str] | None:
     return None
 
 
-def _special_kind(text: str, next_text: str | None = None) -> tuple[str, dict[str, str], int | None, int | None]:
+def _special_kind(text: str, next_text: str | None = None) -> tuple[BlockKind, dict[str, str], int | None, int | None]:
     if not text.strip():
         return BlockKind.BLANK, {}, None, None
     fence = _FENCE_OPEN.match(text)
@@ -417,6 +417,8 @@ def parse_text(
 ) -> ParsedDocument:
     if not isinstance(source_text, str):
         raise TypeError("source_text must be str")
+    if original_bytes is not None and not isinstance(original_bytes, bytes):
+        raise TypeError("original_bytes must be bytes or None")
     encoded = source_text.encode(encoding, errors="strict") if original_bytes is None else original_bytes
     if encoded.decode(encoding, errors="strict") != source_text:
         raise ValueError("original_bytes do not decode to source_text under the declared encoding")

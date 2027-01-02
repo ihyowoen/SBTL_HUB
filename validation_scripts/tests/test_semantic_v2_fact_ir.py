@@ -79,6 +79,8 @@ class FactIRTests(unittest.TestCase):
             Expression(ExpressionKind.DIVIDE, children=(left,))
         with self.assertRaises(ValueError):
             Expression(ExpressionKind.ADD, children=(left, right), operand_order=(1, 1))
+        with self.assertRaises(ValueError):
+            Expression(ExpressionKind.ADD, children=(left, right))
 
     def test_unparsed_expression_must_retain_why_it_was_not_parsed(self):
         with self.assertRaises(ValueError):
@@ -114,6 +116,8 @@ class FactIRTests(unittest.TestCase):
         self.assertEqual(fact.metric.canonical_id, "metric:investment")
         self.assertEqual(fact.event_id, event.event_id)
         self.assertEqual(fact.relations[0].target_event_id, event.event_id)
+        with self.assertRaises(ValueError):
+            Relation(RelationType.CONDITION, None, None, "approval", "affirmative", TermStatus.KNOWN, (span(),))
 
     def test_transition_preserves_both_endpoints_and_direction(self):
         before = Quantity("300000000", "KRW", "KRW", None, "currency", (span(),))
@@ -135,6 +139,8 @@ class FactIRTests(unittest.TestCase):
     def test_supported_finding_requires_evidence_spans(self):
         with self.assertRaises(ValueError):
             Finding("claim-1", "fact", Decision.SUPPORTED, "MATCH", (span(),), (), (), "rule-v1")
+        with self.assertRaises(ValueError):
+            Finding("claim-1", "fact", Decision.SUPPORTED, "MATCH", (span(),), (span(5, 9),), (), "rule-v1")
         finding = Finding(
             "claim-1", "fact", Decision.SUPPORTED, "MATCH",
             (span(),), (span(5, 9, quote_id="quote-1"),), (), "rule-v1",

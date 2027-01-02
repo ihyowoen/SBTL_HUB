@@ -251,8 +251,11 @@ class Expression:
         if self.kind in {
             ExpressionKind.ADD, ExpressionKind.SUBTRACT, ExpressionKind.MULTIPLY,
             ExpressionKind.DIVIDE, ExpressionKind.RANGE,
-        } and len(self.children) != 2:
-            raise ValueError(f"{self.kind.value} requires exactly two ordered operands")
+        }:
+            if len(self.children) != 2:
+                raise ValueError(f"{self.kind.value} requires exactly two ordered operands")
+            if self.operand_order not in {(0, 1), (1, 0)}:
+                raise ValueError(f"{self.kind.value} requires an explicit operand_order")
         for name in ("comparator", "uncertainty", "frequency", "basis"):
             value = getattr(self, name)
             if value is not None and (not isinstance(value, str) or not value.strip()):
@@ -331,6 +334,10 @@ class Relation:
             raise ValueError("invalid relation polarity")
         if not isinstance(self.status, TermStatus):
             raise TypeError("status must be TermStatus")
+        if self.status is TermStatus.KNOWN:
+            if self.relation_type is not RelationType.OTHER and self.target_event_id is None:
+                raise ValueError("known event-bound relations require target_event_id")
+            _require_nonempty(self.scope, "scope")
         _validate_spans(self.spans)
 
 
@@ -387,8 +394,11 @@ class Finding:
         _validate_spans(self.evidence_spans, "evidence_spans")
         if not isinstance(self.missing, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.missing):
             raise ValueError("missing must contain non-empty strings")
-        if self.decision is Decision.SUPPORTED and not self.evidence_spans:
-            raise ValueError("SUPPORTED findings require at least one evidence span")
+        if self.decision is Decision.SUPPORTED:
+            if not self.evidence_spans:
+                raise ValueError("SUPPORTED findings require at least one evidence span")
+            if any(span.quote_id is None for span in self.evidence_spans):
+                raise ValueError("SUPPORTED findings require authority-bound quote IDs")
 
 
 def to_primitive(value: Any) -> Any:

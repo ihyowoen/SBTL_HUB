@@ -205,22 +205,41 @@ def _make_span(
     )
 
 
+def _backtick_run_end(line: str, start: int) -> int:
+    end = start
+    while end < len(line) and line[end] == "\x60":
+        end += 1
+    return end
+
+
+def _has_matching_backtick(line: str, start: int, run: int) -> bool:
+    index = start
+    while index < len(line):
+        if line[index] == "\x60":
+            end = _backtick_run_end(line, index)
+            if end - index == run:
+                return True
+            index = end
+        else:
+            index += 1
+    return False
+
+
 def _pipe_positions(line: str) -> list[int]:
     positions: list[int] = []
     index = 0
     code_ticks = 0
     while index < len(line):
         char = line[index]
-        if char == "\\":
+        if char == "\\" and code_ticks == 0:
             index += 2
             continue
         if char == "\x60":
-            end = index
-            while end < len(line) and line[end] == "\x60":
-                end += 1
+            end = _backtick_run_end(line, index)
             run = end - index
             if code_ticks == 0:
-                code_ticks = run
+                if _has_matching_backtick(line, end, run):
+                    code_ticks = run
             elif code_ticks == run:
                 code_ticks = 0
             index = end
@@ -276,7 +295,15 @@ def _list_prefix(line: str) -> tuple[str, int, str] | None:
     unordered = _UNORDERED.match(line)
     if unordered:
         body = unordered["body"]
-        if body.lstrip()[:1] in {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "-", "−"}:
+        candidate = body.lstrip()
+        first = candidate[:1]
+        qualified_prefix = any(
+            candidate.startswith(word)
+            and len(candidate) > len(word)
+            and (candidate[len(word)].isspace() or candidate[len(word)] in "0123456789(（[")
+            for word in ("약", "대략", "최소", "최대")
+        )
+        if first in {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "-", "−", "±", "≈", "~", "∼", "(", "（", "[", "{", "△", "▲"} or qualified_prefix:
             return "ambiguous", unordered.end("body") - len(body), unordered["marker"]
         return "list", unordered.end("body") - len(body), unordered["marker"]
     ordered = _ORDERED.match(line)

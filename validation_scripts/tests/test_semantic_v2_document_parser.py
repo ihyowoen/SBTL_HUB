@@ -62,6 +62,12 @@ class DocumentParserTests(unittest.TestCase):
         self.assertEqual(len(parsed.issues), 2)
         self.assertTrue(all(issue.code == "AMBIGUOUS_LINE_PREFIX" for issue in parsed.issues))
 
+    def test_numeric_and_qualified_unordered_prefixes_remain_ambiguous(self):
+        parsed = self.parse("- (3억원)\n- 약 3억원\n- 투자액은 3억원이다.\n")
+        self.assertEqual([block.kind for block in parsed.blocks], [
+            BlockKind.AMBIGUOUS_PREFIX, BlockKind.AMBIGUOUS_PREFIX, BlockKind.LIST_ITEM,
+        ])
+
     def test_blockquote_and_numeric_comparator_are_separated_or_held(self):
         parsed = self.parse(">동부 공장은 63 MW이다.\n> 63 MW 비교 후보\n3억원 > 2억원이다.\n")
         self.assertEqual(parsed.blocks[0].kind, BlockKind.BLOCKQUOTE)
@@ -96,6 +102,21 @@ class DocumentParserTests(unittest.TestCase):
         self.assertEqual(len(body_cells), 4)
         self.assertIn("값 \\| 추가", parsed.slice(body_cells[1].span))
         self.assertIn("x|y", parsed.slice(body_cells[3].span))
+
+    def test_backslash_does_not_escape_a_closing_backtick_inside_code_span(self):
+        tick = chr(96)
+        source = "| 이름 | 설명 |\n| --- | --- |\n| A | " + tick + "a" + chr(92) + tick + " | B |\n"
+        parsed = self.parse(source)
+        body = [cell for cell in parsed.blocks[0].cells if cell.row_kind == "body"]
+        self.assertEqual(len(body), 2)
+        self.assertIn(tick + "a" + chr(92) + tick, parsed.slice(body[1].span))
+
+    def test_unmatched_backtick_does_not_swallow_table_delimiters(self):
+        tick = chr(96)
+        source = "| 이름 | 설명 | 추가 |\n| --- | --- | --- |\n| A | 닫히지 않은 " + tick + " 표시 | B |\n"
+        parsed = self.parse(source)
+        body = [cell for cell in parsed.blocks[0].cells if cell.row_kind == "body"]
+        self.assertEqual(len(body), 3)
 
     def test_fenced_code_is_preserved_as_one_opaque_block(self):
         fence = chr(96) * 3

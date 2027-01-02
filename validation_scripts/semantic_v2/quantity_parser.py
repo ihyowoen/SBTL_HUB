@@ -728,9 +728,9 @@ class _QuantityParser:
             raise _ParseFailure("ambiguous_currency_symbol", QuantityParseStatus.AMBIGUOUS)
         if (
             re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", raw)
-            or re.fullmatch(r"(?:18|19|20|21)\d{2}년", raw)
-            or re.fullmatch(r"(?:1[0-2]|0?[1-9])월", raw)
-            or re.fullmatch(r"(?:18|19|20|21)\d{2}년\s*(?:~|～|〜|–|—|에서|부터)\s*(?:18|19|20|21)\d{2}년?(?:까지)?", raw)
+            or re.fullmatch(r"(?:18|19|20|21)\d{2}\s*년", raw)
+            or re.fullmatch(r"(?:1[0-2]|0?[1-9])\s*월", raw)
+            or re.fullmatch(r"(?:18|19|20|21)\d{2}\s*년\s*(?:~|～|〜|–|—|에서|부터)\s*(?:18|19|20|21)\d{2}\s*년?(?:까지)?", raw)
         ):
             raise _ParseFailure("date_or_period_like_not_quantity", QuantityParseStatus.AMBIGUOUS)
 
@@ -761,7 +761,7 @@ class _QuantityParser:
             expression = _expr(
                 ExpressionKind.ADJUSTMENT, (left.expression, right.expression),
                 self.base, start, end, operator=op, operator_start=op_start,
-                operator_end=op_start + len(op), basis="transition",
+                operator_end=op_start + len(op), comparator=direction, basis="transition",
             )
             return _Node(expression, transition=transition)
 

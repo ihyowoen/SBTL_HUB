@@ -15,6 +15,7 @@ from .models import (
     DEFAULT_FACT_IR_VERSION,
     DEFAULT_SCOPE_GRAPH_IR_VERSION,
     Event,
+    Expression,
     Fact,
     IRVersion,
     ModifierKind,
@@ -49,6 +50,7 @@ class LegacySourceContext:
     quote_id: str | None
     decoded_text: str
     sentence_start: int
+    quote_span: SourceSpan | None = None
 
     def __post_init__(self) -> None:
         for name in ("source_id", "version_id", "source_sha256", "language", "block_id"):
@@ -56,8 +58,21 @@ class LegacySourceContext:
                 raise ValueError(f"{name} must be non-empty")
         if not isinstance(self.decoded_text, str):
             raise TypeError("decoded_text must be a string")
-        if not isinstance(self.sentence_start, int) or self.sentence_start < 0:
+        if isinstance(self.sentence_start, bool) or not isinstance(self.sentence_start, int) or self.sentence_start < 0:
             raise ValueError("sentence_start must be a non-negative integer")
+        if self.quote_span is not None:
+            if not isinstance(self.quote_span, SourceSpan):
+                raise TypeError("quote_span must be SourceSpan or None")
+            if (
+                self.quote_span.source_id != self.source_id
+                or self.quote_span.version_id != self.version_id
+                or self.quote_span.source_sha256 != self.source_sha256
+                or self.quote_span.language != self.language
+                or self.quote_span.block_id != self.block_id
+                or self.quote_span.quote_id != self.quote_id
+                or self.quote_span.end > len(self.decoded_text)
+            ):
+                raise ValueError("quote_span must identify this exact authorized source quote")
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,8 +148,10 @@ def _inside(span: SourceSpan, container: SourceSpan) -> bool:
         span.source_id == container.source_id
         and span.version_id == container.version_id
         and span.source_sha256 == container.source_sha256
-        and container.start <= span.start
-        and span.end <= container.end
+        and span.language == container.language
+        and span.block_id == container.block_id
+        and span.quote_id == container.quote_id
+        and container.start <= span.start < span.end <= container.end
     )
 
 
@@ -146,6 +163,40 @@ def _term_inside(term: Term | None, sentence_span: SourceSpan, name: str, unreso
         unresolved.append(f"{name}_not_known")
     if not term.spans or any(not _inside(span, sentence_span) for span in term.spans):
         unresolved.append(f"{name}_source_span_invalid")
+
+
+def _expression_inside(value: Expression | Quantity, sentence_span: SourceSpan, name: str, unresolved: list[str]) -> None:
+    if isinstance(value, Quantity):
+        if not value.spans or any(not _inside(span, sentence_span) for span in value.spans):
+            unresolved.append(f"{name}_source_span_invalid")
+        return
+    if not value.spans or any(not _inside(span, sentence_span) for span in value.spans):
+        unresolved.append(f"{name}_source_span_invalid")
+    if value.operator is not None and (
+        not value.operator_spans
+        or any(not _inside(span, sentence_span) for span in value.operator_spans)
+    ):
+        unresolved.append(f"{name}_operator_source_span_invalid")
+    for index, child in enumerate(value.children):
+        _expression_inside(child, sentence_span, f"{name}_child:{index}", unresolved)
+
+
+def _event_inside(event: Event, sentence_span: SourceSpan, name: str, unresolved: list[str]) -> None:
+    if not event.spans or any(not _inside(span, sentence_span) for span in event.spans):
+        unresolved.append(f"{name}_source_span_invalid")
+    if event.actor is not None:
+        _term_inside(event.actor, sentence_span, f"{name}_actor", unresolved)
+    _term_inside(event.action, sentence_span, f"{name}_action", unresolved)
+    for index, period in enumerate(event.periods):
+        if not period.spans or any(not _inside(span, sentence_span) for span in period.spans):
+            unresolved.append(f"{name}_period_source_span_invalid:{index}")
+    if event.transition is not None:
+        if not event.transition.spans or any(not _inside(span, sentence_span) for span in event.transition.spans):
+            unresolved.append(f"{name}_transition_source_span_invalid")
+        _expression_inside(event.transition.before, sentence_span, f"{name}_transition_before", unresolved)
+        _expression_inside(event.transition.after, sentence_span, f"{name}_transition_after", unresolved)
+        if event.transition.delta is not None:
+            _expression_inside(event.transition.delta, sentence_span, f"{name}_transition_delta", unresolved)
 
 
 def _legacy_has(value: LegacyFactView, field: str) -> bool:
@@ -218,6 +269,7 @@ def adapt_legacy_fact(
     period: Period | None = None,
     event_id: str | None = None,
     event_definition: Event | None = None,
+    event_definitions: tuple[Event, ...] = (),
     relations: tuple[Relation, ...] = (),
     scope_modifiers: tuple[ScopeNode, ...] = (),
     scope_edges: tuple[ScopeEdge, ...] = (),
@@ -229,9 +281,14 @@ def adapt_legacy_fact(
     """Adapt one legacy numeric fact only when its original source mapping is exact."""
     legacy = legacy_fact if isinstance(legacy_fact, LegacyFactView) else LegacyFactView.from_object(legacy_fact)
     relations = tuple(relations)
+    event_definitions = tuple(event_definitions)
     scope_modifiers = tuple(scope_modifiers)
     scope_edges = tuple(scope_edges)
     covered_legacy_fields = tuple(covered_legacy_fields)
+    if any(not isinstance(event, Event) for event in event_definitions):
+        return AdaptationResult(AdaptationStatus.UNMAPPED, None, None, None, ("event_definition_invalid",))
+    if any(not isinstance(relation, Relation) for relation in relations):
+        return AdaptationResult(AdaptationStatus.UNMAPPED, None, None, None, ("relation_invalid",))
     if not isinstance(legacy.label, str):
         return AdaptationResult(AdaptationStatus.UNMAPPED, None, None, None, ("legacy_metric_label_invalid",))
     if not isinstance(legacy.sentence, str) or not legacy.sentence:
@@ -250,6 +307,17 @@ def adapt_legacy_fact(
         return AdaptationResult(AdaptationStatus.UNMAPPED, None, None, None, ("source_sentence_out_of_bounds",))
     if source.decoded_text[source.sentence_start:sentence_end] != legacy.sentence:
         return AdaptationResult(AdaptationStatus.UNMAPPED, None, None, None, ("source_mapping_mismatch",))
+
+    if source.quote_id is None or not source.quote_id.strip() or source.quote_span is None:
+        return AdaptationResult(
+            AdaptationStatus.UNMAPPED, None, None, None,
+            ("authorized_quote_span_missing",),
+        )
+    if not _inside(_span(source, source.sentence_start, sentence_end), source.quote_span):
+        return AdaptationResult(
+            AdaptationStatus.UNMAPPED, None, None, None,
+            ("sentence_outside_authorized_quote",),
+        )
 
     sentence_span = _span(source, source.sentence_start, sentence_end)
     quantity_start = source.sentence_start + legacy.start
@@ -273,12 +341,35 @@ def adapt_legacy_fact(
     for index, relation in enumerate(relations):
         if not relation.spans or any(not _inside(span, sentence_span) for span in relation.spans):
             unresolved.append(f"relation_source_span_invalid:{index}")
+        if relation.actor is not None:
+            _term_inside(relation.actor, sentence_span, f"relation_actor:{index}", unresolved)
+
+    definitions = {event.event_id: event for event in event_definitions}
+    if len(definitions) != len(event_definitions):
+        unresolved.append("duplicate_event_definitions")
+    if event_definition is not None:
+        existing = definitions.get(event_definition.event_id)
+        if existing is not None and existing != event_definition:
+            unresolved.append("conflicting_event_definitions")
+        definitions[event_definition.event_id] = event_definition
+
+    for relation in relations:
+        if relation.target_event_id is not None:
+            target_event = definitions.get(relation.target_event_id)
+            if target_event is None:
+                unresolved.append(f"relation_event_definition_not_bound:{relation.target_event_id}")
+            else:
+                _event_inside(target_event, sentence_span, f"relation_event:{relation.target_event_id}", unresolved)
+
     if event_id is not None:
-        if event_definition is None or event_definition.event_id != event_id:
+        direct_event = definitions.get(event_id)
+        if direct_event is None:
             unresolved.append("event_definition_not_bound")
-        elif not event_definition.spans or any(not _inside(span, sentence_span) for span in event_definition.spans):
-            unresolved.append("event_source_span_invalid")
-    elif event_definition is not None:
+        else:
+            _event_inside(direct_event, sentence_span, "event", unresolved)
+    elif event_definition is not None and event_definition.event_id not in {
+        relation.target_event_id for relation in relations
+    }:
         unresolved.append("event_id_not_bound")
     if source.quote_id is None:
         unresolved.append("source_quote_id_missing")

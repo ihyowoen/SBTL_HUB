@@ -98,7 +98,10 @@ def scope_signature(graph: ScopeGraph, fact_id: str) -> tuple:
         if edge.relation is ScopeEdgeType.NESTED_IN
     }
     attached = modifiers_for_fact(graph, fact_id)
-    return tuple(sorted(
+    signatures = (
         _nested_signature(node.node_id, nodes, parent_map, set())
         for node in attached
-    ))
+    )
+    # Parent signatures may be None or nested tuples. repr provides a total,
+    # deterministic ordering without comparing unlike Python value types.
+    return tuple(sorted(signatures, key=repr))

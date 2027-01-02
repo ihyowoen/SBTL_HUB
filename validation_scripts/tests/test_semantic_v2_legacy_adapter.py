@@ -1,6 +1,7 @@
 """Fail-closed bridge tests from legacy claim facts to V2 Fact IR."""
 
 import unittest
+from dataclasses import replace
 
 from validation_scripts.semantic_v2.legacy_adapter import (
     AdaptationStatus,
@@ -10,6 +11,8 @@ from validation_scripts.semantic_v2.legacy_adapter import (
 )
 from validation_scripts.semantic_v2.models import (
     ModifierKind,
+    Relation,
+    RelationType,
     ScopeEdge,
     ScopeEdgeType,
     ScopeNode,
@@ -24,8 +27,12 @@ from validation_scripts.semantic_v2.models import (
 SHA = "c" * 64
 
 
-def make_source(sentence, *, start=7, quote_id="q-legacy"):
+def make_source(sentence, *, start=7, quote_id="q-legacy", quote_span=None):
     decoded = "prefix " + sentence + " suffix"
+    authorized = quote_span or SourceSpan(
+        "legacy-source", "v1", SHA, start, start + len(sentence),
+        "ko", "b000001", quote_id,
+    )
     return LegacySourceContext(
         source_id="legacy-source",
         version_id="v1",
@@ -35,6 +42,7 @@ def make_source(sentence, *, start=7, quote_id="q-legacy"):
         quote_id=quote_id,
         decoded_text=decoded,
         sentence_start=start,
+        quote_span=authorized,
     )
 
 
@@ -90,6 +98,16 @@ class LegacyAdapterTests(unittest.TestCase):
         self.assertIsNone(result.fact)
         self.assertIn("source_mapping_mismatch", result.unresolved)
 
+    def test_missing_authorized_quote_span_is_unmapped(self):
+        sentence = "A사는 투자액 3억원이다."
+        source = replace(make_source(sentence), quote_span=None)
+        result = adapt_legacy_fact(
+            make_legacy(sentence), fact_id="fact-no-quote",
+            source=source, entity=make_entity(source, sentence),
+        )
+        self.assertEqual(result.status, AdaptationStatus.UNMAPPED)
+        self.assertIn("authorized_quote_span_missing", result.unresolved)
+
     def test_sentence_outside_authorized_quote_span_is_unmapped(self):
         sentence = "A사는 투자액 3억원이다."
         source = make_source(sentence)
@@ -115,6 +133,45 @@ class LegacyAdapterTests(unittest.TestCase):
         )
         self.assertEqual(result.status, AdaptationStatus.UNMAPPED)
         self.assertIn("sentence_outside_authorized_quote", result.unresolved)
+
+    def test_caller_supplied_term_span_must_match_authorized_quote_id(self):
+        sentence = "A사는 투자액 3억원이다."
+        source = make_source(sentence)
+        original = make_entity(source, sentence)
+        bad_span = SourceSpan(
+            source.source_id, source.version_id, source.source_sha256,
+            original.spans[0].start, original.spans[0].end,
+            source.language, source.block_id, "q-unauthorized",
+        )
+        bad_entity = Term("entity", TermStatus.KNOWN, "A사", "entity:A", (bad_span,))
+        result = adapt_legacy_fact(
+            make_legacy(sentence), fact_id="fact-bad-quote",
+            source=source, entity=bad_entity,
+        )
+        self.assertEqual(result.status, AdaptationStatus.UNRESOLVED)
+        self.assertIn("entity_source_span_invalid", result.unresolved)
+
+    def test_relation_target_event_must_have_a_bound_event_definition(self):
+        sentence = "A사는 투자액 3억원이다."
+        source = make_source(sentence)
+        relation_span = SourceSpan(
+            source.source_id, source.version_id, source.source_sha256,
+            source.sentence_start + 3, source.sentence_start + 6,
+            source.language, source.block_id, source.quote_id,
+        )
+        relation = Relation(
+            RelationType.CONDITION, None, "event:missing",
+            "approval pending", "affirmative", TermStatus.KNOWN,
+            (relation_span,),
+        )
+        result = adapt_legacy_fact(
+            make_legacy(sentence, conditions=("이사회 승인 필요",)),
+            fact_id="fact-relation-event", source=source,
+            entity=make_entity(source, sentence), relations=(relation,),
+            covered_legacy_fields=("conditions",),
+        )
+        self.assertEqual(result.status, AdaptationStatus.UNRESOLVED)
+        self.assertIn("relation_event_definition_not_bound:event:missing", result.unresolved)
 
     def test_unmapped_legacy_scope_becomes_explicit_unresolved_modifier(self):
         sentence = "A사는 투자액 3억원(세전)이다."

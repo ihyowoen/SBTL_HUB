@@ -1,7 +1,7 @@
 # SBTL V2 — Fact IR and lossless document parser implementation
 
 Date: 2027-01-02  
-Implementation stage: V2-01 / V2-02 / V2-03 / V2-04 / V2-05 / V2-05  
+Implementation stage: V2-01 / V2-02 / V2-03 / V2-04 / V2-05  
 Base: main at 7bc64a0c7c338c2496d9f82451a9cf8414a80396  
 Status: isolated implementation branch; no production integration or promotion
 
@@ -20,6 +20,7 @@ The implementation is intentionally additive under validation_scripts/semantic_v
   - Entity and metric are separate typed terms.
   - Expression operands and operand order are explicit.
   - Planned, approved, executing, completed, and cancelled event states are distinct.
+  - SCALAR expressions require exactly one Quantity child; contradictory APPLIES_TO/INDEPENDENT_OF edges to the same Fact are rejected.
   - A SUPPORTED finding requires evidence spans.
   - to_primitive() emits JSON-compatible values without mutating the IR.
 
@@ -27,33 +28,27 @@ The implementation is intentionally additive under validation_scripts/semantic_v
   - Represents Fact anchors and typed modifier nodes with source spans.
   - Requires explicit source-located APPLIES_TO, INDEPENDENT_OF, or NESTED_IN edges; proximity never implies attachment.
   - Supports one modifier applying to one Fact while being explicitly independent of another Fact.
-  - Rejects dangling edges, cross-source spans, invalid edge types, duplicate IDs, and cyclic nesting.
+  - Rejects dangling edges, cross-source/quote spans, invalid edge types, duplicate IDs, contradictory apply/independent edges to one Fact, and cyclic nesting.
   - An unresolved modifier makes the graph incomplete and prevents an evidence-ready scope signature.
 - validation_scripts/semantic_v2/legacy_adapter.py
   - Adapts the existing 0.6 claim_fact_binding.Fact shape through a structural view; it does not import or modify the active validator.
-  - Requires the legacy sentence to match the exact decoded source slice at a caller-supplied source offset. A normalized/rewritten sentence without a source map returns UNMAPPED.
-  - Re-parses the exact quantity substring with the V2-03 parser and preserves the full sentence span, metric-label span, and quantity span.
-  - Requires entity identity, period, event definitions, relation mappings, and scope modifiers to be supplied explicitly when present in the legacy record.
-  - Any legacy period/event/condition/negative/role/operand/peer/qualifier/recurrence/scope field not explicitly mapped remains in Fact.unresolved or an UNRESOLVED ScopeNode.
-  - Fact.unresolved is a hard REVIEW_REQUIRED gate in compare_facts; it cannot be ignored by an otherwise matching expression.
-  - Returns ADAPTED, UNRESOLVED, or UNMAPPED. It is a shadow bridge only; no active Full/Local wiring is enabled.
-- validation_scripts/semantic_v2/legacy_adapter.py
-  - Adapts the existing 0.6 claim_fact_binding.Fact shape through a structural view; it does not import or modify the active validator.
-  - Requires the legacy sentence to match the exact decoded-source slice at a caller-supplied source offset and be contained in its exact authorized quote span. A normalized/rewritten sentence without a source map returns UNMAPPED.
-  - Re-parses the exact quantity substring with the V2-03 parser and preserves the full sentence span, metric-label span, and quantity span.
-  - Requires entity identity, period, event definitions, relation mappings, and source-located Scope modifiers to be supplied explicitly when present in the legacy record.
-  - Any legacy period/event/condition/negative/role/operand/peer/qualifier/recurrence/scope field not explicitly mapped remains in Fact.unresolved or an UNRESOLVED ScopeNode.
-  - Fact.unresolved is a hard REVIEW_REQUIRED gate in compare_facts; it cannot be ignored by an otherwise matching expression.
-  - Returns ADAPTED, UNRESOLVED, or UNMAPPED. It is a shadow bridge only; no active Full/Local wiring is enabled.
+  - Requires an exact decoded-source sentence match and containment inside a required authorized quote span. Missing quote spans, normalized/rewritten text, or sentences outside the quote return UNMAPPED.
+  - Validates caller-supplied entity/metric/period/relation/event/actor spans against source ID, version, SHA-256, language, block, quote ID, and sentence containment.
+  - Requires definitions for direct Fact event IDs and every Relation.target_event_id; relation actors and event actors/actions require source provenance.
+  - Any legacy period/event/condition/negative/role/operand/peer/qualifier/recurrence/scope field not explicitly mapped remains unresolved.
+  - Returns ADAPTED, UNRESOLVED, or UNMAPPED. This is a shadow bridge only; no active Full/Local wiring is enabled.
 - validation_scripts/semantic_v2/comparison.py
   - Compares one claim Fact with one evidence Fact using version-compatible exact entity/metric identity, period, expression structure, event state, relation state, and Scope Graph signature.
-  - Requires FieldRef authorization for every evidence quote span, including modifier/edge/event provenance, before returning SUPPORTED.
-  - Exact scalar disagreement with matching dimensions is CONTRADICTION; different identity, period, or expression structure is UNSUPPORTED; unresolved semantics are REVIEW_REQUIRED.
+  - Requires FieldRef authorization for every evidence quote span, including Fact descendants, relation/event actor/action terms, ScopeGraph source span, nodes, and edges; exact authorized quote spans are mandatory alongside quote IDs.
+  - Blocks PARTIAL/UNPARSED expressions, validates exact Fact containment, compares scope before numeric contradiction, and uses numeric Decimal equality.
+  - Exact scalar disagreement with matching dimensions and identical modifier scope is CONTRADICTION; different identity, period, or expression structure is UNSUPPORTED; unresolved semantics are REVIEW_REQUIRED.
   - Does not infer paraphrase equivalence, arithmetic equivalence, range-to-scalar projection, or modifier attachment.
   - Remains an isolated V2 primitive; it is not connected to Full/Local or the active 0.6 validator.
 - validation_scripts/semantic_v2/quantity_parser.py
   - Parses one caller-located quantity-bearing source slice into a single expression tree or explicit transition.
   - Preserves exact Decimal strings, token/operator spans, scale/unit semantics, signs, ranges, uncertainty, bounds, recurrence, and stated before/after transitions.
+  - Explicit transition direction is carried in the comparable expression; spaced year/month period-like strings remain ambiguous.
+  - Unary/accounting sign changes use context-independent Decimal sign inversion.
   - Distinguishes PARSED, PARTIAL, AMBIGUOUS, and UNPARSED; partial operand status cannot be promoted by a compound wrapper.
   - Rejects incompatible dimensions/currencies, ambiguous scale inheritance, incomplete tax annotations, and unconsumed suffixes rather than guessing.
   - Does not assign entities, metrics, periods, evidence permissions, or compute tax/FX/arithmetic results.
@@ -69,7 +64,7 @@ The implementation is intentionally additive under validation_scripts/semantic_v
 
 ## Important authority boundary
 
-SourceSpan.quote_id is optional during parsing. A parser can locate text but cannot grant evidence authority. An upstream evidence-authority step must bind a span to an authorized quote ID, and FieldRef.allowed_quote_ids remains the field-level permission boundary.
+SourceSpan.quote_id is optional during parsing. A parser can locate text but cannot grant evidence authority. An upstream evidence-authority step must bind a span to an authorized quote ID and exact authorized quote span; FieldRef.allowed_quote_ids and FieldRef.allowed_quote_spans remain the field-level permission boundary.
 
 A locally generated block ID or cell ID is only a structural locator. It is not a source ID, quote ID, approval, or evidence permission.
 
@@ -93,4 +88,4 @@ The new tests are additive. The 5,084-case legacy operator matrix and the PR #40
 
 ## Acceptance boundary for this increment
 
-V2-01 / V2-02 / V2-03 / V2-04 / V2-05 can be considered technically complete only after the branch CI has compiled the new modules, run the new Fact IR/document/quantity/Scope Graph/comparison/legacy-adapter tests and active regression, and the lossless reconstruction checks pass. This does not complete V2-03 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.
+V2-01 / V2-02 / V2-03 / V2-04 / V2-05 can be considered technically complete only after the branch CI has compiled the new modules, run the new Fact IR/document/quantity/Scope Graph/comparison/legacy-adapter tests and active regression, and the lossless reconstruction checks pass. This does not complete V2-06 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.

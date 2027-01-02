@@ -182,6 +182,7 @@ class FieldRef:
     field_path: str
     allowed_quote_ids: tuple[str, ...]
     authority_version: str
+    allowed_quote_spans: tuple[SourceSpan, ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("card_id", "stage", "field_path", "authority_version"):
@@ -192,6 +193,14 @@ class FieldRef:
             raise ValueError("allowed_quote_ids must contain non-empty strings")
         if len(self.allowed_quote_ids) != len(set(self.allowed_quote_ids)):
             raise ValueError("allowed_quote_ids must not contain duplicates")
+        _validate_spans(self.allowed_quote_spans, "allowed_quote_spans")
+        if any(span.quote_id not in self.allowed_quote_ids for span in self.allowed_quote_spans):
+            raise ValueError("allowed_quote_spans must use an authorized quote ID")
+        if len({
+            (span.source_id, span.version_id, span.source_sha256, span.start, span.end, span.quote_id)
+            for span in self.allowed_quote_spans
+        }) != len(self.allowed_quote_spans):
+            raise ValueError("allowed_quote_spans must not contain duplicates")
 
 
 @dataclass(frozen=True, slots=True)
@@ -328,6 +337,9 @@ class Expression:
             raise ValueError("unresolved must contain non-empty strings")
         if self.kind is ExpressionKind.UNPARSED and not self.unresolved:
             raise ValueError("UNPARSED expressions must preserve an unresolved reason or token")
+        if self.kind is ExpressionKind.SCALAR:
+            if len(self.children) != 1 or not isinstance(self.children[0], Quantity):
+                raise ValueError("SCALAR requires exactly one Quantity child")
         if self.kind in {
             ExpressionKind.ADD, ExpressionKind.SUBTRACT, ExpressionKind.MULTIPLY,
             ExpressionKind.DIVIDE, ExpressionKind.RANGE, ExpressionKind.PARTITIVE,
@@ -565,6 +577,9 @@ class ScopeGraph:
                 span.source_id != self.source_span.source_id
                 or span.version_id != self.source_span.version_id
                 or span.source_sha256 != self.source_span.source_sha256
+                or span.language != self.source_span.language
+                or span.block_id != self.source_span.block_id
+                or span.quote_id != self.source_span.quote_id
                 or span.start < self.source_span.start
                 or span.end > self.source_span.end
             ):
@@ -575,6 +590,7 @@ class ScopeGraph:
                 validate_span(span)
 
         seen_edges = set()
+        relation_by_pair: dict[tuple[str, str], set[ScopeEdgeType]] = {}
         nested_parent: dict[str, str] = {}
         outgoing: dict[str, list[ScopeEdge]] = {}
         for edge in self.edges:
@@ -589,6 +605,8 @@ class ScopeGraph:
             if edge.relation in {ScopeEdgeType.APPLIES_TO, ScopeEdgeType.INDEPENDENT_OF}:
                 if source.node_kind is not ScopeNodeKind.MODIFIER or target.node_kind is not ScopeNodeKind.FACT:
                     raise ValueError("APPLIES_TO and INDEPENDENT_OF must connect MODIFIER to FACT")
+                pair = (source.node_id, target.node_id)
+                relation_by_pair.setdefault(pair, set()).add(edge.relation)
             elif edge.relation is ScopeEdgeType.NESTED_IN:
                 if source.node_kind is not ScopeNodeKind.MODIFIER or target.node_kind is not ScopeNodeKind.MODIFIER:
                     raise ValueError("NESTED_IN must connect MODIFIER to MODIFIER")
@@ -598,6 +616,13 @@ class ScopeGraph:
             outgoing.setdefault(edge.source_node_id, []).append(edge)
             for span in edge.spans:
                 validate_span(span)
+
+        if any(
+            ScopeEdgeType.APPLIES_TO in relations
+            and ScopeEdgeType.INDEPENDENT_OF in relations
+            for relations in relation_by_pair.values()
+        ):
+            raise ValueError("a modifier cannot both apply to and be independent of the same Fact")
 
         for node in self.nodes:
             if node.node_kind is not ScopeNodeKind.MODIFIER:

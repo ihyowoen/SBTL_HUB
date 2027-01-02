@@ -18,7 +18,7 @@ The graph is not a natural-language inference engine. A caller must provide expl
 
 A resolved modifier must have a canonical value and at least one explicit fact relation. Every edge must carry its own source span; an ungrounded attachment edge is invalid. V1 permits at most one APPLIES_TO target per modifier, but the same modifier may be INDEPENDENT_OF other facts. An unresolved modifier has no resolved fact relations and makes the graph incomplete.
 
-Every node and edge span must remain inside the graph's exact source ID, version, SHA-256, and source span. Fact and ScopeGraph schema versions must match; claim/evidence Fact versions and claim/evidence ScopeGraph versions must match exactly before comparison. Graph IDs and locally assigned node IDs are structural identifiers, not evidence permissions.
+Every node and edge span must remain inside the graph's exact source ID, version, SHA-256, language, block ID, quote ID, and source span. A modifier cannot be both APPLIES_TO and INDEPENDENT_OF the same Fact. Scope signatures use a total deterministic ordering for nested and unnested modifiers. Fact and ScopeGraph schema versions must match; claim/evidence Fact versions and claim/evidence ScopeGraph versions must match exactly before comparison. Graph IDs and locally assigned node IDs are structural identifiers, not evidence permissions.
 
 ## Comparison contract
 
@@ -30,15 +30,15 @@ compare_facts() is a strict, side-effect-free V2 primitive. It compares one clai
 4. Exact typed quantity-expression structure.
 5. Event actor/action/state/completion/polarity when event references are present.
 6. Typed relation state and explicit Scope Graph signatures.
-7. FieldRef authorization for every evidence quote span.
+7. FieldRef authorization for every evidence quote span, including Fact descendants, relation actors, event actors/actions, the ScopeGraph source span, and all graph nodes and edges. FieldRef must carry exact authorized quote spans as well as quote IDs; every evidence span must be contained by one of those exact quote spans.
 
 Decision meanings:
 
 - SUPPORTED: every required axis matches and every evidence span is authorized.
-- CONTRADICTION: same anchored scalar fact has a different exact value with matching unit/dimension, or the same event changes state while actor/action/period/transition remain identical.
+- CONTRADICTION: same anchored scalar fact has a numerically different Decimal value with matching unit/dimension and identical resolved modifier scope, or the same event changes state while actor/action/period/transition remain identical, or an otherwise identical transition has a conflicting explicit direction.
 - UNSUPPORTED: identity, period, dimensions, expression structure, relation, or scope differs.
 - REVIEW_REQUIRED: a required identity, event, scope, or expression is unresolved or absent.
-- INVALID_STRUCTURE: the FieldRef allowlist is empty or an evidence span is not authorized.
+- INVALID_STRUCTURE: the FieldRef allowlist/quote-span set is empty, or an evidence span falls outside the exact authorized quote spans.
 
 V1 intentionally does not infer paraphrase equivalence, translate between languages, calculate arithmetic, project range endpoints into exact values, or normalize a modifier from raw text. Unsupported transformations are not treated as equivalent.
 
@@ -47,7 +47,7 @@ V1 intentionally does not infer paraphrase equivalence, translate between langua
 - No changes to PR #408, #406, #405, card data, issue status, publication permissions, or production entrypoints.
 - No Full/Local integration is performed in this stage.
 - No parser-generated span can grant quote authority.
-- A successful comparison is a deterministic IR-level result only; upstream source authenticity and operational approval remain separate requirements.
+- A successful comparison is a deterministic IR-level result only. All semantic spans must be contained by the exact Fact source spans; the ScopeGraph source span must contain the Fact spans and share their source identity. PARTIAL, UNPARSED, or Fact.unresolved content is never promoted by signature equality. Upstream source authenticity and operational approval remain separate requirements.
 
 ## Required regressions
 
@@ -59,3 +59,8 @@ V1 intentionally does not infer paraphrase equivalence, translate between langua
 - Unauthorized quote IDs are INVALID_STRUCTURE.
 - Same-identity exact scalar disagreement is CONTRADICTION; metric/period/dimension mismatch is not mislabeled as numeric contradiction.
 - Planned versus completed event state is distinguished.
+- Event actor/action and relation actor provenance is mandatory when those terms are present.
+- Fact descendants and ScopeGraph source spans must remain inside the exact source/quote boundary.
+- Equal Decimal values with different textual scale spellings compare equal.
+- Scope mismatch is evaluated before scalar contradiction classification.
+- PARTIAL/UNPARSED expression trees and empty SCALAR nodes cannot return SUPPORTED.

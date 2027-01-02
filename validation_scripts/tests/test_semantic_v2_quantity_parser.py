@@ -424,7 +424,10 @@ class QuantityExpressionParserTests(unittest.TestCase):
         self.assertEqual(scalar(recurring.expression.children[0]), "259200")
 
     def test_date_and_time_of_day_like_values_are_not_duration_quantities(self):
-        for text in ("3시", "3월", "2024년", "2024년~2025년", "2024-2025"):
+        for text in (
+            "3시", "3 월", "3월", "2024 년", "2024년",
+            "2024 년~2025 년", "2024년~2025년", "2024-2025",
+        ):
             with self.subTest(text=text):
                 result = parse(text)
                 self.assertEqual(result.status, QuantityParseStatus.AMBIGUOUS)

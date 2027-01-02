@@ -48,6 +48,18 @@ class FactIRTests(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):
             version.rule_version = "rules-v2"
 
+    def test_field_ref_requires_quote_spans_to_use_authorized_quote_ids(self):
+        authorized = FieldRef(
+            "card-1", "0.6", "fact", ("q-1",), "authority-v1",
+            allowed_quote_spans=(span(0, 10, quote_id="q-1"),),
+        )
+        self.assertEqual(authorized.allowed_quote_spans[0].quote_id, "q-1")
+        with self.assertRaisesRegex(ValueError, "authorized quote ID"):
+            FieldRef(
+                "card-1", "0.6", "fact", ("q-1",), "authority-v1",
+                allowed_quote_spans=(span(0, 10, quote_id="q-2"),),
+            )
+
     def test_entity_and_metric_are_distinct_typed_terms(self):
         entity = Term("entity", TermStatus.KNOWN, "A사", "entity:A", (span(),))
         metric = Term("metric", TermStatus.KNOWN, "투자액", "metric:investment", (span(5, 8),))

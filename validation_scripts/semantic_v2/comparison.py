@@ -6,6 +6,7 @@ possible only when a FieldRef explicitly authorizes every cited quote span.
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Mapping
 
 from .models import (
@@ -47,7 +48,7 @@ def _period_key(period: Period | None):
 
 def _quantity_signature(quantity: Quantity):
     return (
-        quantity.decimal_string,
+        Decimal(quantity.decimal_string),
         quantity.unit,
         quantity.currency,
         quantity.dimension,
@@ -151,13 +152,21 @@ def _expression_provenance(node: Expression | Quantity, label: str, output: list
         _expression_provenance(child, f"{label}.child[{index}]", output, missing)
 
 
+
+def _append_term_provenance(term: Term | None, label: str, output: list, missing: list) -> None:
+    if term is None:
+        return
+    if not term.spans:
+        missing.append(label)
+    output.extend(term.spans)
+
+
 def _event_provenance(event: Event, label: str, output: list, missing: list) -> None:
     if not event.spans:
         missing.append(label)
     output.extend(event.spans)
-    for term_name, term in (("actor", event.actor), ("action", event.action)):
-        if term is not None:
-            output.extend(term.spans)
+    _append_term_provenance(event.actor, label + ".actor", output, missing)
+    _append_term_provenance(event.action, label + ".action", output, missing)
     for index, period in enumerate(event.periods):
         if not period.spans:
             missing.append(f"{label}.period[{index}]")
@@ -172,34 +181,68 @@ def _event_provenance(event: Event, label: str, output: list, missing: list) -> 
             _expression_provenance(event.transition.delta, label + ".delta", output, missing)
 
 
-def _evidence_provenance_issue(
+def _same_source_identity(left, right) -> bool:
+    return (
+        left.source_id == right.source_id
+        and left.version_id == right.version_id
+        and left.source_sha256 == right.source_sha256
+        and left.language == right.language
+        and left.block_id == right.block_id
+        and left.quote_id == right.quote_id
+    )
+
+
+def _span_inside_any(span, containers) -> bool:
+    return any(
+        _same_source_identity(span, container)
+        and container.start <= span.start < span.end <= container.end
+        for container in containers
+    )
+
+
+def _fact_provenance_issue(
     fact: Fact,
-    scope_graph,
-    field_ref: FieldRef,
+    scope_graph: ScopeGraph | None,
     events: Mapping[str, Event] | None,
+    *,
+    allowed_quote_ids: set[str] | None,
+    allowed_quote_spans: tuple = (),
 ) -> str | None:
-    spans = []
-    missing = []
-    if not fact.spans:
+    fact_spans = tuple(fact.spans)
+    missing: list[str] = []
+    semantic_spans = []
+    if not fact_spans:
         missing.append("fact")
-    spans.extend(fact.spans)
+    semantic_spans.extend(("fact", span) for span in fact_spans)
+
     for label, term in (("entity", fact.entity), ("metric", fact.metric)):
         if term is not None:
             if not term.spans:
                 missing.append(label)
-            spans.extend(term.spans)
+            semantic_spans.extend((label, span) for span in term.spans)
+
     if fact.period is not None:
         if not fact.period.spans:
             missing.append("period")
-        spans.extend(fact.period.spans)
+        semantic_spans.extend(("period", span) for span in fact.period.spans)
+
     if fact.expression is not None:
-        _expression_provenance(fact.expression, "expression", spans, missing)
+        expression_spans: list = []
+        expression_missing: list[str] = []
+        _expression_provenance(fact.expression, "expression", expression_spans, expression_missing)
+        missing.extend(expression_missing)
+        semantic_spans.extend(("expression", span) for span in expression_spans)
+
     for index, relation in enumerate(fact.relations):
+        label = f"relation[{index}]"
         if not relation.spans:
-            missing.append(f"relation[{index}]")
-        spans.extend(relation.spans)
+            missing.append(label)
+        semantic_spans.extend((label, span) for span in relation.spans)
         if relation.actor is not None:
-            spans.extend(relation.actor.spans)
+            if not relation.actor.spans:
+                missing.append(label + ".actor")
+            semantic_spans.extend((label + ".actor", span) for span in relation.actor.spans)
+
     event_ids = []
     if fact.event_id is not None:
         event_ids.append(fact.event_id)
@@ -210,24 +253,103 @@ def _evidence_provenance_issue(
     )
     for event_id in dict.fromkeys(event_ids):
         event = (events or {}).get(event_id)
-        if event is not None:
-            _event_provenance(event, f"event:{event_id}", spans, missing)
+        if event is None:
+            missing.append(f"event_definition:{event_id}")
+            continue
+        event_spans: list = []
+        event_missing: list[str] = []
+        _event_provenance(event, f"event:{event_id}", event_spans, event_missing)
+        missing.extend(event_missing)
+        semantic_spans.extend((f"event:{event_id}", span) for span in event_spans)
+
+    graph_span = None
     if scope_graph is not None:
+        graph_span = scope_graph.source_span
+        if not fact_spans or any(
+            not _same_source_identity(fact_span, graph_span)
+            or not (graph_span.start <= fact_span.start < fact_span.end <= graph_span.end)
+            for fact_span in fact_spans
+        ):
+            missing.append("scope_graph_source_span_mismatch")
         for node in scope_graph.nodes:
             if not node.spans:
                 missing.append(f"scope_node:{node.node_id}")
-            spans.extend(node.spans)
+            semantic_spans.extend((f"scope_node:{node.node_id}", span) for span in node.spans)
         for index, edge in enumerate(scope_graph.edges):
             if not edge.spans:
                 missing.append(f"scope_edge[{index}]")
-            spans.extend(edge.spans)
+            semantic_spans.extend((f"scope_edge[{index}]", span) for span in edge.spans)
+
     if missing:
         return missing[0]
-    allowed = set(field_ref.allowed_quote_ids)
-    for index, source_span in enumerate(spans):
-        if source_span.quote_id is None or source_span.quote_id not in allowed:
-            return f"unauthorized_source_span[{index}]"
+
+    if allowed_quote_ids is not None and not allowed_quote_spans:
+        return "authorized_quote_span_missing"
+
+    for label, span in semantic_spans:
+        if label != "fact" and not _span_inside_any(span, fact_spans):
+            return f"span_outside_fact:{label}"
+        if allowed_quote_ids is not None and (
+            span.quote_id is None or span.quote_id not in allowed_quote_ids
+        ):
+            return f"unauthorized_source_span:{label}"
+        if allowed_quote_ids is not None and not _span_inside_any(span, allowed_quote_spans):
+            return f"span_outside_authorized_quote:{label}"
+
+    if graph_span is not None and allowed_quote_ids is not None:
+        if graph_span.quote_id is None or graph_span.quote_id not in allowed_quote_ids:
+            return "unauthorized_scope_graph_source_span"
+        if not _span_inside_any(graph_span, allowed_quote_spans):
+            return "scope_graph_outside_authorized_quote"
     return None
+
+
+def _expression_resolution_issue(node: Expression | Quantity, label: str = "expression") -> str | None:
+    if isinstance(node, Quantity):
+        return None
+    if node.kind is ExpressionKind.UNPARSED:
+        return f"{label}.unparsed"
+    if node.unresolved:
+        return f"{label}.unresolved"
+    if node.kind is ExpressionKind.SCALAR and (
+        len(node.children) != 1 or not isinstance(node.children[0], Quantity)
+    ):
+        return f"{label}.invalid_scalar"
+    for index, child in enumerate(node.children):
+        issue = _expression_resolution_issue(child, f"{label}.child[{index}]")
+        if issue is not None:
+            return issue
+    return None
+
+
+def _scope_provenance_issue(fact: Fact, graph: ScopeGraph) -> str | None:
+    try:
+        anchor = fact_node(graph, fact.fact_id)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return "scope_fact_anchor_missing"
+    if anchor.spans != fact.spans:
+        return "scope_fact_anchor_mismatch"
+    if not fact.spans or any(
+        not _same_source_identity(span, graph.source_span)
+        or not (graph.source_span.start <= span.start < span.end <= graph.source_span.end)
+        for span in fact.spans
+    ):
+        return "scope_graph_source_span_mismatch"
+    return None
+
+
+def _transition_direction_only_mismatch(left: Expression, right: Expression) -> bool:
+    return (
+        left.kind is ExpressionKind.ADJUSTMENT
+        and right.kind is ExpressionKind.ADJUSTMENT
+        and left.basis == right.basis == "transition"
+        and left.operator == right.operator
+        and left.comparator in {"increase", "decrease", "unchanged"}
+        and right.comparator in {"increase", "decrease", "unchanged"}
+        and left.comparator != right.comparator
+        and tuple(_expression_signature(x) for x in left.children)
+        == tuple(_expression_signature(x) for x in right.children)
+    )
 
 
 def _finding(
@@ -298,16 +420,44 @@ def compare_facts(
             claim, field_ref, evidence, Decision.INVALID_STRUCTURE,
             "V2.AUTHORITY.EMPTY_ALLOWLIST", ("authorized_quote_id",), rule_version,
         )
-    provenance_issue = _evidence_provenance_issue(
-        evidence, evidence_scope, field_ref, evidence_events,
+    if not field_ref.allowed_quote_spans:
+        return _finding(
+            claim, field_ref, evidence, Decision.INVALID_STRUCTURE,
+            "V2.AUTHORITY.QUOTE_SPAN_MISSING", ("authorized_quote_span",), rule_version,
+        )
+    evidence_provenance_issue = _fact_provenance_issue(
+        evidence, evidence_scope, evidence_events,
+        allowed_quote_ids=set(field_ref.allowed_quote_ids),
+        allowed_quote_spans=field_ref.allowed_quote_spans,
     )
-    if provenance_issue is not None:
+    if evidence_provenance_issue is not None:
         return _finding(
             claim, field_ref, evidence, Decision.INVALID_STRUCTURE,
             "V2.AUTHORITY.PROVENANCE_MISSING_OR_UNAUTHORIZED",
-            (provenance_issue,), rule_version,
+            (evidence_provenance_issue,), rule_version,
         )
-
+    claim_provenance_issue = _fact_provenance_issue(
+        claim, claim_scope, claim_events, allowed_quote_ids=None,
+    )
+    if claim_provenance_issue is not None:
+        return _finding(
+            claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+            "V2.CLAIM.PROVENANCE_INVALID", (claim_provenance_issue,), rule_version,
+        )
+    if claim.expression is not None:
+        claim_expression_issue = _expression_resolution_issue(claim.expression)
+        if claim_expression_issue is not None:
+            return _finding(
+                claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+                "V2.CLAIM.EXPRESSION_UNRESOLVED", (claim_expression_issue,), rule_version,
+            )
+    if evidence.expression is not None:
+        evidence_expression_issue = _expression_resolution_issue(evidence.expression)
+        if evidence_expression_issue is not None:
+            return _finding(
+                claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+                "V2.EVIDENCE.EXPRESSION_UNRESOLVED", (evidence_expression_issue,), rule_version,
+            )
     for axis in ("entity", "metric"):
         left = _term_key(getattr(claim, axis))
         right = _term_key(getattr(evidence, axis))
@@ -335,6 +485,7 @@ def compare_facts(
             "V2.PERIOD.MISMATCH", ("period",), rule_version,
         )
 
+    event_state_contradiction = False
     if (claim.event_id is None) != (evidence.event_id is None):
         return _finding(
             claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
@@ -356,15 +507,17 @@ def compare_facts(
                 "V2.EVENT.UNRESOLVED_TERM", ("event_actor_or_action",), rule_version,
             )
         if left_event != right_event:
-            if left_event[:2] == right_event[:2] and left_event[5:] == right_event[5:]:
+            if (
+                left_event[:2] == right_event[:2]
+                and left_event[4] == right_event[4]
+                and left_event[5:] == right_event[5:]
+            ):
+                event_state_contradiction = True
+            else:
                 return _finding(
-                    claim, field_ref, evidence, Decision.CONTRADICTION,
-                    "V2.EVENT.STATE_CONTRADICTION", ("event_state",), rule_version,
+                    claim, field_ref, evidence, Decision.UNSUPPORTED,
+                    "V2.EVENT.MISMATCH", ("event",), rule_version,
                 )
-            return _finding(
-                claim, field_ref, evidence, Decision.UNSUPPORTED,
-                "V2.EVENT.MISMATCH", ("event",), rule_version,
-            )
 
     claim_relations_raw = tuple(
         _relation_signature(x, claim_events) for x in claim.relations
@@ -387,6 +540,33 @@ def compare_facts(
             "V2.RELATION.MISMATCH", ("relation_scope",), rule_version,
         )
 
+    claim_scope_issue = _scope_provenance_issue(claim, claim_scope)
+    evidence_scope_issue = _scope_provenance_issue(evidence, evidence_scope)
+    if claim_scope_issue is not None or evidence_scope_issue is not None:
+        return _finding(
+            claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+            "V2.SCOPE.FACT_PROVENANCE_MISMATCH",
+            (claim_scope_issue or evidence_scope_issue,), rule_version,
+        )
+    try:
+        claim_scope_key = scope_signature(claim_scope, claim.fact_id)
+        evidence_scope_key = scope_signature(evidence_scope, evidence.fact_id)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return _finding(
+            claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+            "V2.SCOPE.UNRESOLVED", ("modifier_attachment",), rule_version,
+        )
+    if claim_scope_key != evidence_scope_key:
+        return _finding(
+            claim, field_ref, evidence, Decision.UNSUPPORTED,
+            "V2.SCOPE.MISMATCH", ("modifier_scope",), rule_version,
+        )
+    if event_state_contradiction:
+        return _finding(
+            claim, field_ref, evidence, Decision.CONTRADICTION,
+            "V2.EVENT.STATE_CONTRADICTION", ("event_state",), rule_version,
+        )
+
     if claim.expression is None or evidence.expression is None:
         return _finding(
             claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
@@ -395,6 +575,11 @@ def compare_facts(
     claim_expression = _expression_signature(claim.expression)
     evidence_expression = _expression_signature(evidence.expression)
     if claim_expression != evidence_expression:
+        if _transition_direction_only_mismatch(claim.expression, evidence.expression):
+            return _finding(
+                claim, field_ref, evidence, Decision.CONTRADICTION,
+                "V2.TRANSITION.DIRECTION_CONTRADICTION", ("transition_direction",), rule_version,
+            )
         left_scalar = _simple_scalar(claim.expression)
         right_scalar = _simple_scalar(evidence.expression)
         if left_scalar is not None and right_scalar is not None:
@@ -415,27 +600,6 @@ def compare_facts(
         return _finding(
             claim, field_ref, evidence, Decision.UNSUPPORTED,
             "V2.EXPRESSION.STRUCTURE_MISMATCH", ("expression_structure",), rule_version,
-        )
-
-    try:
-        claim_anchor = fact_node(claim_scope, claim.fact_id)
-        evidence_anchor = fact_node(evidence_scope, evidence.fact_id)
-        if claim_anchor.spans != claim.spans or evidence_anchor.spans != evidence.spans:
-            return _finding(
-                claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
-                "V2.SCOPE.FACT_PROVENANCE_MISMATCH", ("fact_scope_provenance",), rule_version,
-            )
-        claim_scope_key = scope_signature(claim_scope, claim.fact_id)
-        evidence_scope_key = scope_signature(evidence_scope, evidence.fact_id)
-    except (AttributeError, KeyError, TypeError, ValueError):
-        return _finding(
-            claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
-            "V2.SCOPE.UNRESOLVED", ("modifier_attachment",), rule_version,
-        )
-    if claim_scope_key != evidence_scope_key:
-        return _finding(
-            claim, field_ref, evidence, Decision.UNSUPPORTED,
-            "V2.SCOPE.MISMATCH", ("modifier_scope",), rule_version,
         )
 
     return _finding(

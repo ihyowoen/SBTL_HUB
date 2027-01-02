@@ -22,7 +22,7 @@ from .models import (
     Term,
     TermStatus,
 )
-from .scope_graph import scope_signature
+from .scope_graph import fact_node, scope_signature
 
 
 def _term_key(term: Term | None):
@@ -289,6 +289,13 @@ def compare_facts(
         )
 
     try:
+        claim_anchor = fact_node(claim_scope, claim.fact_id)
+        evidence_anchor = fact_node(evidence_scope, evidence.fact_id)
+        if claim_anchor.spans != claim.spans or evidence_anchor.spans != evidence.spans:
+            return _finding(
+                claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+                "V2.SCOPE.FACT_PROVENANCE_MISMATCH", ("fact_scope_provenance",), rule_version,
+            )
         claim_scope_key = scope_signature(claim_scope, claim.fact_id)
         evidence_scope_key = scope_signature(evidence_scope, evidence.fact_id)
     except (AttributeError, KeyError, TypeError, ValueError):

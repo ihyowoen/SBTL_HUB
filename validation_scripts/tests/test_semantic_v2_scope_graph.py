@@ -275,6 +275,22 @@ class FactComparisonTests(unittest.TestCase):
         self.assertEqual(result.decision, Decision.REVIEW_REQUIRED)
         self.assertEqual(result.reason_code, "V2.SCOPE.UNRESOLVED")
 
+    def test_scope_fact_anchor_must_match_fact_source_spans(self):
+        bad_anchor = ScopeNode(
+            node_id="fact:claim-1",
+            node_kind=ScopeNodeKind.FACT,
+            raw_text="",
+            spans=(span("claim", 30, 40),),
+            fact_id="claim-1",
+        )
+        bad_graph = ScopeGraph(
+            "graph:claim-1", VERSION, span("claim"),
+            (bad_anchor,), (),
+        )
+        result = self.compare(claim_scope=bad_graph)
+        self.assertEqual(result.decision, Decision.REVIEW_REQUIRED)
+        self.assertEqual(result.reason_code, "V2.SCOPE.FACT_PROVENANCE_MISMATCH")
+
     def test_scalar_value_mismatch_is_a_contradiction_only_with_matching_dimensions(self):
         evidence, graph = make_fact("evidence-2", "evidence-2", quote_id="q-1", value="400000000")
         result = self.compare(evidence=evidence, evidence_scope=graph)

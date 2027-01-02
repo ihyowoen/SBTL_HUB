@@ -10,6 +10,67 @@ from validation_scripts.semantic_v2.document_parser import (
 
 
 class DocumentParserTests(unittest.TestCase):
+    def test_empty_columns_keep_exact_indices_and_offsets(self):
+        from itertools import product
+        for width in range(2, 6):
+            header = "|H" * width + "|\r\n" + "|---" * width + "|\r\n"
+            for values in product(("", "💡", "a\\|b"), repeat=width):
+                row = "|" + "|".join(values) + "|"
+                doc = self.parse(header + row)
+                cells = [c for c in doc.blocks[0].cells if c.row_kind == "body"]
+                self.assertEqual(len(cells), width, row)
+                cursor = len(header) + 1
+                for i, (value, cell) in enumerate(zip(values, cells)):
+                    self.assertEqual(cell.column_index, i)
+                    if value:
+                        self.assertEqual(doc.slice(cell.span), value)
+                        self.assertEqual(cell.span.start, cursor)
+                    else:
+                        self.assertIsNone(cell.span)
+                        self.assertEqual(cell.empty_at, cursor)
+                    cursor += len(value) + 1
+
+    def test_table_yields_to_block_starts_with_pipes(self):
+        header = "a|b\n---|---\n1|2\n"
+        for suffix, kind in [
+            ("# Caveat | no approval", BlockKind.HEADING),
+            ("- heading | value", BlockKind.LIST_ITEM),
+            ("> note | details", BlockKind.BLOCKQUOTE),
+            ("> 약3억원 | y", BlockKind.AMBIGUOUS_PREFIX),
+            ("```text|example\nx|y\n```", BlockKind.FENCED_CODE),
+        ]:
+            doc = self.parse(header + suffix)
+            self.assertEqual([b.kind for b in doc.blocks], [BlockKind.TABLE, kind])
+            self.assertEqual(doc.slice(doc.blocks[0].span), header)
+            self.assertEqual(doc.slice(doc.blocks[1].span), suffix)
+            self.assertFalse(any(i.code == "UNCLOSED_FENCE" for i in doc.issues))
+
+    def test_backtick_info_cannot_swallow_prose(self):
+        for n in (3, 4, 8):
+            ticks = chr(96) * n
+            doc = self.parse(ticks + "a`b" + ticks + "\nActual claim")
+            self.assertEqual(doc.blocks[0].kind, BlockKind.PARAGRAPH)
+            self.assertFalse(doc.issues)
+        self.assertEqual(self.parse("~~~a`b\nx\n~~~").blocks[0].kind, BlockKind.FENCED_CODE)
+
+    def test_qualified_numbers_share_prefix_rules(self):
+        for word in ("약", "대략", "최소", "최대"):
+            for space in ("", " ", "\t"):
+                for prefix in ("> ", "- ", "+ "):
+                    doc = self.parse(prefix + word + space + "3억원")
+                    self.assertEqual(doc.blocks[0].kind, BlockKind.AMBIGUOUS_PREFIX)
+                    self.assertEqual(doc.issues[0].code, "AMBIGUOUS_LINE_PREFIX")
+        self.assertEqual(self.parse("> 약속").blocks[0].kind, BlockKind.BLOCKQUOTE)
+
+    def test_single_column_table_requires_pipe_alignment(self):
+        doc = self.parse("| Value |\n| :---: |\n| 3억원 |\n||")
+        self.assertEqual(doc.blocks[0].kind, BlockKind.TABLE)
+        self.assertEqual([c.row_kind for c in doc.blocks[0].cells],
+                         ["header", "alignment", "body", "body"])
+        self.assertEqual(doc.slice(doc.blocks[0].cells[2].trimmed_span), "3억원")
+        for text in ("A | B\n---", "A | B\n|---|", "| A |\n---|---"):
+            self.assertNotEqual(self.parse(text).blocks[0].kind, BlockKind.TABLE)
+
     def parse(self, text):
         return parse_text(
             text,

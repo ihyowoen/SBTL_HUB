@@ -256,7 +256,10 @@ def _pipe_ranges(line: str) -> list[tuple[int, int]]:
         return [(0, len(line))]
     left = positions[0] + 1 if not line[:positions[0]].strip() else 0
     right = positions[-1] if not line[positions[-1] + 1:].strip() else len(line)
-    inner = [position for position in positions if left < position < right]
+    # A lone boundary cannot also close the row. Adjacent separators
+    # delimit empty cells, including at the first content offset.
+    right = max(left, right)
+    inner = [position for position in positions if left <= position < right]
     ranges: list[tuple[int, int]] = []
     cursor = left
     for position in inner:
@@ -270,12 +273,19 @@ def _is_pipe_row(line: str) -> bool:
     return bool(line.strip()) and len(_pipe_positions(line)) >= 1
 
 
-def _is_alignment_row(line: str) -> bool:
+def _is_alignment_row(line: str, width: int) -> bool:
+    if not _is_pipe_row(line):
+        return False
     ranges = _pipe_ranges(line)
-    if len(ranges) < 2:
+    if len(ranges) != width:
         return False
     cells = [line[start:end].strip() for start, end in ranges]
     return all(_ALIGNMENT_CELL.fullmatch(cell) for cell in cells)
+
+
+_QUALIFIER = r"^(?:약|대략|최소|최대)"
+_QUALIFIED_NUMBER = re.compile(_QUALIFIER + r"\s*(?=[\d(（\[+−±-])")
+_SEPARATE_QUALIFIER = re.compile(_QUALIFIER + r"\s")
 
 
 def _quote_prefix(line: str) -> tuple[str, int] | None:
@@ -295,7 +305,7 @@ def _quote_prefix(line: str) -> tuple[str, int] | None:
         if re.match(r"^[+-][ \t]+", candidate):
             return "quote", marker_end
         return "ambiguous", marker_end
-    if re.match(r"^(?:약|대략|최소|최대)\s+[0-9]", candidate):
+    if _QUALIFIED_NUMBER.match(candidate):
         return "ambiguous", marker_end
     return "quote", marker_end
 
@@ -306,12 +316,8 @@ def _list_prefix(line: str) -> tuple[str, int, str] | None:
         body = unordered["body"]
         candidate = body.lstrip()
         first = candidate[:1]
-        qualified_prefix = any(
-            candidate.startswith(word)
-            and len(candidate) > len(word)
-            and (candidate[len(word)].isspace() or candidate[len(word)] in "0123456789(（[")
-            for word in ("약", "대략", "최소", "최대")
-        )
+        # Preserve the conservative list hold even for a split quantity.
+        qualified_prefix = _QUALIFIED_NUMBER.match(candidate) or _SEPARATE_QUALIFIER.match(candidate)
         if first in {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "-", "−", "±", "≈", "~", "∼", "(", "（", "[", "{", "△", "▲"} or qualified_prefix:
             return "ambiguous", unordered.end("body") - len(body), unordered["marker"]
         return "list", unordered.end("body") - len(body), unordered["marker"]
@@ -325,7 +331,7 @@ def _special_kind(text: str, next_text: str | None = None) -> tuple[BlockKind, d
     if not text.strip():
         return BlockKind.BLANK, {}, None, None
     fence = _FENCE_OPEN.match(text)
-    if fence:
+    if fence and not (fence[1].startswith("`") and "`" in fence[2]):
         return BlockKind.FENCED_CODE, {"fence": fence[1], "info": fence[2].strip()}, 0, fence.end(1)
     heading = _HEADING.match(text)
     if heading:
@@ -337,9 +343,6 @@ def _special_kind(text: str, next_text: str | None = None) -> tuple[BlockKind, d
         kind, marker_end = quote
         if kind == "ambiguous":
             return BlockKind.AMBIGUOUS_PREFIX, {"candidate": "blockquote_or_comparator"}, 0, marker_end
-        marker_end = marker_end
-        if marker_end > 0 and text[marker_end - 1] in " \t":
-            return BlockKind.BLOCKQUOTE, {}, 0, marker_end
         return BlockKind.BLOCKQUOTE, {}, 0, marker_end
     list_prefix = _list_prefix(text)
     if list_prefix:
@@ -347,7 +350,7 @@ def _special_kind(text: str, next_text: str | None = None) -> tuple[BlockKind, d
         if kind == "ambiguous":
             return BlockKind.AMBIGUOUS_PREFIX, {"candidate": "list_marker_or_unary_operator"}, 0, marker_end
         return BlockKind.LIST_ITEM, {"marker": marker}, 0, marker_end
-    if next_text is not None and _is_pipe_row(text) and _is_alignment_row(next_text):
+    if next_text is not None and _is_pipe_row(text) and _is_alignment_row(next_text, len(_pipe_ranges(text))):
         return BlockKind.TABLE, {}, None, None
     return BlockKind.PARAGRAPH, {}, None, None
 
@@ -556,7 +559,12 @@ def _parse_decoded(
             content_override = (body_start, body_end)
         elif kind == BlockKind.TABLE:
             last = index + 2
-            while last < len(raw_lines) and _is_pipe_row(_line_text(text, raw_lines[last])):
+            while last < len(raw_lines):
+                row = _line_text(text, raw_lines[last])
+                # Use the same block precedence as paragraph parsing.
+                # No lookahead here: an alignment-like body is still a row.
+                if not _is_pipe_row(row) or _special_kind(row)[0] != BlockKind.PARAGRAPH:
+                    break
                 last += 1
             indexes = list(range(index, last))
             cells = _build_table_cells(

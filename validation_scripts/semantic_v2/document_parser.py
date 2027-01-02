@@ -95,6 +95,41 @@ class ParsedDocument:
             if block.span.end > len(self.source_text):
                 raise AssertionError(f"block {block.block_id} exceeds source length")
             self.slice(block.span)
+            for nested in (block.content_span, *block.marker_spans):
+                if nested is not None:
+                    if nested.block_id != block.block_id or nested.start < block.span.start or nested.end > block.span.end:
+                        raise AssertionError("block child span escapes its parent")
+                    self.slice(nested)
+            line_cursor = block.span.start
+            for line in block.lines:
+                if line.span.start != line_cursor or line.span.end > block.span.end:
+                    raise AssertionError("line spans do not partition their block")
+                self.slice(line.span)
+                for nested in (line.content_span, line.marker_span):
+                    if nested is not None:
+                        if nested.block_id != block.block_id or nested.start < line.span.start or nested.end > line.span.end:
+                            raise AssertionError("line child span escapes its line")
+                        self.slice(nested)
+                line_cursor = line.span.end
+            if line_cursor != block.span.end:
+                raise AssertionError("line spans do not cover their block")
+            for cell in block.cells:
+                if cell.row_index >= len(block.lines):
+                    raise AssertionError("table cell row is outside its block")
+                row = block.lines[cell.row_index].span
+                for nested in (cell.span, cell.trimmed_span):
+                    if nested is not None:
+                        if nested.block_id != block.block_id or nested.cell_id != cell.cell_id or nested.start < row.start or nested.end > row.end:
+                            raise AssertionError("table cell span escapes its row")
+                        self.slice(nested)
+                if cell.trimmed_span is not None and (cell.span is None or cell.trimmed_span.start < cell.span.start or cell.trimmed_span.end > cell.span.end):
+                    raise AssertionError("trimmed cell span escapes raw cell")
+                if cell.span is None and cell.empty_at is None:
+                    raise AssertionError("empty table cell has no source offset")
+                if cell.empty_at is not None and not row.start <= cell.empty_at <= row.end:
+                    raise AssertionError("empty table cell offset escapes its row")
+                if cell.span is not None and cell.empty_at is not None:
+                    raise AssertionError("non-empty table cell cannot also have an empty offset")
             cursor = block.span.end
         if cursor != len(self.source_text):
             raise AssertionError(f"uncovered source tail: {cursor}..{len(self.source_text)}")

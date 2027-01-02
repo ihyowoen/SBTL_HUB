@@ -6,7 +6,7 @@ parse exposes no successfully parsed child quantities as standalone facts.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation, localcontext
 from enum import Enum
 import re
@@ -68,10 +68,14 @@ class QuantityParseResult:
             raise TypeError("tokens must be a tuple of QuantityToken")
         if not isinstance(self.unresolved, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.unresolved):
             raise ValueError("unresolved must contain non-empty strings")
-        if self.status is QuantityParseStatus.PARSED and self.expression.kind is ExpressionKind.UNPARSED:
-            raise ValueError("PARSED result cannot contain an UNPARSED expression")
-        if self.status in {QuantityParseStatus.AMBIGUOUS, QuantityParseStatus.UNPARSED}:
-            if self.expression.kind is not ExpressionKind.UNPARSED:
+        if self.status is QuantityParseStatus.PARSED:
+            if self.expression.kind is ExpressionKind.UNPARSED or self.unresolved:
+                raise ValueError("PARSED results cannot contain unresolved expressions")
+        elif self.status is QuantityParseStatus.PARTIAL:
+            if self.expression.kind is ExpressionKind.UNPARSED or not self.unresolved:
+                raise ValueError("PARTIAL results require a structured expression and unresolved reason")
+        else:
+            if self.expression.kind is not ExpressionKind.UNPARSED or self.expression.children:
                 raise ValueError("ambiguous and unparsed results must not expose partial expression trees")
         if self.transition is not None and self.status not in {QuantityParseStatus.PARSED, QuantityParseStatus.PARTIAL}:
             raise ValueError("only parsed results may carry a transition")
@@ -140,6 +144,21 @@ class _Node:
     unresolved: tuple[str, ...] = ()
     meta: _ScalarMeta | None = None
     transition: Transition | None = None
+
+    def __post_init__(self) -> None:
+        if self.status is QuantityParseStatus.PARSED and self.unresolved:
+            raise ValueError("PARSED nodes cannot carry unresolved reasons")
+        if self.status is QuantityParseStatus.PARTIAL and not self.unresolved:
+            raise ValueError("PARTIAL nodes require an explicit unresolved reason")
+        if self.status in {QuantityParseStatus.AMBIGUOUS, QuantityParseStatus.UNPARSED}:
+            if self.expression.kind is not ExpressionKind.UNPARSED or self.expression.children:
+                raise ValueError("failed nodes must not expose partial expression trees")
+
+
+def _merge_node_state(*nodes: _Node) -> tuple[QuantityParseStatus, tuple[str, ...]]:
+    unresolved = tuple(dict.fromkeys(reason for node in nodes for reason in node.unresolved))
+    status = QuantityParseStatus.PARTIAL if unresolved or any(node.status is QuantityParseStatus.PARTIAL for node in nodes) else QuantityParseStatus.PARSED
+    return status, unresolved
 
 
 class _ParseFailure(Exception):
@@ -328,6 +347,12 @@ def _scan_numeric_prefix(text: str, start: int, end: int) -> int:
     previous_nonspace = ""
     while cursor < end:
         char = text[cursor]
+        # A compact Arabic-number + 일 is normally a day unit, not two
+        # adjacent Korean numeric digits. Keep Korean forms such as 십일 intact.
+        if char == "일" and cursor > start and text[cursor - 1].isdigit():
+            remainder = text[cursor + 1:end]
+            if not remainder or remainder.startswith("/") or remainder.isspace():
+                break
         if char in _NUMERIC_CHARS:
             cursor += 1
             last_numeric = cursor
@@ -345,7 +370,6 @@ def _scan_numeric_prefix(text: str, start: int, end: int) -> int:
             break
         break
     return last_numeric
-
 
 def _parse_numeric_lexeme(raw: str) -> tuple[Decimal, tuple[str, ...]]:
     compact = "".join(raw.split())
@@ -374,7 +398,7 @@ def _parse_numeric_lexeme(raw: str) -> tuple[Decimal, tuple[str, ...]]:
     last_large_scale = 10**17
     scale_names: list[str] = []
     with localcontext() as context:
-        context.prec = 100
+        context.prec = max(100, len(compact) * 2 + 20)
         for token in tokens:
             if token[0].isdigit():
                 if has_current:
@@ -437,19 +461,22 @@ def _simple_quantity(
     if not raw_number:
         raise _ParseFailure("quantity_number_missing")
     value, scale_names = _parse_numeric_lexeme(raw_number)
-    numeric_terms = re.findall(r"[0-9][0-9,]*(?:\.[0-9]+)?|[영공일이삼사오육칠팔구]", "".join(raw_number.split()))
+    compact_number = "".join(raw_number.split())
+    numeric_terms = re.findall(r"[0-9][0-9,]*(?:\.[0-9]+)?|[영공일이삼사오육칠팔구]", compact_number)
     scale_factor: Decimal | None = Decimal(1)
     if scale_names:
         if len(numeric_terms) != 1:
             scale_factor = None
+        elif len(scale_names) == 1:
+            scale = scale_names[0]
+            scale_factor = Decimal(_SMALL_SCALES.get(scale, _LARGE_SCALES.get(scale)))
+        elif len(scale_names) == 2 and scale_names[0] in _SMALL_SCALES and scale_names[1] in _LARGE_SCALES:
+            scale_factor = Decimal(_SMALL_SCALES[scale_names[0]]) * Decimal(_LARGE_SCALES[scale_names[1]])
         else:
-            with localcontext() as context:
-                context.prec = 100
-                for scale_name in scale_names:
-                    if scale_name in _SMALL_SCALES:
-                        scale_factor *= Decimal(_SMALL_SCALES[scale_name])
-                    else:
-                        scale_factor *= Decimal(_LARGE_SCALES[scale_name])
+            # Additive/consecutive scale phrases cannot be represented as one
+            # inherited multiplier (e.g. 4천백만원). Keep the scalar value,
+            # but refuse to infer a range multiplier from it.
+            scale_factor = None
     scale_name = None
     if scale_names:
         scale_name = "compound:" + "+".join(scale_names) if len(scale_names) > 1 else scale_names[-1]
@@ -461,13 +488,14 @@ def _simple_quantity(
     explicit_unit = False
     lexical_scale = scale_name
 
+    if suffix in {"$", "¥"}:
+        raise _ParseFailure("ambiguous_currency_symbol", QuantityParseStatus.AMBIGUOUS)
+    if suffix == "시":
+        raise _ParseFailure("time_of_day_or_duration_ambiguous", QuantityParseStatus.AMBIGUOUS)
     if suffix in _CURRENCY_SUFFIXES:
         unit, currency, dimension, unit_factor = _CURRENCY_SUFFIXES[suffix]
         explicit_unit = True
-        if scale_name:
-            lexical_scale = scale_name + suffix
-        else:
-            lexical_scale = suffix
+        lexical_scale = (scale_name + suffix) if scale_name else suffix
     elif suffix in {"%", "퍼센트"}:
         unit = "ratio"
         dimension = "ratio"
@@ -486,11 +514,10 @@ def _simple_quantity(
         raise _ParseFailure("unsupported_or_unconsumed_suffix", QuantityParseStatus.AMBIGUOUS)
 
     with localcontext() as context:
-        context.prec = 100
+        context.prec = max(100, len(raw_number) * 2 + len(str(unit_factor)) + 20)
         canonical = value * unit_factor
-
-    if not explicit_unit and scale_names and any(x in _LARGE_SCALES for x in scale_names):
-        dimension = "monetary_magnitude"
+    if not explicit_unit and scale_names:
+        dimension = "scaled_scalar"
     quantity_span = _source_span(base, start, end)
     quantity = Quantity(
         decimal_string=_decimal_string(canonical),
@@ -500,17 +527,17 @@ def _simple_quantity(
         dimension=dimension,
         spans=(quantity_span,),
     )
+    combined_scale = None if scale_factor is None else scale_factor * unit_factor
     meta = _ScalarMeta(
         quantity=quantity,
         dimension=dimension,
         currency=currency,
         unit=unit,
-        scale_factor=None if scale_factor is None else scale_factor * unit_factor,
+        scale_factor=combined_scale,
         scale_name=lexical_scale,
         explicit_unit=explicit_unit,
     )
     return quantity, meta
-
 
 def _expr(
     kind: ExpressionKind,
@@ -585,11 +612,41 @@ def _trim(text: str, start: int, end: int) -> tuple[int, int]:
 
 
 def _compatible(left: _ScalarMeta, right: _ScalarMeta) -> bool:
-    return (
+    if not (
         left.dimension == right.dimension
         and left.currency == right.currency
         and left.unit == right.unit
-    )
+    ):
+        return False
+    if left.dimension == "scaled_scalar":
+        return left.scale_factor == right.scale_factor
+    return True
+
+
+def _replace_single_quantity(node: Expression, quantity: Quantity) -> Expression:
+    if node.kind is ExpressionKind.SCALAR:
+        if len(node.children) != 1 or not isinstance(node.children[0], Quantity):
+            raise _ParseFailure("range_endpoint_not_scalar", QuantityParseStatus.AMBIGUOUS)
+        return replace(node, children=(quantity,))
+    if node.kind is not ExpressionKind.ADJUSTMENT or node.sign_convention not in {
+        "unary_negative", "unary_positive", "accounting_negative", "grouping_parentheses",
+    }:
+        raise _ParseFailure("range_endpoint_expression_cannot_inherit_unit", QuantityParseStatus.AMBIGUOUS)
+    replaced_children = []
+    quantity_count = 0
+    for child in node.children:
+        if isinstance(child, Quantity):
+            replaced_children.append(quantity)
+            quantity_count += 1
+        elif isinstance(child, Expression):
+            updated = _replace_single_quantity(child, quantity)
+            replaced_children.append(updated)
+            quantity_count += 1
+        else:
+            raise _ParseFailure("invalid_range_endpoint_child", QuantityParseStatus.AMBIGUOUS)
+    if quantity_count != 1:
+        raise _ParseFailure("range_endpoint_must_contain_one_quantity", QuantityParseStatus.AMBIGUOUS)
+    return replace(node, children=tuple(replaced_children))
 
 
 def _inherit_range_unit(left: _Node, right: _Node) -> tuple[_Node, _Node]:
@@ -597,14 +654,14 @@ def _inherit_range_unit(left: _Node, right: _Node) -> tuple[_Node, _Node]:
         raise _ParseFailure("range_endpoint_not_scalar", QuantityParseStatus.AMBIGUOUS)
     lm, rm = left.meta, right.meta
 
-    def inherited_node(source_node: _Node, template: _ScalarMeta, apply_scale: bool) -> _Node:
+    def inherited_node(source_node: _Node, template: _ScalarMeta, *, apply_scale: bool) -> _Node:
         source = source_node.meta.quantity
-        factor = template.scale_factor
-        if apply_scale and factor is None:
+        if apply_scale and template.scale_factor is None:
             raise _ParseFailure("ambiguous_compound_range_scale", QuantityParseStatus.AMBIGUOUS)
+        factor = template.scale_factor if apply_scale else Decimal(1)
         with localcontext() as context:
-            context.prec = 100
-            value = Decimal(source.decimal_string) * (factor if apply_scale else Decimal(1))
+            context.prec = max(100, len(source.decimal_string) + len(str(factor)) + 20)
+            value = Decimal(source.decimal_string) * factor
         quantity = Quantity(
             decimal_string=_decimal_string(value),
             unit=template.unit,
@@ -613,38 +670,42 @@ def _inherit_range_unit(left: _Node, right: _Node) -> tuple[_Node, _Node]:
             dimension=template.dimension,
             spans=source.spans,
         )
-        expression = Expression(
-            kind=ExpressionKind.SCALAR,
-            children=(quantity,),
-            spans=source.spans,
-        )
+        expression = _replace_single_quantity(source_node.expression, quantity)
+        expression = replace(expression, basis=expression.basis or "unit_inherited_from_range_endpoint")
         meta = _ScalarMeta(
             quantity, template.dimension, template.currency, template.unit,
             template.scale_factor, template.scale_name, template.explicit_unit,
         )
-        return _Node(expression, source_node.status, source_node.unresolved, meta)
-
-    # An unscaled scalar inherits the complete scale/unit from the opposite endpoint.
-    if lm.dimension == "scalar" and not lm.explicit_unit and lm.scale_factor == Decimal(1):
-        if rm.scale_factor is None:
-            raise _ParseFailure("ambiguous_compound_range_scale", QuantityParseStatus.AMBIGUOUS)
-        return inherited_node(left, rm, rm.scale_factor != Decimal(1)), right
-    if rm.dimension == "scalar" and not rm.explicit_unit and rm.scale_factor == Decimal(1):
-        if lm.scale_factor is None:
-            raise _ParseFailure("ambiguous_compound_range_scale", QuantityParseStatus.AMBIGUOUS)
-        return left, inherited_node(right, lm, lm.scale_factor != Decimal(1))
-
-    # A scale-only monetary endpoint may inherit a currency marker, but not a new scale.
-    if lm.dimension == "monetary_magnitude" and rm.dimension == "currency" and lm.scale_factor == rm.scale_factor:
-        return inherited_node(left, rm, False), right
-    if rm.dimension == "monetary_magnitude" and lm.dimension == "currency" and rm.scale_factor == lm.scale_factor:
-        return left, inherited_node(right, lm, False)
+        return _Node(expression, source_node.status, source_node.unresolved, meta, source_node.transition)
 
     if _compatible(lm, rm):
-        if lm.scale_factor == rm.scale_factor or (lm.explicit_unit and rm.explicit_unit):
-            return left, right
-    raise _ParseFailure("incompatible_range_endpoints", QuantityParseStatus.AMBIGUOUS)
+        return left, right
 
+    left_plain = lm.dimension == "scalar" and not lm.explicit_unit and lm.scale_factor == Decimal(1)
+    right_plain = rm.dimension == "scalar" and not rm.explicit_unit and rm.scale_factor == Decimal(1)
+    left_scaled = lm.dimension == "scaled_scalar" and not lm.explicit_unit
+    right_scaled = rm.dimension == "scaled_scalar" and not rm.explicit_unit
+
+    # A plain number inherits the complete scale and unit from the other endpoint.
+    if left_plain and (rm.explicit_unit or right_scaled):
+        return inherited_node(left, rm, apply_scale=True), right
+    if right_plain and (lm.explicit_unit or left_scaled):
+        return left, inherited_node(right, lm, apply_scale=True)
+
+    # A unitless scaled amount can inherit a currency marker only when both
+    # endpoints already express the same magnitude scale.
+    if left_scaled and rm.dimension == "currency" and lm.scale_factor == rm.scale_factor:
+        return inherited_node(left, rm, apply_scale=False), right
+    if right_scaled and lm.dimension == "currency" and rm.scale_factor == lm.scale_factor:
+        return left, inherited_node(right, lm, apply_scale=False)
+
+    # A scalar endpoint may inherit a small/large numeric scale from a scaled scalar.
+    if left_plain and right_scaled:
+        return inherited_node(left, rm, apply_scale=True), right
+    if right_plain and left_scaled:
+        return left, inherited_node(right, lm, apply_scale=True)
+
+    raise _ParseFailure("incompatible_range_endpoints", QuantityParseStatus.AMBIGUOUS)
 
 class _QuantityParser:
     def __init__(self, text: str, base: SourceSpan, accounting_context: bool):
@@ -663,8 +724,15 @@ class _QuantityParser:
         raw = self.text[start:end]
         if not raw:
             raise _ParseFailure("empty_quantity")
-        if re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", raw):
-            raise _ParseFailure("date_like_not_quantity", QuantityParseStatus.AMBIGUOUS)
+        if raw.startswith(("$", "¥")):
+            raise _ParseFailure("ambiguous_currency_symbol", QuantityParseStatus.AMBIGUOUS)
+        if (
+            re.fullmatch(r"\d{4}-\d{1,2}-\d{1,2}", raw)
+            or re.fullmatch(r"(?:18|19|20|21)\d{2}년", raw)
+            or re.fullmatch(r"(?:1[0-2]|0?[1-9])월", raw)
+            or re.fullmatch(r"(?:18|19|20|21)\d{2}년\s*(?:~|～|〜|–|—|에서|부터)\s*(?:18|19|20|21)\d{2}년?(?:까지)?", raw)
+        ):
+            raise _ParseFailure("date_or_period_like_not_quantity", QuantityParseStatus.AMBIGUOUS)
 
         # A full arrow expression is a transition, never a subtraction or range.
         direction = "unknown"
@@ -678,8 +746,8 @@ class _QuantityParser:
             if len(arrows) != 1:
                 raise _ParseFailure("multiple_transition_arrows", QuantityParseStatus.AMBIGUOUS)
             op_start, op = arrows[0]
-            left = self._parse_child(start, op_start)
-            right = self._parse_child(op_start + len(op), arrow_end)
+            left = self._parse_child(start, op_start, allow_grouping_scalar=True)
+            right = self._parse_child(op_start + len(op), arrow_end, allow_grouping_scalar=True)
             if left.status is not QuantityParseStatus.PARSED or right.status is not QuantityParseStatus.PARSED:
                 raise _ParseFailure("unresolved_transition_endpoint", QuantityParseStatus.AMBIGUOUS)
             left, right = _inherit_range_unit(left, right)
@@ -729,7 +797,8 @@ class _QuantityParser:
             tax_node = self._parse_tax_or_basis_annotation(start, end, open_at, close_at)
             if tax_node is not None:
                 return tax_node
-            raise _ParseFailure("unknown_parenthetical_annotation", QuantityParseStatus.AMBIGUOUS)
+            # Not a recognized annotation: continue so grouped arithmetic operands
+            # can be parsed by the expression grammar below.
 
         # Explicit recurrence prefixes are parsed before ordinary words.
         for prefix, frequency in _RECURRENCE_PREFIXES:
@@ -739,7 +808,7 @@ class _QuantityParser:
                 expression = _expr(
                     ExpressionKind.RECURRENCE, (child.expression,), self.base,
                     start, end, operator=prefix, operator_start=start,
-                    operator_end=child_start, frequency=frequency, basis="prefix",
+                    operator_end=child_start, frequency=frequency, basis="prefix", unresolved=child.unresolved,
                 )
                 return _Node(expression, child.status, child.unresolved)
 
@@ -751,7 +820,7 @@ class _QuantityParser:
                 ExpressionKind.RECURRENCE, (child.expression,), self.base,
                 start, end, operator=raw[:annual_count.start(1)].strip(),
                 operator_start=start, operator_end=child_start,
-                frequency="per_year", basis="annual_count",
+                frequency="per_year", basis="annual_count", unresolved=child.unresolved,
             )
             return _Node(expression, child.status, child.unresolved)
 
@@ -768,7 +837,7 @@ class _QuantityParser:
                 expression = _expr(
                     ExpressionKind.RECURRENCE, (child.expression,), self.base,
                     start, end, operator=suffix, operator_start=child_end,
-                    operator_end=end, frequency=frequency, basis="suffix",
+                    operator_end=end, frequency=frequency, basis="suffix", unresolved=child.unresolved,
                 )
                 return _Node(expression, child.status, child.unresolved)
 
@@ -777,8 +846,8 @@ class _QuantityParser:
         if repeated:
             left_end = start + repeated.end("amount")
             right_start = start + repeated.start("count")
-            left = self._parse_child(start, left_end)
-            right = self._parse_child(right_start, end)
+            left = self._parse_child(start, left_end, allow_grouping_scalar=True)
+            right = self._parse_child(right_start, end, allow_grouping_scalar=True)
             if left.status is not QuantityParseStatus.PARSED or right.status is not QuantityParseStatus.PARSED:
                 raise _ParseFailure("unresolved_repeated_quantity", QuantityParseStatus.AMBIGUOUS)
             op_start = start + repeated.start("op")
@@ -798,7 +867,7 @@ class _QuantityParser:
                 expression = _expr(
                     ExpressionKind.APPROXIMATION, (child.expression,), self.base,
                     start, end, operator=prefix, operator_start=start,
-                    operator_end=child_start, basis="approximate",
+                    operator_end=child_start, basis="approximate", unresolved=child.unresolved,
                 )
                 return _Node(expression, child.status, child.unresolved, child.meta)
         for prefix, comparator in (("최소", ">="), ("최대", "<=")):
@@ -809,7 +878,7 @@ class _QuantityParser:
                     ExpressionKind.COMPARISON, (child.expression,), self.base,
                     start, end, operator=prefix, operator_start=start,
                     operator_end=child_start, comparator=comparator,
-                    inclusive=True, basis="bound",
+                    inclusive=True, unresolved=child.unresolved, basis="bound",
                 )
                 return _Node(expression, child.status, child.unresolved, child.meta)
 
@@ -821,7 +890,7 @@ class _QuantityParser:
                 expression = _expr(
                     ExpressionKind.ADJUSTMENT, (child.expression,), self.base,
                     start, end, operator=prefix, operator_start=start,
-                    operator_end=child_start, basis=basis,
+                    operator_end=child_start, basis=basis, unresolved=child.unresolved,
                 )
                 return _Node(expression, child.status, child.unresolved)
 
@@ -844,40 +913,13 @@ class _QuantityParser:
                     ExpressionKind.COMPARISON, (child.expression,), self.base,
                     start, end, operator=suffix, operator_start=child_end,
                     operator_end=end, comparator=comparator,
-                    inclusive=comparator in {">=", "<="}, basis="bound",
+                    inclusive=comparator in {">=", "<="}, basis="bound", unresolved=child.unresolved,
                 )
                 return _Node(expression, child.status, child.unresolved, child.meta)
 
-        # Parentheses around a full expression are grouping, unless explicitly
-        # configured as accounting notation for a simple scalar amount.
-        if raw[0] in "(（[" and raw[-1] in ")）]":
-            if self._outer_parentheses(start, end):
-                inner_start, inner_end = start + 1, end - 1
-                inner = self._parse_segment(inner_start, inner_end)
-                if self.accounting_context and inner.meta is not None and inner.expression.kind is ExpressionKind.SCALAR:
-                    quantity = inner.meta.quantity
-                    negative = Quantity(
-                        decimal_string=_decimal_string(-Decimal(quantity.decimal_string)),
-                        unit=quantity.unit, currency=quantity.currency,
-                        scale=quantity.scale, dimension=quantity.dimension,
-                        spans=quantity.spans,
-                    )
-                    expression = _expr(
-                        ExpressionKind.ADJUSTMENT, (negative,), self.base,
-                        start, end, operator="()", operator_start=start,
-                        operator_end=start + 1, basis="accounting_parentheses",
-                        sign_convention="accounting_negative",
-                    )
-                    return _Node(expression, inner.status, inner.unresolved)
-                if inner.meta is not None and inner.expression.kind is ExpressionKind.SCALAR:
-                    raise _ParseFailure("parenthesized_sign_ambiguous", QuantityParseStatus.AMBIGUOUS)
-                expression = _expr(
-                    ExpressionKind.ADJUSTMENT, (inner.expression,), self.base,
-                    start, end, operator="()", operator_start=start,
-                    operator_end=start + 1, basis="grouping",
-                    sign_convention="grouping_parentheses",
-                )
-                return _Node(expression, inner.status, inner.unresolved, inner.meta, inner.transition)
+        # Parentheses are resolved by the shared child parser so grouping and accounting signs follow one rule.
+        if raw[0] in "(（[" and raw[-1] in ")）]" and self._outer_parentheses(start, end):
+            return self._parse_child(start, end)
 
         # Relative/absolute uncertainty: 3억원 ± 10% or 3억원 ± 10만원.
         uncertainty_positions = _top_level_positions(self.text, start, end, ("±", "+/-"))
@@ -885,8 +927,8 @@ class _QuantityParser:
             if len(uncertainty_positions) != 1:
                 raise _ParseFailure("multiple_uncertainty_operators", QuantityParseStatus.AMBIGUOUS)
             op_start, op = uncertainty_positions[0]
-            left = self._parse_child(start, op_start)
-            right = self._parse_child(op_start + len(op), end)
+            left = self._parse_child(start, op_start, allow_grouping_scalar=True)
+            right = self._parse_child(op_start + len(op), end, allow_grouping_scalar=True)
             if left.status is not QuantityParseStatus.PARSED or right.status is not QuantityParseStatus.PARSED or left.meta is None or right.meta is None:
                 raise _ParseFailure("unresolved_uncertainty", QuantityParseStatus.AMBIGUOUS)
             if right.meta.dimension == "ratio":
@@ -914,38 +956,40 @@ class _QuantityParser:
                 left_end = start + korean_range.end(1)
                 right_start = start + korean_range.start(2)
                 right_end = start + korean_range.end(2)
-                left = self._parse_child(left_start, left_end)
-                right = self._parse_child(right_start, right_end)
+                left = self._parse_child(left_start, left_end, allow_grouping_scalar=True)
+                right = self._parse_child(right_start, right_end, allow_grouping_scalar=True)
                 left, right = _inherit_range_unit(left, right)
                 operator_text = "에서" if "에서" in raw else "부터"
                 op_start = start + raw.find(operator_text)
+                status, unresolved = _merge_node_state(left, right)
                 expression = _expr(
                     ExpressionKind.RANGE, (left.expression, right.expression),
                     self.base, start, end, operator=operator_text,
                     operator_start=op_start, operator_end=op_start + len(operator_text),
-                    inclusive=True,
+                    inclusive=True, unresolved=unresolved,
                 )
-                return _Node(expression)
+                return _Node(expression, status, unresolved)
         if range_positions:
             if len(range_positions) != 1:
                 raise _ParseFailure("multiple_range_operators", QuantityParseStatus.AMBIGUOUS)
             op_start, op = range_positions[0]
-            left = self._parse_child(start, op_start)
-            right = self._parse_child(op_start + len(op), end)
+            left = self._parse_child(start, op_start, allow_grouping_scalar=True)
+            right = self._parse_child(op_start + len(op), end, allow_grouping_scalar=True)
             left, right = _inherit_range_unit(left, right)
+            status, unresolved = _merge_node_state(left, right)
             expression = _expr(
                 ExpressionKind.RANGE, (left.expression, right.expression),
                 self.base, start, end, operator=op,
                 operator_start=op_start, operator_end=op_start + len(op),
-                inclusive=True,
+                inclusive=True, unresolved=unresolved,
             )
-            return _Node(expression)
+            return _Node(expression, status, unresolved)
 
         # A from-to expression ending in increase/decrease is a transition.
         korean_transition = re.match(r"^(.*?)\s*에서\s*(.*?)\s*으로\s*(증가|상승|감소|하락|유지)$", raw)
         if korean_transition:
-            left = self._parse_child(start + korean_transition.start(1), start + korean_transition.end(1))
-            right = self._parse_child(start + korean_transition.start(2), start + korean_transition.end(2))
+            left = self._parse_child(start + korean_transition.start(1), start + korean_transition.end(1), allow_grouping_scalar=True)
+            right = self._parse_child(start + korean_transition.start(2), start + korean_transition.end(2), allow_grouping_scalar=True)
             direction = _DIRECTION_SUFFIXES[korean_transition.group(3)]
             left, right = _inherit_range_unit(left, right)
             op_start = start + raw.find("에서")
@@ -967,34 +1011,36 @@ class _QuantityParser:
             if len(part_positions) != 1:
                 raise _ParseFailure("multiple_partitive_markers", QuantityParseStatus.AMBIGUOUS)
             op_start, op = part_positions[0]
-            left = self._parse_child(start, op_start)
-            right = self._parse_child(op_start + len(op), end)
+            left = self._parse_child(start, op_start, allow_grouping_scalar=True)
+            right = self._parse_child(op_start + len(op), end, allow_grouping_scalar=True)
             if left.meta is None or right.meta is None or not _compatible(left.meta, right.meta):
                 raise _ParseFailure("incompatible_partitive_quantities", QuantityParseStatus.AMBIGUOUS)
+            status, unresolved = _merge_node_state(left, right)
             expression = _expr(
                 ExpressionKind.PARTITIVE, (left.expression, right.expression),
                 self.base, start, end, operator="중",
                 operator_start=op_start + 1, operator_end=op_start + 2,
-                basis="part_of",
+                basis="part_of", unresolved=unresolved,
             )
-            return _Node(expression)
+            return _Node(expression, status, unresolved)
 
         # Deduction phrasing is subtraction, not a second independent amount.
         deduction = re.match(r"^(.*?)\s*에서\s*(.*?)\s*(?:을|를)?\s*(?:공제|차감)$", raw)
         if deduction:
-            left = self._parse_child(start + deduction.start(1), start + deduction.end(1))
-            right = self._parse_child(start + deduction.start(2), start + deduction.end(2))
+            left = self._parse_child(start + deduction.start(1), start + deduction.end(1), allow_grouping_scalar=True)
+            right = self._parse_child(start + deduction.start(2), start + deduction.end(2), allow_grouping_scalar=True)
             if left.meta is None or right.meta is None or not _compatible(left.meta, right.meta):
                 raise _ParseFailure("incompatible_deduction_quantities", QuantityParseStatus.AMBIGUOUS)
             deduction_word = "공제" if "공제" in raw else "차감"
             op_start = start + raw.rfind(deduction_word)
+            status, unresolved = _merge_node_state(left, right)
             expression = _expr(
                 ExpressionKind.SUBTRACT, (left.expression, right.expression),
                 self.base, start, end, operator=deduction_word,
                 operator_start=op_start, operator_end=op_start + len(deduction_word),
-                basis="deduction",
+                basis="deduction", unresolved=unresolved,
             )
-            return _Node(expression)
+            return _Node(expression, status, unresolved)
 
         # Arithmetic precedence: addition/subtraction, then multiplication/division.
         add_positions = []
@@ -1009,8 +1055,14 @@ class _QuantityParser:
             add_positions.append((pos, op))
         if add_positions:
             op_start, op = add_positions[-1]
-            left = self._parse_child(start, op_start)
-            right = self._parse_child(op_start + len(op), end)
+            if op == "-" and (
+                op_start == start or op_start + len(op) >= end
+                or not self.text[op_start - 1].isspace()
+                or not self.text[op_start + len(op)].isspace()
+            ):
+                raise _ParseFailure("ambiguous_ascii_hyphen_range_or_subtraction", QuantityParseStatus.AMBIGUOUS)
+            left = self._parse_child(start, op_start, allow_grouping_scalar=True)
+            right = self._parse_child(op_start + len(op), end, allow_grouping_scalar=True)
             if left.meta is None or right.meta is None:
                 raise _ParseFailure("unresolved_arithmetic_operand", QuantityParseStatus.AMBIGUOUS)
             if not _compatible(left.meta, right.meta):
@@ -1030,69 +1082,122 @@ class _QuantityParser:
                 op_start, op = multiply_positions[-1]
             else:
                 op_start, op = multiply_positions[0]
-            left = self._parse_child(start, op_start)
-            right = self._parse_child(op_start + len(op), end)
+            left = self._parse_child(start, op_start, allow_grouping_scalar=True)
+            right = self._parse_child(op_start + len(op), end, allow_grouping_scalar=True)
             kind = ExpressionKind.DIVIDE if op in {"÷", "/"} else ExpressionKind.MULTIPLY
+            status, unresolved = _merge_node_state(left, right)
             expression = _expr(
                 kind, (left.expression, right.expression), self.base,
                 start, end, operator=op, operator_start=op_start,
-                operator_end=op_start + len(op),
+                operator_end=op_start + len(op), unresolved=unresolved,
             )
-            return _Node(expression)
+            return _Node(expression, status, unresolved)
 
-        # Percent-of is not a scalar percentage fact; its base is explicitly missing.
+        # Percent-of preserves an explicit numeric base when one is present.
         percent_of = re.match(r"^(.+?)(?:의)\s*(.+)$", raw)
         if percent_of and re.search(r"(?:%|퍼센트)", percent_of.group(2)):
             base_label = percent_of.group(1).strip()
-            child_start = start + percent_of.start(2)
-            percent = self._parse_segment(child_start, end)
+            base_start = start + percent_of.start(1)
+            base_end = start + percent_of.end(1)
+            percent_start = start + percent_of.start(2)
+            percent = self._parse_child(percent_start, end, allow_grouping_scalar=True)
+            try:
+                base_node = self._parse_child(base_start, base_end, allow_grouping_scalar=True)
+            except _ParseFailure:
+                base_node = None
+            if base_node is not None and base_node.status is QuantityParseStatus.PARSED and base_node.meta is not None:
+                status, unresolved = _merge_node_state(base_node, percent)
+                expression = _expr(
+                    ExpressionKind.PERCENT_OF, (base_node.expression, percent.expression), self.base,
+                    start, end, operator="의",
+                    operator_start=start + percent_of.start(1) + len(percent_of.group(1)),
+                    operator_end=percent_start, basis="explicit_base_quantity",
+                    unresolved=unresolved,
+                )
+                return _Node(expression, status, unresolved)
+            unresolved = tuple(dict.fromkeys(("base_quantity_not_stated",) + (() if base_node is None else base_node.unresolved) + percent.unresolved))
             expression = _expr(
                 ExpressionKind.PERCENT_OF, (percent.expression,), self.base,
                 start, end, operator="의",
                 operator_start=start + percent_of.start(1) + len(percent_of.group(1)),
-                operator_end=start + percent_of.start(2),
-                basis=base_label, unresolved=("base_quantity_not_stated",),
+                operator_end=percent_start, basis=base_label, unresolved=unresolved,
             )
-            return _Node(expression, QuantityParseStatus.PARTIAL, ("base_quantity_not_stated",))
+            return _Node(expression, QuantityParseStatus.PARTIAL, unresolved)
 
         # Unary signs are handled only after binary operators have split the expression.
         if raw[0] in "+＋-−－" and len(raw) > 1:
-            child = self._parse_child(start + 1, end)
+            child = self._parse_child(start + 1, end, allow_grouping_scalar=True)
             negative = raw[0] in "-−－"
+            meta = child.meta
+            if negative and meta is not None:
+                if Decimal(meta.quantity.decimal_string) < 0:
+                    raise _ParseFailure("double_unary_negative", QuantityParseStatus.AMBIGUOUS)
+                quantity = meta.quantity
+                signed = Quantity(
+                    decimal_string=_decimal_string(-Decimal(quantity.decimal_string)),
+                    unit=quantity.unit, currency=quantity.currency,
+                    scale=quantity.scale, dimension=quantity.dimension,
+                    spans=quantity.spans,
+                )
+                meta = _ScalarMeta(
+                    signed, meta.dimension, meta.currency, meta.unit,
+                    meta.scale_factor, meta.scale_name, meta.explicit_unit,
+                )
             expression = _expr(
                 ExpressionKind.ADJUSTMENT, (child.expression,), self.base,
                 start, end, operator=raw[0], operator_start=start,
                 operator_end=start + 1, basis="unary_sign",
                 sign_convention="unary_negative" if negative else "unary_positive",
+                unresolved=child.unresolved,
             )
-            return _Node(expression, child.status, child.unresolved, child.meta)
+            return _Node(expression, child.status, child.unresolved, meta, child.transition)
 
         quantity, meta = _simple_quantity(self.text, self.base, start, end)
         expression = _expr(ExpressionKind.SCALAR, (quantity,), self.base, start, end)
         return _Node(expression, meta=meta)
 
-    def _parse_child(self, start: int, end: int) -> _Node:
+    def _parse_child(self, start: int, end: int, *, allow_grouping_scalar: bool = False) -> _Node:
         start, end = _trim(self.text, start, end)
         if end - start >= 2 and self.text[start] in "(（[" and self.text[end - 1] in ")）]" and self._outer_parentheses(start, end):
             inner = self._parse_segment(start + 1, end - 1)
-            if self.accounting_context and inner.expression.kind is ExpressionKind.SCALAR:
-                raise _ParseFailure("parenthesized_accounting_sign_ambiguous_in_expression", QuantityParseStatus.AMBIGUOUS)
-            expression = _expr(
-                    ExpressionKind.ADJUSTMENT, (negative,), self.base,
-                    start, end, operator="()", operator_start=start,
-                    operator_end=start + 1, basis="accounting_parentheses",
-                    sign_convention="accounting_negative",
+            if inner.meta is not None and inner.expression.kind is ExpressionKind.SCALAR:
+                if not allow_grouping_scalar and not self.accounting_context:
+                    raise _ParseFailure("parenthesized_sign_ambiguous", QuantityParseStatus.AMBIGUOUS)
+                if allow_grouping_scalar:
+                    expression = _expr(
+                        ExpressionKind.ADJUSTMENT, (inner.expression,), self.base,
+                        start, end, operator="()", operator_start=start,
+                        operator_end=start + 1, basis="grouping",
+                        sign_convention="grouping_parentheses",
+                        unresolved=inner.unresolved,
+                    )
+                    return _Node(expression, inner.status, inner.unresolved, inner.meta, inner.transition)
+                quantity = inner.meta.quantity
+                if Decimal(quantity.decimal_string) < 0:
+                    raise _ParseFailure("double_accounting_sign", QuantityParseStatus.AMBIGUOUS)
+                negative = Quantity(
+                    decimal_string=_decimal_string(-Decimal(quantity.decimal_string)),
+                    unit=quantity.unit, currency=quantity.currency,
+                    scale=quantity.scale, dimension=quantity.dimension,
+                    spans=quantity.spans,
                 )
                 meta = _ScalarMeta(
                     negative, inner.meta.dimension, inner.meta.currency, inner.meta.unit,
                     inner.meta.scale_factor, inner.meta.scale_name, inner.meta.explicit_unit,
                 )
-                return _Node(expression, inner.status, inner.unresolved, meta)
+                expression = _expr(
+                    ExpressionKind.ADJUSTMENT, (negative,), self.base, start, end,
+                    operator="()", operator_start=start, operator_end=start + 1,
+                    basis="accounting_parentheses", sign_convention="accounting_negative",
+                    unresolved=inner.unresolved,
+                )
+                return _Node(expression, inner.status, inner.unresolved, meta, inner.transition)
             expression = _expr(
                 ExpressionKind.ADJUSTMENT, (inner.expression,), self.base,
                 start, end, operator="()", operator_start=start,
                 operator_end=start + 1, basis="grouping",
                 sign_convention="grouping_parentheses",
+                unresolved=inner.unresolved,
             )
             return _Node(expression, inner.status, inner.unresolved, inner.meta, inner.transition)
         return self._parse_segment(start, end)
@@ -1134,56 +1239,92 @@ class _QuantityParser:
     def _parse_tax_or_basis_annotation(self, start: int, end: int, open_at: int, close_at: int) -> _Node | None:
         inner_start, inner_end = _trim(self.text, open_at + 1, close_at)
         annotation = self.text[inner_start:inner_end]
-        base_node = self._parse_segment(start, open_at)
-        if "부가세" in annotation or "세금" in annotation:
-            rate_match = re.search(r"([0-9영공일이삼사오육칠팔구십백천만억조경,.]+)\s*(?:%p|%|퍼센트포인트|퍼센트)", annotation)
-            component_node = None
-            if rate_match:
-                component_start = inner_start + rate_match.start()
-                component_end = inner_start + rate_match.end()
-                component_node = self._parse_segment(component_start, component_end)
-            else:
-                component_match = re.search(r"(?:부가세|세금)\s*(.+?)\s*(?:포함|별도)$", annotation)
-                if component_match and component_match.group(1).strip():
-                    component_start = inner_start + component_match.start(1)
-                    component_end = inner_start + component_match.end(1)
-                    component_node = self._parse_segment(component_start, component_end)
-            if "별도" in annotation:
-                basis = "tax_excluded"
-                amount_stated = component_node is not None and component_node.meta is not None and component_node.meta.dimension == "currency"
-                unresolved = () if amount_stated else ("tax_amount_not_stated",)
-                status = QuantityParseStatus.PARSED if amount_stated else QuantityParseStatus.PARTIAL
-            elif "포함" in annotation:
-                basis = "tax_included"
-                unresolved = ()
-                status = QuantityParseStatus.PARSED
-            else:
-                return None
-            children = (base_node.expression,) if component_node is None else (base_node.expression, component_node.expression)
-            tax_label = "부가세" if "부가세" in annotation else "세금"
-            expression = _expr(
-                ExpressionKind.ADJUSTMENT, children, self.base, start, end,
-                operator=tax_label, operator_start=inner_start,
-                operator_end=inner_start + len(tax_label),
-                basis=basis, unresolved=unresolved,
-            )
-            return _Node(expression, status, unresolved)
-        if annotation in {"세전", "총액", "합계"}:
-            expression = _expr(
-                ExpressionKind.ADJUSTMENT, (base_node.expression,), self.base,
-                start, end, operator=annotation, operator_start=inner_start,
-                operator_end=inner_end, basis="gross_before_tax" if annotation == "세전" else "gross_total",
-            )
-            return _Node(expression, base_node.status, base_node.unresolved)
-        if annotation in {"세후", "순액"}:
-            expression = _expr(
-                ExpressionKind.ADJUSTMENT, (base_node.expression,), self.base,
-                start, end, operator=annotation, operator_start=inner_start,
-                operator_end=inner_end, basis="net_after_tax" if annotation == "세후" else "net_total",
-            )
-            return _Node(expression, base_node.status, base_node.unresolved)
-        return None
 
+        # Gross/net qualifiers are accepted only as a complete annotation.
+        gross_basis = {
+            "세전": "gross_before_tax", "총액": "gross_total",
+            "합계": "gross_total", "세후": "net_after_tax", "순액": "net_total",
+        }
+        if annotation in gross_basis:
+            base_node = self._parse_segment(start, open_at)
+            status, unresolved = _merge_node_state(base_node)
+            expression = _expr(
+                ExpressionKind.ADJUSTMENT, (base_node.expression,), self.base,
+                start, end, operator=annotation, operator_start=inner_start,
+                operator_end=inner_end, basis=gross_basis[annotation],
+                unresolved=unresolved,
+            )
+            return _Node(expression, status, unresolved, base_node.meta)
+
+        label_match = re.search(r"(부가세|세금)", annotation)
+        if label_match is None:
+            return None
+        tax_label = label_match.group(1)
+        before_label = annotation[:label_match.start()].strip()
+        after_label = annotation[label_match.end():].strip()
+        component_text = None
+        component_start = None
+        qualifier = None
+
+        if before_label:
+            if after_label not in {"포함", "별도"}:
+                return None
+            component_text = before_label
+            component_start = inner_start + annotation.index(before_label)
+            qualifier = after_label
+        else:
+            match = re.fullmatch(r"(?:(?P<component>.+?)\s+)?(?P<qualifier>포함|별도)", after_label)
+            if match is None:
+                return None
+            component_text = match.group("component")
+            qualifier = match.group("qualifier")
+            if component_text is not None:
+                after_raw = annotation[label_match.end():]
+                leading_space = len(after_raw) - len(after_raw.lstrip())
+                component_start = inner_start + label_match.end() + leading_space + after_label.index(component_text)
+
+        base_node = self._parse_segment(start, open_at)
+        if base_node.meta is not None and base_node.meta.dimension != "currency":
+            raise _ParseFailure("tax_base_not_currency", QuantityParseStatus.AMBIGUOUS)
+        if base_node.meta is None and base_node.status is QuantityParseStatus.PARSED:
+            raise _ParseFailure("tax_base_not_currency", QuantityParseStatus.AMBIGUOUS)
+        component_node = None
+        if component_text is not None:
+            if not component_text.strip():
+                return None
+            component_node = self._parse_segment(component_start, component_start + len(component_text))
+            if component_node.status is not QuantityParseStatus.PARSED or component_node.meta is None:
+                raise _ParseFailure("unresolved_tax_component", QuantityParseStatus.AMBIGUOUS)
+
+        tax_unresolved: tuple[str, ...] = ()
+        if component_node is not None:
+            component_meta = component_node.meta
+            if component_meta.dimension == "ratio":
+                if qualifier == "별도":
+                    tax_unresolved = ("tax_amount_not_stated",)
+            elif component_meta.dimension == "currency":
+                if base_node.meta is None or base_node.meta.dimension != "currency":
+                    raise _ParseFailure("tax_base_not_currency", QuantityParseStatus.AMBIGUOUS)
+                if component_meta.currency != base_node.meta.currency:
+                    raise _ParseFailure("tax_component_currency_mismatch", QuantityParseStatus.AMBIGUOUS)
+            else:
+                raise _ParseFailure("tax_component_dimension_mismatch", QuantityParseStatus.AMBIGUOUS)
+        elif qualifier == "별도":
+            tax_unresolved = ("tax_amount_not_stated",)
+
+        base_status, base_unresolved = _merge_node_state(base_node)
+        unresolved = tuple(dict.fromkeys(base_unresolved + tax_unresolved))
+        status = QuantityParseStatus.PARTIAL if unresolved else base_status
+        children = (base_node.expression,) if component_node is None else (base_node.expression, component_node.expression)
+        operator_start = inner_start + label_match.start(1)
+        operator_end = operator_start + len(tax_label)
+        basis = "tax_included" if qualifier == "포함" else "tax_excluded"
+        expression = _expr(
+            ExpressionKind.ADJUSTMENT, children, self.base, start, end,
+            operator=tax_label, operator_start=operator_start,
+            operator_end=operator_end, basis=basis, unresolved=unresolved,
+        )
+        return _Node(expression, status, unresolved)
 
 def parse_quantity_expression(
     source_text: str,

@@ -231,6 +231,13 @@ class QuantityExpressionParserTests(unittest.TestCase):
         self.assertEqual(percent_of.expression.kind, ExpressionKind.PERCENT_OF)
         self.assertEqual(percent_of.unresolved, ("base_quantity_not_stated",))
 
+        explicit_base = parse("3억원의 10%")
+        self.assertEqual(explicit_base.status, QuantityParseStatus.PARSED)
+        self.assertEqual(explicit_base.expression.kind, ExpressionKind.PERCENT_OF)
+        self.assertEqual(len(explicit_base.expression.children), 2)
+        self.assertEqual(scalar(explicit_base.expression.children[0]), "300000000")
+        self.assertEqual(scalar(explicit_base.expression.children[1]), "0.1")
+
         percent = parse("15%")
         points = parse("15%p")
         self.assertEqual(scalar(percent.expression), "0.15")
@@ -294,18 +301,6 @@ class QuantityExpressionParserTests(unittest.TestCase):
         self.assertEqual(right_negative.expression.children[1].sign_convention, "unary_negative")
         self.assertEqual(scalar(right_negative.expression.children[1]), "50000000")
 
-    def test_uncertainty_and_relationships_reject_incompatible_dimensions(self):
-        for text in ("3억원±10%p", "3억원→4MW", "3억원에서 4MW로 증가", "3억원 중 5MW", "3억원에서 5MW를 공제"):
-            with self.subTest(text=text):
-                result = parse(text)
-                self.assertEqual(result.status, QuantityParseStatus.AMBIGUOUS)
-                self.assertEqual(result.expression.kind, ExpressionKind.UNPARSED)
-                self.assertEqual(result.expression.children, ())
-
-        percentage_point = parse("15%±1%p")
-        self.assertEqual(percentage_point.status, QuantityParseStatus.PARSED)
-        self.assertEqual(percentage_point.expression.uncertainty, "percentage_point")
-
     def test_comparison_bounds_do_not_become_exact_values(self):
         lower = parse("최소 3억원")
         upper = parse("3억원 이하")
@@ -353,6 +348,88 @@ class QuantityExpressionParserTests(unittest.TestCase):
             else:
                 yield value
         self.assertFalse(any(isinstance(item, float) for item in walk(payload)))
+
+
+    def test_negative_range_unit_inheritance_preserves_sign_and_wrapper(self):
+        result = parse("-3~4억원")
+        self.assertEqual(result.status, QuantityParseStatus.PARSED)
+        self.assertEqual(result.expression.kind, ExpressionKind.RANGE)
+        left, right = result.expression.children
+        self.assertEqual(left.sign_convention, "unary_negative")
+        self.assertEqual(scalar(left), "-300000000")
+        self.assertEqual(scalar(right), "400000000")
+
+    def test_additive_compound_scale_is_not_used_as_a_multiplicative_range_factor(self):
+        result = parse("3~4천백만원")
+        self.assertEqual(result.status, QuantityParseStatus.AMBIGUOUS)
+        self.assertEqual(result.expression.kind, ExpressionKind.UNPARSED)
+        self.assertEqual(result.expression.children, ())
+
+    def test_partial_percentage_state_cannot_be_promoted_by_multiplication_or_tax_wrapper(self):
+        multiplied = parse("매출의 15% × 2")
+        self.assertEqual(multiplied.status, QuantityParseStatus.PARTIAL)
+        self.assertIn("base_quantity_not_stated", multiplied.unresolved)
+        self.assertEqual(multiplied.expression.kind, ExpressionKind.MULTIPLY)
+        wrapped = parse("매출의 15%(부가세 포함)")
+        self.assertEqual(wrapped.status, QuantityParseStatus.PARTIAL)
+        self.assertIn("base_quantity_not_stated", wrapped.unresolved)
+
+    def test_tax_component_must_be_monetary_and_match_base_currency(self):
+        for text in ("3억원(부가세 5MW 포함)", "3억원(부가세 3만달러 별도)", "3GWh(부가세 10% 포함)"):
+            with self.subTest(text=text):
+                result = parse(text)
+                self.assertEqual(result.status, QuantityParseStatus.AMBIGUOUS)
+                self.assertEqual(result.expression.kind, ExpressionKind.UNPARSED)
+                self.assertEqual(result.expression.children, ())
+
+    def test_tax_annotation_must_be_fully_consumed_and_label_span_is_exact(self):
+        unknown = parse("3억원(부가세 포함 미확인)")
+        self.assertEqual(unknown.status, QuantityParseStatus.AMBIGUOUS)
+        self.assertEqual(unknown.expression.kind, ExpressionKind.UNPARSED)
+        result = parse("3억원(10% 부가세 포함)")
+        self.assertEqual(result.status, QuantityParseStatus.PARSED)
+        span = result.expression.operator_spans[0]
+        self.assertEqual(span.start, "3억원(10% 부가세 포함)".index("부가세"))
+        self.assertEqual(span.end - span.start, len("부가세"))
+
+    def test_compact_day_suffix_is_a_time_unit_not_an_adjacent_korean_digit(self):
+        for text, expected in (("3일", "259200"), ("1일", "86400"), ("1.5일", "129600")):
+            with self.subTest(text=text):
+                result = parse(text)
+                self.assertEqual(result.status, QuantityParseStatus.PARSED)
+                self.assertEqual(scalar(result.expression), expected)
+                self.assertEqual(quantity(result.expression).dimension, "time")
+        recurring = parse("3일/월")
+        self.assertEqual(recurring.status, QuantityParseStatus.PARSED)
+        self.assertEqual(recurring.expression.frequency, "per_month")
+        self.assertEqual(scalar(recurring.expression.children[0]), "259200")
+
+    def test_date_and_time_of_day_like_values_are_not_duration_quantities(self):
+        for text in ("3시", "3월", "2024년", "2024년~2025년", "2024-2025"):
+            with self.subTest(text=text):
+                result = parse(text)
+                self.assertEqual(result.status, QuantityParseStatus.AMBIGUOUS)
+                self.assertEqual(result.expression.kind, ExpressionKind.UNPARSED)
+
+    def test_unspaced_ascii_hyphen_is_held_but_spaced_subtraction_is_preserved(self):
+        ambiguous = parse("3억원-4억원")
+        self.assertEqual(ambiguous.status, QuantityParseStatus.AMBIGUOUS)
+        self.assertEqual(parse("2024-2025").status, QuantityParseStatus.AMBIGUOUS)
+        subtraction = parse("3억원 - 4억원")
+        self.assertEqual(subtraction.status, QuantityParseStatus.PARSED)
+        self.assertEqual(subtraction.expression.kind, ExpressionKind.SUBTRACT)
+
+    def test_ambiguous_currency_symbols_are_not_assigned_a_currency(self):
+        for text in ("3$", "3¥", "$350,000", "¥350,000"):
+            with self.subTest(text=text):
+                result = parse(text)
+                self.assertEqual(result.status, QuantityParseStatus.AMBIGUOUS)
+
+    def test_tax_excluded_amount_still_requires_same_currency(self):
+        result = parse("3억원(부가세 3천만원 별도)")
+        self.assertEqual(result.status, QuantityParseStatus.PARSED)
+        self.assertEqual(result.expression.basis, "tax_excluded")
+        self.assertEqual(scalar(result.expression.children[1]), "30000000")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@
   {"text":"삼억오천만원","status":"PARSED","kind":"SCALAR","scalar":"350000000","unit":"KRW","currency":"KRW","dimension":"currency"},
   {"text":"이천오백만원","status":"PARSED","kind":"SCALAR","scalar":"25000000","unit":"KRW","currency":"KRW","dimension":"currency"},
   {"text":"3.5억원","status":"PARSED","kind":"SCALAR","scalar":"350000000","unit":"KRW","currency":"KRW","dimension":"currency"},
-  {"text":"1.25억","status":"PARSED","kind":"SCALAR","scalar":"125000000","unit":null,"currency":null,"dimension":"monetary_magnitude"},
+  {"text":"1.25억","status":"PARSED","kind":"SCALAR","scalar":"125000000","unit":null,"currency":null,"dimension":"scaled_scalar"},
   {"text":"3만원","status":"PARSED","kind":"SCALAR","scalar":"30000","unit":"KRW","currency":"KRW","dimension":"currency"},
   {"text":"1,234원","status":"PARSED","kind":"SCALAR","scalar":"1234","unit":"KRW","currency":"KRW","dimension":"currency"},
   {"text":"3.5MW","status":"PARSED","kind":"SCALAR","scalar":"3500000","unit":"W","currency":null,"dimension":"power"},
@@ -18,5 +18,5 @@
   {"text":"3%","status":"PARSED","kind":"SCALAR","scalar":"0.03","unit":"ratio","currency":null,"dimension":"ratio"},
   {"text":"3%p","status":"PARSED","kind":"SCALAR","scalar":"3","unit":"%p","currency":null,"dimension":"percentage_point"},
   {"text":"3회","status":"PARSED","kind":"SCALAR","scalar":"3","unit":"회","currency":null,"dimension":"count"},
-  {"text":"3억","status":"PARSED","kind":"SCALAR","scalar":"300000000","unit":null,"currency":null,"dimension":"monetary_magnitude"}
+  {"text":"3억","status":"PARSED","kind":"SCALAR","scalar":"300000000","unit":null,"currency":null,"dimension":"scaled_scalar"}
 ]

@@ -1,13 +1,13 @@
 # SBTL V2 — Fact IR and lossless document parser implementation
 
 Date: 2027-01-02  
-Implementation stage: V2-01 / V2-02  
+Implementation stage: V2-01 / V2-02 / V2-03  
 Base: main at 7bc64a0c7c338c2496d9f82451a9cf8414a80396  
 Status: isolated implementation branch; no production integration or promotion
 
 ## Scope
 
-This increment implements the typed, immutable Fact IR and the first lossless document-structure parser. It does not replace the active 0.6 validator, change PR #408, modify card data, or authorize a merge or deployment.
+This increment implements the typed, immutable Fact IR, the first lossless document-structure parser, and an isolated fail-closed quantity-expression parser. It does not replace the active 0.6 validator, change PR #408, modify card data, or authorize a merge or deployment.
 
 The implementation is intentionally additive under validation_scripts/semantic_v2/. Existing validators and their entrypoints remain untouched.
 
@@ -23,6 +23,12 @@ The implementation is intentionally additive under validation_scripts/semantic_v
   - A SUPPORTED finding requires evidence spans.
   - to_primitive() emits JSON-compatible values without mutating the IR.
 
+- validation_scripts/semantic_v2/quantity_parser.py
+  - Parses one caller-located quantity-bearing source slice into a single expression tree or explicit transition.
+  - Preserves exact Decimal strings, token/operator spans, scale/unit semantics, signs, ranges, uncertainty, bounds, recurrence, and stated before/after transitions.
+  - Distinguishes PARSED, PARTIAL, AMBIGUOUS, and UNPARSED; partial operand status cannot be promoted by a compound wrapper.
+  - Rejects incompatible dimensions/currencies, ambiguous scale inheritance, incomplete tax annotations, and unconsumed suffixes rather than guessing.
+  - Does not assign entities, metrics, periods, evidence permissions, or compute tax/FX/arithmetic results.
 - validation_scripts/semantic_v2/document_parser.py
   - Parses UTF-8 or another explicitly declared encoding from exact source bytes.
   - Computes SHA-256 over the original bytes before decoding or classification.
@@ -41,7 +47,7 @@ A locally generated block ID or cell ID is only a structural locator. It is not 
 
 ## Deliberate non-goals
 
-- No number, unit, currency, sign, range, uncertainty, arithmetic, or Korean compound-amount interpretation is performed in this stage.
+- No entity, metric, period, event, condition, approval, or caveat is inferred by the parser. Quantity syntax is handled only by the isolated V2-03 module and does not establish semantic truth or evidence authority.
 - No table-header inheritance or cross-cell fact inference is performed.
 - No event, actor, metric, period, condition, approval, or caveat is inferred.
 - No translation is used to fill missing terms.
@@ -59,4 +65,4 @@ The new tests are additive. The 5,084-case legacy operator matrix and the PR #40
 
 ## Acceptance boundary for this increment
 
-V2-01 / V2-02 can be considered technically complete only after the branch CI has compiled the new modules and run the new tests, and the lossless reconstruction checks pass. This does not complete V2-03 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.
+V2-01 / V2-02 / V2-03 can be considered technically complete only after the branch CI has compiled the new modules, run the new Fact IR/document/quantity tests and active regression, and the lossless reconstruction checks pass. This does not complete V2-03 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.

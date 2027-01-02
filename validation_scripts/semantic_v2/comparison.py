@@ -155,6 +155,9 @@ def _event_provenance(event: Event, label: str, output: list, missing: list) -> 
     if not event.spans:
         missing.append(label)
     output.extend(event.spans)
+    for term_name, term in (("actor", event.actor), ("action", event.action)):
+        if term is not None:
+            output.extend(term.spans)
     for index, period in enumerate(event.periods):
         if not period.spans:
             missing.append(f"{label}.period[{index}]")

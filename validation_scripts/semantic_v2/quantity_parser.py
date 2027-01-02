@@ -808,7 +808,7 @@ class _QuantityParser:
                 expression = _expr(
                     ExpressionKind.RECURRENCE, (child.expression,), self.base,
                     start, end, operator=prefix, operator_start=start,
-                    operator_end=child_start, frequency=frequency, basis="prefix", unresolved=child.unresolved,
+                    operator_end=start + len(prefix), frequency=frequency, basis="prefix", unresolved=child.unresolved,
                 )
                 return _Node(expression, child.status, child.unresolved)
 
@@ -816,10 +816,11 @@ class _QuantityParser:
         if annual_count:
             child_start = start + annual_count.start(1)
             child = self._parse_segment(child_start, end)
+            operator_text = raw[:annual_count.start(1)].strip()
             expression = _expr(
                 ExpressionKind.RECURRENCE, (child.expression,), self.base,
-                start, end, operator=raw[:annual_count.start(1)].strip(),
-                operator_start=start, operator_end=child_start,
+                start, end, operator=operator_text,
+                operator_start=start, operator_end=start + len(operator_text),
                 frequency="per_year", basis="annual_count", unresolved=child.unresolved,
             )
             return _Node(expression, child.status, child.unresolved)
@@ -867,7 +868,7 @@ class _QuantityParser:
                 expression = _expr(
                     ExpressionKind.APPROXIMATION, (child.expression,), self.base,
                     start, end, operator=prefix, operator_start=start,
-                    operator_end=child_start, basis="approximate", unresolved=child.unresolved,
+                    operator_end=start + len(prefix), basis="approximate", unresolved=child.unresolved,
                 )
                 return _Node(expression, child.status, child.unresolved, child.meta)
         for prefix, comparator in (("최소", ">="), ("최대", "<=")):
@@ -877,7 +878,7 @@ class _QuantityParser:
                 expression = _expr(
                     ExpressionKind.COMPARISON, (child.expression,), self.base,
                     start, end, operator=prefix, operator_start=start,
-                    operator_end=child_start, comparator=comparator,
+                    operator_end=start + len(prefix), comparator=comparator,
                     inclusive=True, unresolved=child.unresolved, basis="bound",
                 )
                 return _Node(expression, child.status, child.unresolved, child.meta)
@@ -890,7 +891,7 @@ class _QuantityParser:
                 expression = _expr(
                     ExpressionKind.ADJUSTMENT, (child.expression,), self.base,
                     start, end, operator=prefix, operator_start=start,
-                    operator_end=child_start, basis=basis, unresolved=child.unresolved,
+                    operator_end=start + len(prefix), basis=basis, unresolved=child.unresolved,
                 )
                 return _Node(expression, child.status, child.unresolved)
 
@@ -1111,7 +1112,7 @@ class _QuantityParser:
                     ExpressionKind.PERCENT_OF, (base_node.expression, percent.expression), self.base,
                     start, end, operator="의",
                     operator_start=start + percent_of.start(1) + len(percent_of.group(1)),
-                    operator_end=percent_start, basis="explicit_base_quantity",
+                    operator_end=start + percent_of.start(1) + len(percent_of.group(1)) + 1, basis="explicit_base_quantity",
                     unresolved=unresolved,
                 )
                 return _Node(expression, status, unresolved)
@@ -1120,7 +1121,7 @@ class _QuantityParser:
                 ExpressionKind.PERCENT_OF, (percent.expression,), self.base,
                 start, end, operator="의",
                 operator_start=start + percent_of.start(1) + len(percent_of.group(1)),
-                operator_end=percent_start, basis=base_label, unresolved=unresolved,
+                operator_end=start + percent_of.start(1) + len(percent_of.group(1)) + 1, basis=base_label, unresolved=unresolved,
             )
             return _Node(expression, QuantityParseStatus.PARTIAL, unresolved)
 

@@ -237,6 +237,9 @@ class QuantityExpressionParserTests(unittest.TestCase):
         self.assertEqual(len(explicit_base.expression.children), 2)
         self.assertEqual(scalar(explicit_base.expression.children[0]), "300000000")
         self.assertEqual(scalar(explicit_base.expression.children[1]), "0.1")
+        operator_span = explicit_base.expression.operator_spans[0]
+        self.assertEqual(operator_span.start, "3억원의 10%".index("의"))
+        self.assertEqual(operator_span.end, operator_span.start + 1)
 
         percent = parse("15%")
         points = parse("15%p")

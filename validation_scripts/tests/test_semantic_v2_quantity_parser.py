@@ -241,6 +241,13 @@ class QuantityExpressionParserTests(unittest.TestCase):
         self.assertEqual(operator_span.start, "3억원의 10%".index("의"))
         self.assertEqual(operator_span.end, operator_span.start + 1)
 
+        for text in ("3억원의 15%p", "3억원의 10퍼센트포인트", "매출의 15%p"):
+            with self.subTest(text=text):
+                invalid_percent_of = parse(text)
+                self.assertEqual(invalid_percent_of.status, QuantityParseStatus.AMBIGUOUS)
+                self.assertEqual(invalid_percent_of.expression.kind, ExpressionKind.UNPARSED)
+                self.assertEqual(invalid_percent_of.expression.children, ())
+
         percent = parse("15%")
         points = parse("15%p")
         self.assertEqual(scalar(percent.expression), "0.15")
@@ -265,6 +272,15 @@ class QuantityExpressionParserTests(unittest.TestCase):
         self.assertEqual(accounting.status, QuantityParseStatus.PARSED)
         self.assertEqual(accounting.expression.sign_convention, "accounting_negative")
         self.assertEqual(scalar(accounting.expression), "-300000000")
+
+        huge = "123456789012345678901234567891"
+        negative_range = parse(f"-{huge}~2원")
+        self.assertEqual(negative_range.status, QuantityParseStatus.PARSED)
+        self.assertEqual(scalar(negative_range.expression.children[0]), "-" + huge)
+
+        huge_accounting = parse(f"({huge}원)", accounting_context=True)
+        self.assertEqual(huge_accounting.status, QuantityParseStatus.PARSED)
+        self.assertEqual(scalar(huge_accounting.expression), "-" + huge)
 
     def test_unary_sign_applies_to_its_operand_not_the_entire_sum(self):
         left_negative = parse("-3억원 + 5천만원")

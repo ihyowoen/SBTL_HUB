@@ -1,0 +1,315 @@
+"""Scope graph and strict Fact comparison regressions for V2-04."""
+
+import unittest
+from hashlib import sha256
+
+from validation_scripts.semantic_v2.models import (
+    Decision,
+    Event,
+    Expression,
+    ExpressionKind,
+    Fact,
+    FieldRef,
+    IRVersion,
+    ModifierKind,
+    Period,
+    Quantity,
+    ScopeEdge,
+    ScopeEdgeType,
+    ScopeGraph,
+    ScopeNode,
+    ScopeNodeKind,
+    ScopeResolution,
+    SourceSpan,
+    Term,
+    TermStatus,
+)
+from validation_scripts.semantic_v2.scope_graph import (
+    independent_modifiers_for_fact,
+    modifiers_for_fact,
+    scope_signature,
+)
+from validation_scripts.semantic_v2.comparison import compare_facts
+
+
+VERSION = IRVersion("fact-ir-v1", "scope-extractor-v1", "scope-rules-v1")
+SHA = sha256(b"scope-graph-test-source").hexdigest()
+
+
+def span(source_id, start=0, end=100, quote_id=None):
+    return SourceSpan(
+        source_id=source_id,
+        version_id="v1",
+        source_sha256=SHA,
+        start=start,
+        end=end,
+        language="ko",
+        block_id="block-1",
+        quote_id=quote_id,
+    )
+
+
+def known_term(kind, raw, canonical):
+    return Term(kind, TermStatus.KNOWN, raw, canonical, (span("claim", 1, 3),))
+
+
+def make_fact(fact_id, source_id, *, quote_id=None, value="300000000", metric="metric:investment", period=None, event_id=None):
+    source_span = span(source_id, 0, 100, quote_id)
+    evidence_span = span(source_id, 10, 20, quote_id)
+    entity = Term("entity", TermStatus.KNOWN, "A사", "entity:A", (evidence_span,))
+    metric_term = Term("metric", TermStatus.KNOWN, "투자액", metric, (evidence_span,))
+    quantity = Quantity(value, "KRW", "KRW", "억원", "currency", (evidence_span,))
+    expression = Expression(
+        ExpressionKind.SCALAR,
+        children=(quantity,),
+        spans=(evidence_span,),
+    )
+    fact = Fact(
+        fact_id=fact_id,
+        entity=entity,
+        metric=metric_term,
+        period=period,
+        expression=expression,
+        event_id=event_id,
+        relations=(),
+        spans=(evidence_span,),
+    )
+    fact_node = ScopeNode(
+        node_id=f"fact:{fact_id}",
+        node_kind=ScopeNodeKind.FACT,
+        raw_text="",
+        spans=(evidence_span,),
+        fact_id=fact_id,
+    )
+    graph = ScopeGraph(
+        graph_id=f"graph:{fact_id}",
+        version=VERSION,
+        source_span=source_span,
+        nodes=(fact_node,),
+        edges=(),
+    )
+    return fact, graph
+
+
+def add_bound_modifier(graph, fact_id, *, node_id="modifier:tax", kind=ModifierKind.TAX_BASIS, raw="부가세 별도", canonical="tax:excluded"):
+    fact_node = next(node for node in graph.nodes if node.fact_id == fact_id)
+    modifier = ScopeNode(
+        node_id=node_id,
+        node_kind=ScopeNodeKind.MODIFIER,
+        raw_text=raw,
+        spans=(span(graph.source_span.source_id, 21, 30, graph.source_span.quote_id),),
+        modifier_kind=kind,
+        resolution=ScopeResolution.RESOLVED,
+        canonical_value=canonical,
+    )
+    edge = ScopeEdge(modifier.node_id, fact_node.node_id, ScopeEdgeType.APPLIES_TO)
+    return ScopeGraph(
+        graph_id=graph.graph_id,
+        version=graph.version,
+        source_span=graph.source_span,
+        nodes=graph.nodes + (modifier,),
+        edges=graph.edges + (edge,),
+        unresolved=graph.unresolved,
+    )
+
+
+class ScopeGraphTests(unittest.TestCase):
+    def test_bound_modifier_requires_exactly_one_fact_target(self):
+        source = span("source")
+        fact_node = ScopeNode("fact:f1", ScopeNodeKind.FACT, "", (span("source", 1, 10),), fact_id="f1")
+        modifier = ScopeNode(
+            "m1", ScopeNodeKind.MODIFIER, "세전", (span("source", 11, 13),),
+            modifier_kind=ModifierKind.TAX_BASIS,
+            resolution=ScopeResolution.RESOLVED,
+            canonical_value="tax:gross",
+        )
+        with self.assertRaisesRegex(ValueError, "explicit fact relation"):
+            ScopeGraph("g1", VERSION, source, (fact_node, modifier), ())
+
+    def test_one_modifier_can_apply_to_one_fact_and_be_independent_of_another(self):
+        source = span("source")
+        fact_a = ScopeNode("fact:a", ScopeNodeKind.FACT, "", (span("source", 1, 10),), fact_id="a")
+        fact_b = ScopeNode("fact:b", ScopeNodeKind.FACT, "", (span("source", 11, 20),), fact_id="b")
+        modifier = ScopeNode(
+            "m1", ScopeNodeKind.MODIFIER, "이사회 승인 대기",
+            (span("source", 21, 31),),
+            modifier_kind=ModifierKind.APPROVAL,
+            resolution=ScopeResolution.RESOLVED,
+            canonical_value="approval:pending",
+        )
+        graph = ScopeGraph(
+            "g1", VERSION, source, (fact_a, fact_b, modifier),
+            (
+                ScopeEdge("m1", "fact:a", ScopeEdgeType.INDEPENDENT_OF),
+                ScopeEdge("m1", "fact:b", ScopeEdgeType.APPLIES_TO),
+            ),
+        )
+        self.assertEqual(modifiers_for_fact(graph, "a"), ())
+        self.assertEqual(independent_modifiers_for_fact(graph, "a"), (modifier,))
+        self.assertEqual(modifiers_for_fact(graph, "b"), (modifier,))
+
+    def test_unresolved_modifier_makes_graph_incomplete(self):
+        source = span("source")
+        fact_node = ScopeNode("fact:f1", ScopeNodeKind.FACT, "", (span("source", 1, 10),), fact_id="f1")
+        modifier = ScopeNode(
+            "m1", ScopeNodeKind.MODIFIER, "별도 조건 미확인",
+            (span("source", 11, 20),),
+            modifier_kind=ModifierKind.OTHER,
+            resolution=ScopeResolution.UNRESOLVED,
+        )
+        graph = ScopeGraph("g1", VERSION, source, (fact_node, modifier), ())
+        self.assertFalse(graph.complete)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            scope_signature(graph, "f1")
+
+    def test_nested_modifier_scope_is_retained_in_signature(self):
+        source = span("source")
+        fact_node = ScopeNode("fact:f1", ScopeNodeKind.FACT, "", (span("source", 1, 10),), fact_id="f1")
+        outer = ScopeNode(
+            "m:outer", ScopeNodeKind.MODIFIER, "계약 조건",
+            (span("source", 11, 15),), modifier_kind=ModifierKind.CONDITION,
+            resolution=ScopeResolution.RESOLVED, canonical_value="condition:contract",
+        )
+        inner = ScopeNode(
+            "m:inner", ScopeNodeKind.MODIFIER, "이사회 승인 대기",
+            (span("source", 16, 25),), modifier_kind=ModifierKind.APPROVAL,
+            resolution=ScopeResolution.RESOLVED, canonical_value="approval:pending",
+        )
+        graph = ScopeGraph(
+            "g1", VERSION, source, (fact_node, outer, inner),
+            (
+                ScopeEdge("m:outer", "fact:f1", ScopeEdgeType.APPLIES_TO),
+                ScopeEdge("m:inner", "fact:f1", ScopeEdgeType.APPLIES_TO),
+                ScopeEdge("m:inner", "m:outer", ScopeEdgeType.NESTED_IN),
+            ),
+        )
+        signature = scope_signature(graph, "f1")
+        self.assertEqual(len(signature), 2)
+        inner_sig = next(item for item in signature if item[0] == "APPROVAL")
+        self.assertEqual(inner_sig[2][0], "CONDITION")
+
+    def test_nested_scope_cycles_are_rejected(self):
+        source = span("source")
+        fact_node = ScopeNode("fact:f1", ScopeNodeKind.FACT, "", (span("source", 1, 10),), fact_id="f1")
+        a = ScopeNode(
+            "m:a", ScopeNodeKind.MODIFIER, "A", (span("source", 11, 12),),
+            modifier_kind=ModifierKind.CONDITION,
+            resolution=ScopeResolution.RESOLVED,
+            canonical_value="a",
+        )
+        b = ScopeNode(
+            "m:b", ScopeNodeKind.MODIFIER, "B", (span("source", 13, 14),),
+            modifier_kind=ModifierKind.APPROVAL,
+            resolution=ScopeResolution.RESOLVED,
+            canonical_value="b",
+        )
+        with self.assertRaisesRegex(ValueError, "acyclic"):
+            ScopeGraph(
+                "g1", VERSION, source, (fact_node, a, b),
+                (
+                    ScopeEdge("m:a", "fact:f1", ScopeEdgeType.APPLIES_TO),
+                    ScopeEdge("m:b", "fact:f1", ScopeEdgeType.APPLIES_TO),
+                    ScopeEdge("m:a", "m:b", ScopeEdgeType.NESTED_IN),
+                    ScopeEdge("m:b", "m:a", ScopeEdgeType.NESTED_IN),
+                ),
+            )
+
+    def test_dangling_or_cross_type_edges_are_rejected(self):
+        source = span("source")
+        fact_node = ScopeNode("fact:f1", ScopeNodeKind.FACT, "", (span("source", 1, 10),), fact_id="f1")
+        with self.assertRaisesRegex(ValueError, "unknown node"):
+            ScopeGraph("g1", VERSION, source, (fact_node,), (ScopeEdge("missing", "fact:f1", ScopeEdgeType.APPLIES_TO),))
+
+
+class FactComparisonTests(unittest.TestCase):
+    def setUp(self):
+        self.claim, self.claim_graph = make_fact("claim-1", "claim")
+        self.evidence, self.evidence_graph = make_fact("evidence-1", "evidence", quote_id="q-1")
+        self.field_ref = FieldRef("card-1", "0.6", "fact", ("q-1",), "authority-v1")
+
+    def compare(self, claim=None, evidence=None, claim_scope=None, evidence_scope=None, **kwargs):
+        return compare_facts(
+            claim or self.claim,
+            evidence or self.evidence,
+            claim_scope=claim_scope or self.claim_graph,
+            evidence_scope=evidence_scope or self.evidence_graph,
+            field_ref=self.field_ref,
+            **kwargs,
+        )
+
+    def test_exact_fact_with_authorized_quote_and_matching_empty_scope_is_supported(self):
+        result = self.compare()
+        self.assertEqual(result.decision, Decision.SUPPORTED)
+        self.assertEqual(result.reason_code, "V2.FACT.EXACT_MATCH")
+
+    def test_quote_outside_field_allowlist_is_invalid_structure(self):
+        evidence, graph = make_fact("evidence-2", "evidence-2", quote_id="q-unauthorized")
+        result = self.compare(evidence=evidence, evidence_scope=graph)
+        self.assertEqual(result.decision, Decision.INVALID_STRUCTURE)
+        self.assertEqual(result.reason_code, "V2.AUTHORITY.QUOTE_NOT_ALLOWED")
+
+    def test_dropped_tax_or_approval_scope_is_unsupported(self):
+        evidence_graph = add_bound_modifier(self.evidence_graph, "evidence-1")
+        result = self.compare(evidence_scope=evidence_graph)
+        self.assertEqual(result.decision, Decision.UNSUPPORTED)
+        self.assertEqual(result.reason_code, "V2.SCOPE.MISMATCH")
+
+    def test_unresolved_modifier_blocks_supported_decision(self):
+        source = span("evidence", 0, 100, "q-1")
+        fact_node = self.evidence_graph.nodes[0]
+        unresolved = ScopeNode(
+            "m:unknown", ScopeNodeKind.MODIFIER, "추가 조건 미확인",
+            (span("evidence", 21, 30, "q-1"),),
+            modifier_kind=ModifierKind.OTHER,
+            resolution=ScopeResolution.UNRESOLVED,
+        )
+        graph = ScopeGraph(
+            "graph:evidence-1", VERSION, source,
+            (fact_node, unresolved), (),
+        )
+        result = self.compare(evidence_scope=graph)
+        self.assertEqual(result.decision, Decision.REVIEW_REQUIRED)
+        self.assertEqual(result.reason_code, "V2.SCOPE.UNRESOLVED")
+
+    def test_scalar_value_mismatch_is_a_contradiction_only_with_matching_dimensions(self):
+        evidence, graph = make_fact("evidence-2", "evidence-2", quote_id="q-1", value="400000000")
+        result = self.compare(evidence=evidence, evidence_scope=graph)
+        self.assertEqual(result.decision, Decision.CONTRADICTION)
+        self.assertEqual(result.reason_code, "V2.EXPRESSION.VALUE_CONTRADICTION")
+
+    def test_metric_mismatch_is_not_treated_as_a_numeric_contradiction(self):
+        evidence, graph = make_fact("evidence-2", "evidence-2", quote_id="q-1", metric="metric:revenue")
+        result = self.compare(evidence=evidence, evidence_scope=graph)
+        self.assertEqual(result.decision, Decision.UNSUPPORTED)
+        self.assertEqual(result.reason_code, "V2.IDENTITY.MISMATCH")
+
+    def test_period_mismatch_is_unsupported_not_a_value_contradiction(self):
+        claim_period = Period("gregorian", None, "2024-01-01", "2025-01-01", "year", "actual")
+        evidence_period = Period("gregorian", None, "2025-01-01", "2026-01-01", "year", "actual")
+        claim, claim_graph = make_fact("claim-p", "claim-p")
+        evidence, evidence_graph = make_fact("evidence-p", "evidence-p", quote_id="q-1")
+        claim = Fact(claim.fact_id, claim.entity, claim.metric, claim_period, claim.expression, None, (), claim.spans)
+        evidence = Fact(evidence.fact_id, evidence.entity, evidence.metric, evidence_period, evidence.expression, None, (), evidence.spans)
+        result = self.compare(claim=claim, evidence=evidence, claim_scope=claim_graph, evidence_scope=evidence_graph)
+        self.assertEqual(result.decision, Decision.UNSUPPORTED)
+        self.assertEqual(result.reason_code, "V2.PERIOD.MISMATCH")
+
+    def test_planned_vs_completed_event_state_is_a_contradiction(self):
+        action = Term("action", TermStatus.KNOWN, "투자", "action:invest")
+        actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A")
+        planned = Event("event:claim", actor, action, "planned", "pending", "affirmative")
+        completed = Event("event:evidence", actor, action, "completed", "complete", "affirmative")
+        claim, claim_graph = make_fact("claim-event", "claim-event", event_id="event:claim")
+        evidence, evidence_graph = make_fact("evidence-event", "evidence-event", quote_id="q-1", event_id="event:evidence")
+        result = self.compare(
+            claim=claim, evidence=evidence,
+            claim_scope=claim_graph, evidence_scope=evidence_graph,
+            claim_events={"event:claim": planned},
+            evidence_events={"event:evidence": completed},
+        )
+        self.assertEqual(result.decision, Decision.CONTRADICTION)
+        self.assertEqual(result.reason_code, "V2.EVENT.STATE_CONTRADICTION")
+
+
+if __name__ == "__main__":
+    unittest.main()

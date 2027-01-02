@@ -1102,6 +1102,15 @@ class _QuantityParser:
             base_end = start + percent_of.end(1)
             percent_start = start + percent_of.start(2)
             percent = self._parse_child(percent_start, end, allow_grouping_scalar=True)
+            if (
+                percent.status is not QuantityParseStatus.PARSED
+                or percent.meta is None
+                or percent.meta.dimension != "ratio"
+            ):
+                raise _ParseFailure(
+                    "percent_of_requires_ratio_operand",
+                    QuantityParseStatus.AMBIGUOUS,
+                )
             try:
                 base_node = self._parse_child(base_start, base_end, allow_grouping_scalar=True)
             except _ParseFailure:
@@ -1135,7 +1144,7 @@ class _QuantityParser:
                     raise _ParseFailure("double_unary_negative", QuantityParseStatus.AMBIGUOUS)
                 quantity = meta.quantity
                 signed = Quantity(
-                    decimal_string=_decimal_string(-Decimal(quantity.decimal_string)),
+                    decimal_string=_decimal_string(Decimal(quantity.decimal_string).copy_negate()),
                     unit=quantity.unit, currency=quantity.currency,
                     scale=quantity.scale, dimension=quantity.dimension,
                     spans=quantity.spans,
@@ -1177,7 +1186,7 @@ class _QuantityParser:
                 if Decimal(quantity.decimal_string) < 0:
                     raise _ParseFailure("double_accounting_sign", QuantityParseStatus.AMBIGUOUS)
                 negative = Quantity(
-                    decimal_string=_decimal_string(-Decimal(quantity.decimal_string)),
+                    decimal_string=_decimal_string(Decimal(quantity.decimal_string).copy_negate()),
                     unit=quantity.unit, currency=quantity.currency,
                     scale=quantity.scale, dimension=quantity.dimension,
                     spans=quantity.spans,

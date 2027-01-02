@@ -1,5 +1,31 @@
-"""Versioned semantic IR and lossless document parsing primitives."""
+"""Versioned semantic IR, lossless parsers, and isolated comparison primitives."""
 
+from .models import (
+    Decision,
+    Event,
+    Expression,
+    ExpressionKind,
+    Fact,
+    FieldRef,
+    Finding,
+    IRVersion,
+    ModifierKind,
+    Period,
+    Quantity,
+    Relation,
+    RelationType,
+    ScopeEdge,
+    ScopeEdgeType,
+    ScopeGraph,
+    ScopeNode,
+    ScopeNodeKind,
+    ScopeResolution,
+    SourceSpan,
+    Term,
+    TermStatus,
+    Transition,
+    to_primitive,
+)
 from .document_parser import (
     BlockKind,
     DocumentBlock,
@@ -17,30 +43,23 @@ from .quantity_parser import (
     QuantityTokenKind,
     parse_quantity_expression,
 )
-from .models import (
-    Decision,
-    Event,
-    Expression,
-    ExpressionKind,
-    Fact,
-    FieldRef,
-    Finding,
-    IRVersion,
-    Period,
-    Quantity,
-    Relation,
-    RelationType,
-    SourceSpan,
-    Term,
-    TermStatus,
-    Transition,
-    to_primitive,
+from .scope_graph import (
+    fact_node,
+    independent_modifiers_for_fact,
+    modifiers_for_fact,
+    scope_signature,
 )
+from .comparison import compare_facts
 
 __all__ = [
     "BlockKind", "Decision", "DocumentBlock", "DocumentLine", "Event",
-    "Expression", "ExpressionKind", "Fact", "FieldRef", "Finding", "IRVersion", "ParsedDocument",
-    "ParserIssue", "Period", "Quantity", "QuantityParseResult", "QuantityParseStatus", "QuantityToken", "QuantityTokenKind", "Relation", "RelationType", "SourceSpan",
-    "TableCell", "Term", "TermStatus", "Transition", "parse_bytes", "parse_text",
-    "parse_quantity_expression", "to_primitive",
+    "Expression", "ExpressionKind", "Fact", "FieldRef", "Finding", "IRVersion",
+    "ModifierKind", "ParsedDocument", "ParserIssue", "Period", "Quantity",
+    "QuantityParseResult", "QuantityParseStatus", "QuantityToken",
+    "QuantityTokenKind", "Relation", "RelationType", "ScopeEdge",
+    "ScopeEdgeType", "ScopeGraph", "ScopeNode", "ScopeNodeKind",
+    "ScopeResolution", "SourceSpan", "TableCell", "Term", "TermStatus",
+    "Transition", "compare_facts", "fact_node", "independent_modifiers_for_fact",
+    "modifiers_for_fact", "parse_bytes", "parse_quantity_expression",
+    "parse_text", "scope_signature", "to_primitive",
 ]

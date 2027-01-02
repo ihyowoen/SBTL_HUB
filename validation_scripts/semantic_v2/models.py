@@ -72,6 +72,43 @@ class RelationType(str, Enum):
     OTHER = "OTHER"
 
 
+
+class ScopeNodeKind(str, Enum):
+    FACT = "FACT"
+    MODIFIER = "MODIFIER"
+
+
+class ModifierKind(str, Enum):
+    NEGATION = "NEGATION"
+    CONDITION = "CONDITION"
+    PREREQUISITE = "PREREQUISITE"
+    APPROVAL = "APPROVAL"
+    PENDING = "PENDING"
+    RECURRENCE = "RECURRENCE"
+    BOUND = "BOUND"
+    UNCERTAINTY = "UNCERTAINTY"
+    APPROXIMATION = "APPROXIMATION"
+    ATTRIBUTION = "ATTRIBUTION"
+    TAX_BASIS = "TAX_BASIS"
+    TAX_AMOUNT = "TAX_AMOUNT"
+    CHANGEABILITY = "CHANGEABILITY"
+    EXCLUSION = "EXCLUSION"
+    INCLUSION = "INCLUSION"
+    CORRECTION = "CORRECTION"
+    OTHER = "OTHER"
+
+
+class ScopeResolution(str, Enum):
+    RESOLVED = "RESOLVED"
+    UNRESOLVED = "UNRESOLVED"
+
+
+class ScopeEdgeType(str, Enum):
+    APPLIES_TO = "APPLIES_TO"
+    INDEPENDENT_OF = "INDEPENDENT_OF"
+    NESTED_IN = "NESTED_IN"
+
+
 def _require_nonempty(value: str, name: str) -> None:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{name} must be a non-empty string")
@@ -407,6 +444,180 @@ class Fact:
         _validate_spans(self.spans)
         if not isinstance(self.unresolved, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.unresolved):
             raise ValueError("unresolved must contain non-empty strings")
+
+
+@dataclass(frozen=True, slots=True)
+class ScopeNode:
+    """One fact anchor or one explicitly typed modifier in a scope graph."""
+
+    node_id: str
+    node_kind: ScopeNodeKind
+    raw_text: str
+    spans: tuple[SourceSpan, ...]
+    fact_id: str | None = None
+    modifier_kind: ModifierKind | None = None
+    resolution: ScopeResolution | None = None
+    canonical_value: str | None = None
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.node_id, "node_id")
+        if not isinstance(self.node_kind, ScopeNodeKind):
+            raise TypeError("node_kind must be ScopeNodeKind")
+        if not isinstance(self.raw_text, str):
+            raise TypeError("raw_text must be a string")
+        _validate_spans(self.spans)
+        if not self.spans:
+            raise ValueError("scope nodes require source provenance")
+        if self.node_kind is ScopeNodeKind.FACT:
+            _require_nonempty(self.fact_id or "", "fact_id")
+            if self.modifier_kind is not None or self.resolution is not None or self.canonical_value is not None:
+                raise ValueError("FACT nodes cannot carry modifier fields")
+        else:
+            if self.fact_id is not None:
+                raise ValueError("MODIFIER nodes cannot carry fact_id")
+            if not isinstance(self.modifier_kind, ModifierKind):
+                raise TypeError("MODIFIER nodes require ModifierKind")
+            if not isinstance(self.resolution, ScopeResolution):
+                raise TypeError("MODIFIER nodes require ScopeResolution")
+            _require_nonempty(self.raw_text, "modifier raw_text")
+            if self.canonical_value is not None:
+                _require_nonempty(self.canonical_value, "canonical_value")
+            if self.resolution is ScopeResolution.RESOLVED:
+                _require_nonempty(self.canonical_value or "", "resolved modifier canonical_value")
+            if self.resolution is ScopeResolution.UNRESOLVED and self.canonical_value is not None:
+                raise ValueError("UNRESOLVED modifiers cannot claim a canonical value")
+
+
+@dataclass(frozen=True, slots=True)
+class ScopeEdge:
+    """Directed scope relation; NESTED_IN points from inner to outer modifier."""
+
+    source_node_id: str
+    target_node_id: str
+    relation: ScopeEdgeType
+    spans: tuple[SourceSpan, ...] = ()
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.source_node_id, "source_node_id")
+        _require_nonempty(self.target_node_id, "target_node_id")
+        if self.source_node_id == self.target_node_id:
+            raise ValueError("scope edges cannot point to themselves")
+        if not isinstance(self.relation, ScopeEdgeType):
+            raise TypeError("relation must be ScopeEdgeType")
+        _validate_spans(self.spans)
+
+
+@dataclass(frozen=True, slots=True)
+class ScopeGraph:
+    """A source-bounded graph assigning modifiers to facts without implicit inheritance."""
+
+    graph_id: str
+    version: IRVersion
+    source_span: SourceSpan
+    nodes: tuple[ScopeNode, ...]
+    edges: tuple[ScopeEdge, ...]
+    unresolved: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.graph_id, "graph_id")
+        if not isinstance(self.version, IRVersion):
+            raise TypeError("version must be IRVersion")
+        if not isinstance(self.source_span, SourceSpan):
+            raise TypeError("source_span must be SourceSpan")
+        if not isinstance(self.nodes, tuple) or any(not isinstance(x, ScopeNode) for x in self.nodes):
+            raise TypeError("nodes must be a tuple of ScopeNode")
+        if not isinstance(self.edges, tuple) or any(not isinstance(x, ScopeEdge) for x in self.edges):
+            raise TypeError("edges must be a tuple of ScopeEdge")
+        if not isinstance(self.unresolved, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.unresolved):
+            raise ValueError("unresolved must contain non-empty strings")
+        if not self.nodes:
+            raise ValueError("ScopeGraph requires at least one node")
+        node_map = {node.node_id: node for node in self.nodes}
+        if len(node_map) != len(self.nodes):
+            raise ValueError("ScopeGraph node IDs must be unique")
+        fact_ids = [node.fact_id for node in self.nodes if node.node_kind is ScopeNodeKind.FACT]
+        if not fact_ids:
+            raise ValueError("ScopeGraph requires at least one FACT node")
+        if len(fact_ids) != len(set(fact_ids)):
+            raise ValueError("ScopeGraph fact IDs must be unique")
+
+        def validate_span(span: SourceSpan) -> None:
+            if (
+                span.source_id != self.source_span.source_id
+                or span.version_id != self.source_span.version_id
+                or span.source_sha256 != self.source_span.source_sha256
+                or span.start < self.source_span.start
+                or span.end > self.source_span.end
+            ):
+                raise ValueError("scope provenance must remain inside one source version and source span")
+
+        for node in self.nodes:
+            for span in node.spans:
+                validate_span(span)
+
+        seen_edges = set()
+        nested_parent: dict[str, str] = {}
+        outgoing: dict[str, list[ScopeEdge]] = {}
+        for edge in self.edges:
+            if edge.source_node_id not in node_map or edge.target_node_id not in node_map:
+                raise ValueError("ScopeGraph edge references an unknown node")
+            key = (edge.source_node_id, edge.target_node_id, edge.relation)
+            if key in seen_edges:
+                raise ValueError("ScopeGraph cannot contain duplicate edges")
+            seen_edges.add(key)
+            source = node_map[edge.source_node_id]
+            target = node_map[edge.target_node_id]
+            if edge.relation in {ScopeEdgeType.APPLIES_TO, ScopeEdgeType.INDEPENDENT_OF}:
+                if source.node_kind is not ScopeNodeKind.MODIFIER or target.node_kind is not ScopeNodeKind.FACT:
+                    raise ValueError("APPLIES_TO and INDEPENDENT_OF must connect MODIFIER to FACT")
+            elif edge.relation is ScopeEdgeType.NESTED_IN:
+                if source.node_kind is not ScopeNodeKind.MODIFIER or target.node_kind is not ScopeNodeKind.MODIFIER:
+                    raise ValueError("NESTED_IN must connect MODIFIER to MODIFIER")
+                if source.node_id in nested_parent:
+                    raise ValueError("a modifier can have only one immediate parent scope")
+                nested_parent[source.node_id] = target.node_id
+            outgoing.setdefault(edge.source_node_id, []).append(edge)
+            for span in edge.spans:
+                validate_span(span)
+
+        for node in self.nodes:
+            if node.node_kind is not ScopeNodeKind.MODIFIER:
+                continue
+            relations = [edge.relation for edge in outgoing.get(node.node_id, ())]
+            applies = relations.count(ScopeEdgeType.APPLIES_TO)
+            independent = relations.count(ScopeEdgeType.INDEPENDENT_OF)
+            if node.resolution is ScopeResolution.RESOLVED and applies + independent < 1:
+                raise ValueError("RESOLVED modifier requires an explicit fact relation")
+            if applies > 1:
+                raise ValueError("V1 modifiers may apply to at most one Fact")
+            if node.resolution is ScopeResolution.UNRESOLVED and (applies or independent):
+                raise ValueError("UNRESOLVED modifier cannot have resolved fact relations")
+
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(node_id: str) -> None:
+            if node_id in visiting:
+                raise ValueError("NESTED_IN edges must be acyclic")
+            if node_id in visited:
+                return
+            visiting.add(node_id)
+            parent = nested_parent.get(node_id)
+            if parent is not None:
+                visit(parent)
+            visiting.remove(node_id)
+            visited.add(node_id)
+
+        for node_id in nested_parent:
+            visit(node_id)
+
+    @property
+    def complete(self) -> bool:
+        return not self.unresolved and all(
+            node.resolution is not ScopeResolution.UNRESOLVED
+            for node in self.nodes
+            if node.node_kind is ScopeNodeKind.MODIFIER
+        )
 
 
 @dataclass(frozen=True, slots=True)

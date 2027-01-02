@@ -1,13 +1,13 @@
 # SBTL V2 — Fact IR and lossless document parser implementation
 
 Date: 2027-01-02  
-Implementation stage: V2-01 / V2-02 / V2-03  
+Implementation stage: V2-01 / V2-02 / V2-03 / V2-04  
 Base: main at 7bc64a0c7c338c2496d9f82451a9cf8414a80396  
 Status: isolated implementation branch; no production integration or promotion
 
 ## Scope
 
-This increment implements the typed, immutable Fact IR, the first lossless document-structure parser, and an isolated fail-closed quantity-expression parser. It does not replace the active 0.6 validator, change PR #408, modify card data, or authorize a merge or deployment.
+This increment implements the typed, immutable Fact IR, the first lossless document-structure parser, an isolated fail-closed quantity-expression parser, and an explicit modifier Scope Graph with a strict comparison primitive. It does not replace the active 0.6 validator, change PR #408, modify card data, or authorize a merge or deployment.
 
 The implementation is intentionally additive under validation_scripts/semantic_v2/. Existing validators and their entrypoints remain untouched.
 
@@ -23,6 +23,18 @@ The implementation is intentionally additive under validation_scripts/semantic_v
   - A SUPPORTED finding requires evidence spans.
   - to_primitive() emits JSON-compatible values without mutating the IR.
 
+- validation_scripts/semantic_v2/scope_graph.py and models.ScopeGraph
+  - Represents Fact anchors and typed modifier nodes with source spans.
+  - Requires explicit APPLIES_TO, INDEPENDENT_OF, or NESTED_IN edges; proximity never implies attachment.
+  - Supports one modifier applying to one Fact while being explicitly independent of another Fact.
+  - Rejects dangling edges, cross-source spans, invalid edge types, duplicate IDs, and cyclic nesting.
+  - An unresolved modifier makes the graph incomplete and prevents an evidence-ready scope signature.
+- validation_scripts/semantic_v2/comparison.py
+  - Compares one claim Fact with one evidence Fact using exact entity/metric identity, period, expression structure, event state, relation state, and Scope Graph signature.
+  - Requires FieldRef authorization for every evidence quote span before returning SUPPORTED.
+  - Exact scalar disagreement with matching dimensions is CONTRADICTION; different identity, period, or expression structure is UNSUPPORTED; unresolved semantics are REVIEW_REQUIRED.
+  - Does not infer paraphrase equivalence, arithmetic equivalence, range-to-scalar projection, or modifier attachment.
+  - Remains an isolated V2 primitive; it is not connected to Full/Local or the active 0.6 validator.
 - validation_scripts/semantic_v2/quantity_parser.py
   - Parses one caller-located quantity-bearing source slice into a single expression tree or explicit transition.
   - Preserves exact Decimal strings, token/operator spans, scale/unit semantics, signs, ranges, uncertainty, bounds, recurrence, and stated before/after transitions.
@@ -65,4 +77,4 @@ The new tests are additive. The 5,084-case legacy operator matrix and the PR #40
 
 ## Acceptance boundary for this increment
 
-V2-01 / V2-02 / V2-03 can be considered technically complete only after the branch CI has compiled the new modules, run the new Fact IR/document/quantity tests and active regression, and the lossless reconstruction checks pass. This does not complete V2-03 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.
+V2-01 / V2-02 / V2-03 / V2-04 can be considered technically complete only after the branch CI has compiled the new modules, run the new Fact IR/document/quantity/Scope Graph/comparison tests and active regression, and the lossless reconstruction checks pass. This does not complete V2-03 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.

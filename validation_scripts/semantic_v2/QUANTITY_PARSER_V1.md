@@ -12,7 +12,7 @@ The parser returns exactly one top-level expression or one explicit transition. 
 
 A parse status of PARTIAL, AMBIGUOUS, or UNPARSED is not evidence-ready. A failed compound parse returns an UNPARSED node with no partially parsed child values. Tokens and the original source span remain available for diagnosis.
 
-## Output contract
+## Output and provenance contract
 
 QuantityParseResult contains status (PARSED, PARTIAL, AMBIGUOUS, or UNPARSED), one typed Expression tree, the exact supplied source span, lexical tokens with exact source spans, unresolved reasons, and an optional before/after Transition.
 

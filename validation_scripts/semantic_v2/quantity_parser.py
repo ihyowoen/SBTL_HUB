@@ -76,6 +76,39 @@ class QuantityParseResult:
         if self.transition is not None and self.status not in {QuantityParseStatus.PARSED, QuantityParseStatus.PARTIAL}:
             raise ValueError("only parsed results may carry a transition")
 
+        def check_span(candidate: SourceSpan) -> None:
+            if (
+                candidate.source_id != self.span.source_id
+                or candidate.version_id != self.span.version_id
+                or candidate.source_sha256 != self.span.source_sha256
+                or candidate.block_id != self.span.block_id
+                or candidate.start < self.span.start
+                or candidate.end > self.span.end
+            ):
+                raise ValueError("nested quantity span must belong to and remain inside the supplied source span")
+
+        for token in self.tokens:
+            check_span(token.span)
+
+        def walk(node):
+            if isinstance(node, (Expression, Quantity)):
+                for item in node.spans:
+                    check_span(item)
+                if isinstance(node, Expression):
+                    for item in node.operator_spans:
+                        check_span(item)
+                    for child in node.children:
+                        walk(child)
+
+        walk(self.expression)
+        if self.transition is not None:
+            for item in self.transition.spans:
+                check_span(item)
+            walk(self.transition.before)
+            walk(self.transition.after)
+            if self.transition.delta is not None:
+                walk(self.transition.delta)
+
     @property
     def complete(self) -> bool:
         return self.status is QuantityParseStatus.PARSED

@@ -90,6 +90,32 @@ class LegacyAdapterTests(unittest.TestCase):
         self.assertIsNone(result.fact)
         self.assertIn("source_mapping_mismatch", result.unresolved)
 
+    def test_sentence_outside_authorized_quote_span_is_unmapped(self):
+        sentence = "A사는 투자액 3억원이다."
+        source = make_source(sentence)
+        narrow_quote = SourceSpan(
+            source.source_id, source.version_id, source.source_sha256,
+            source.sentence_start, source.sentence_start + 4,
+            source.language, source.block_id, source.quote_id,
+        )
+        bad_source = LegacySourceContext(
+            source_id=source.source_id,
+            version_id=source.version_id,
+            source_sha256=source.source_sha256,
+            language=source.language,
+            block_id=source.block_id,
+            quote_id=source.quote_id,
+            decoded_text=source.decoded_text,
+            sentence_start=source.sentence_start,
+            quote_span=narrow_quote,
+        )
+        result = adapt_legacy_fact(
+            make_legacy(sentence), fact_id="fact-quote", source=bad_source,
+            entity=make_entity(bad_source, sentence),
+        )
+        self.assertEqual(result.status, AdaptationStatus.UNMAPPED)
+        self.assertIn("sentence_outside_authorized_quote", result.unresolved)
+
     def test_unmapped_legacy_scope_becomes_explicit_unresolved_modifier(self):
         sentence = "A사는 투자액 3억원(세전)이다."
         source = make_source(sentence)

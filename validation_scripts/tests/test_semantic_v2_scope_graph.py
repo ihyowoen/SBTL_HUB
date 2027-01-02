@@ -333,17 +333,17 @@ class FactComparisonTests(unittest.TestCase):
             )
 
     def test_event_actor_and_action_provenance_must_be_authorized(self):
-        claim_actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A", (span("claim", 11, 12),))
-        claim_action = Term("action", TermStatus.KNOWN, "투자", "action:invest", (span("claim", 13, 14),))
+        claim_actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A", (span("claim-event", 11, 12),))
+        claim_action = Term("action", TermStatus.KNOWN, "투자", "action:invest", (span("claim-event", 13, 14),))
         evidence_actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A", (span("evidence", 11, 12, "q-bad"),))
-        evidence_action = Term("action", TermStatus.KNOWN, "투자", "action:invest", (span("evidence", 13, 14, "q-1"),))
+        evidence_action = Term("action", TermStatus.KNOWN, "투자", "action:invest", (span("evidence-event", 13, 14, "q-1"),))
         claim_event = Event(
             "event:claim", claim_actor, claim_action, "planned", "pending", "affirmative",
-            spans=(span("claim", 11, 19),),
+            spans=(span("claim-event", 11, 19),),
         )
         evidence_event = Event(
             "event:evidence", evidence_actor, evidence_action, "planned", "pending", "affirmative",
-            spans=(span("evidence", 11, 19, "q-1"),),
+            spans=(span("evidence-event", 11, 19, "q-1"),),
         )
         claim = replace(self.claim, event_id="event:claim")
         evidence = replace(self.evidence, event_id="event:evidence")
@@ -540,8 +540,8 @@ class FactComparisonTests(unittest.TestCase):
         self.assertEqual(result.reason_code, "V2.IDENTITY.MISMATCH")
 
     def test_period_mismatch_is_unsupported_not_a_value_contradiction(self):
-        claim_period = Period("gregorian", None, "2024-01-01", "2025-01-01", "year", "actual", (span("claim", 16, 19),))
-        evidence_period = Period("gregorian", None, "2025-01-01", "2026-01-01", "year", "actual", (span("evidence", 16, 19, "q-1"),))
+        claim_period = Period("gregorian", None, "2024-01-01", "2025-01-01", "year", "actual", (span("claim-p", 16, 19),))
+        evidence_period = Period("gregorian", None, "2025-01-01", "2026-01-01", "year", "actual", (span("evidence-p", 16, 19, "q-1"),))
         claim, claim_graph = make_fact("claim-p", "claim-p")
         evidence, evidence_graph = make_fact("evidence-p", "evidence-p", quote_id="q-1")
         claim = Fact(claim.fact_id, claim.entity, claim.metric, claim_period, claim.expression, None, (), claim.spans)
@@ -583,12 +583,12 @@ class FactComparisonTests(unittest.TestCase):
         self.assertEqual(matched.decision, Decision.SUPPORTED)
 
     def test_planned_vs_completed_event_state_is_a_contradiction(self):
-        claim_action = Term("action", TermStatus.KNOWN, "투자", "action:invest", (span("claim", 13, 14),))
-        claim_actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A", (span("claim", 11, 12),))
-        evidence_action = Term("action", TermStatus.KNOWN, "투자", "action:invest", (span("evidence", 13, 14, "q-1"),))
-        evidence_actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A", (span("evidence", 11, 12, "q-1"),))
-        planned = Event("event:claim", claim_actor, claim_action, "planned", "pending", "affirmative", spans=(span("claim", 11, 19),))
-        completed = Event("event:evidence", evidence_actor, evidence_action, "completed", "complete", "affirmative", spans=(span("evidence", 11, 19, "q-1"),))
+        claim_action = Term("action", TermStatus.KNOWN, "투자", "action:invest", (span("claim-event", 13, 14),))
+        claim_actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A", (span("claim-event", 11, 12),))
+        evidence_action = Term("action", TermStatus.KNOWN, "투자", "action:invest", (span("evidence-event", 13, 14, "q-1"),))
+        evidence_actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A", (span("evidence-event", 11, 12, "q-1"),))
+        planned = Event("event:claim", claim_actor, claim_action, "planned", "pending", "affirmative", spans=(span("claim-event", 11, 19),))
+        completed = Event("event:evidence", evidence_actor, evidence_action, "completed", "complete", "affirmative", spans=(span("evidence-event", 11, 19, "q-1"),))
         claim, claim_graph = make_fact("claim-event", "claim-event", event_id="event:claim")
         evidence, evidence_graph = make_fact("evidence-event", "evidence-event", quote_id="q-1", event_id="event:evidence")
         result = self.compare(

@@ -18,6 +18,7 @@ from .models import (
     Finding,
     Period,
     Quantity,
+    ScopeGraph,
     Relation,
     Term,
     TermStatus,
@@ -84,18 +85,27 @@ def _simple_scalar(node: Expression | None):
     return None
 
 
-def _relation_signature(relation: Relation):
+def _relation_signature(relation: Relation, events: Mapping[str, Event] | None):
     actor = _term_key(relation.actor)
     if relation.actor is not None and actor is None:
         return None
     if relation.status is not TermStatus.KNOWN:
         return None
+    target_event = None
+    if relation.target_event_id is not None:
+        target = (events or {}).get(relation.target_event_id)
+        if target is None:
+            return None
+        target_event = _event_signature(target)
+        if target_event is None:
+            return None
     return (
         relation.relation_type.value,
         actor,
         relation.scope,
         relation.polarity,
         relation.status.value,
+        target_event,
     )
 
 
@@ -150,8 +160,8 @@ def compare_facts(
     claim: Fact,
     evidence: Fact,
     *,
-    claim_scope,
-    evidence_scope,
+    claim_scope: ScopeGraph,
+    evidence_scope: ScopeGraph,
     field_ref: FieldRef,
     claim_events: Mapping[str, Event] | None = None,
     evidence_events: Mapping[str, Event] | None = None,
@@ -239,18 +249,20 @@ def compare_facts(
                 "V2.EVENT.MISMATCH", ("event",), rule_version,
             )
 
-    claim_relations = tuple(sorted(
-        (item for item in (_relation_signature(x) for x in claim.relations) if item is not None),
-        key=repr,
-    ))
-    evidence_relations_raw = tuple(_relation_signature(x) for x in evidence.relations)
+    claim_relations_raw = tuple(
+        _relation_signature(x, claim_events) for x in claim.relations
+    )
+    evidence_relations_raw = tuple(
+        _relation_signature(x, evidence_events) for x in evidence.relations
+    )
     if any(item is None for item in evidence_relations_raw) or any(
-        _relation_signature(x) is None for x in claim.relations
+        item is None for item in claim_relations_raw
     ):
         return _finding(
             claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
             "V2.RELATION.UNRESOLVED", ("relation_scope",), rule_version,
         )
+    claim_relations = tuple(sorted(claim_relations_raw, key=repr))
     evidence_relations = tuple(sorted(evidence_relations_raw, key=repr))
     if claim_relations != evidence_relations:
         return _finding(

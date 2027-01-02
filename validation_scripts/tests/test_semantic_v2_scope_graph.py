@@ -14,6 +14,8 @@ from validation_scripts.semantic_v2.models import (
     ModifierKind,
     Period,
     Quantity,
+    Relation,
+    RelationType,
     ScopeEdge,
     ScopeEdgeType,
     ScopeGraph,
@@ -313,6 +315,36 @@ class FactComparisonTests(unittest.TestCase):
         result = self.compare(claim=claim, evidence=evidence, claim_scope=claim_graph, evidence_scope=evidence_graph)
         self.assertEqual(result.decision, Decision.UNSUPPORTED)
         self.assertEqual(result.reason_code, "V2.PERIOD.MISMATCH")
+
+    def test_relation_target_event_must_resolve_before_comparison(self):
+        actor = Term("actor", TermStatus.KNOWN, "A사", "entity:A")
+        action = Term("action", TermStatus.KNOWN, "투자", "action:invest")
+        claim_event = Event("event:claim", actor, action, "planned", "pending", "affirmative")
+        evidence_event = Event("event:evidence", actor, action, "planned", "pending", "affirmative")
+        claim_relation = Relation(
+            RelationType.CONDITION, actor, "event:claim", "approval pending",
+            "affirmative", TermStatus.KNOWN, (span("claim", 15, 18),),
+        )
+        evidence_relation = Relation(
+            RelationType.CONDITION, actor, "event:evidence", "approval pending",
+            "affirmative", TermStatus.KNOWN, (span("evidence", 15, 18, "q-1"),),
+        )
+        claim = Fact(
+            self.claim.fact_id, self.claim.entity, self.claim.metric, None,
+            self.claim.expression, None, (claim_relation,), self.claim.spans,
+        )
+        evidence = Fact(
+            self.evidence.fact_id, self.evidence.entity, self.evidence.metric, None,
+            self.evidence.expression, None, (evidence_relation,), self.evidence.spans,
+        )
+        unresolved = self.compare(claim=claim, evidence=evidence)
+        self.assertEqual(unresolved.decision, Decision.REVIEW_REQUIRED)
+        matched = self.compare(
+            claim=claim, evidence=evidence,
+            claim_events={"event:claim": claim_event},
+            evidence_events={"event:evidence": evidence_event},
+        )
+        self.assertEqual(matched.decision, Decision.SUPPORTED)
 
     def test_planned_vs_completed_event_state_is_a_contradiction(self):
         action = Term("action", TermStatus.KNOWN, "투자", "action:invest")

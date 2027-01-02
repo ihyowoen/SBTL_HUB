@@ -71,7 +71,7 @@ class FactIRTests(unittest.TestCase):
             ExpressionKind.MULTIPLY,
             children=(left, right),
             operand_order=(0, 1),
-            spans=(span(),),
+            spans=(span(0, 6),),
         )
         self.assertEqual(expression.children[0], left)
         self.assertEqual(expression.operand_order, (0, 1))

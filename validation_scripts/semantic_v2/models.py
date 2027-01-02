@@ -1,0 +1,406 @@
+"""Immutable, versioned semantic intermediate representation.
+
+The IR records observations and provenance. It does not infer authority, promote
+claims, or silently repair ambiguous source text.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, fields, is_dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from enum import Enum
+import re
+from typing import Any
+
+
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_DECIMAL_RE = re.compile(r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$")
+
+
+@dataclass(frozen=True, slots=True)
+class IRVersion:
+    schema_version: str
+    extractor_version: str
+    rule_version: str
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.schema_version, "schema_version")
+        _require_nonempty(self.extractor_version, "extractor_version")
+        _require_nonempty(self.rule_version, "rule_version")
+
+
+class TermStatus(str, Enum):
+    KNOWN = "KNOWN"
+    ABSENT = "ABSENT"
+    AMBIGUOUS = "AMBIGUOUS"
+    UNPARSED = "UNPARSED"
+
+
+class Decision(str, Enum):
+    INVALID_STRUCTURE = "INVALID_STRUCTURE"
+    SUPPORTED = "SUPPORTED"
+    CONTRADICTION = "CONTRADICTION"
+    UNSUPPORTED = "UNSUPPORTED"
+    REVIEW_REQUIRED = "REVIEW_REQUIRED"
+
+
+class ExpressionKind(str, Enum):
+    SCALAR = "SCALAR"
+    ADD = "ADD"
+    SUBTRACT = "SUBTRACT"
+    MULTIPLY = "MULTIPLY"
+    DIVIDE = "DIVIDE"
+    RANGE = "RANGE"
+    COMPARISON = "COMPARISON"
+    APPROXIMATION = "APPROXIMATION"
+    UNCERTAINTY = "UNCERTAINTY"
+    RECURRENCE = "RECURRENCE"
+    PARTITIVE = "PARTITIVE"
+    PERCENT_OF = "PERCENT_OF"
+    ADJUSTMENT = "ADJUSTMENT"
+    UNPARSED = "UNPARSED"
+
+
+class RelationType(str, Enum):
+    CONDITION = "CONDITION"
+    PREREQUISITE = "PREREQUISITE"
+    CAVEAT = "CAVEAT"
+    CORRECTION = "CORRECTION"
+    DENIAL = "DENIAL"
+    ATTRIBUTION = "ATTRIBUTION"
+    ADJUSTMENT = "ADJUSTMENT"
+    OTHER = "OTHER"
+
+
+def _require_nonempty(value: str, name: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a non-empty string")
+
+
+def _validate_spans(spans: tuple["SourceSpan", ...], name: str = "spans") -> None:
+    if not isinstance(spans, tuple):
+        raise TypeError(f"{name} must be a tuple")
+    if any(not isinstance(span, SourceSpan) for span in spans):
+        raise TypeError(f"{name} must contain SourceSpan values")
+
+
+@dataclass_frozen=True, slots=True)
+class SourceSpan:
+    """Half-open Unicode-code-point range into one immutable source version.
+
+    quote_id is optional during parsing. It becomes mandatory only when an
+    upstream evidence-authority record binds this location to an authorized
+    quote. A parser-generated span is never an authorization token.
+    """
+
+    source_id: str
+    version_id: str
+    source_sha256: str
+    start: int
+    end: int
+    language: str
+    block_id: str
+    quote_id: str | None = None
+    cell_id: str | None = None
+
+    def __post_init__(self) -> None:
+        for name in ("source_id", "version_id", "language", "block_id"):
+            _require_nonempty(getattr(self, name), name)
+        if not _SHA256_RE.fullmatch(self.source_sha256):
+            raise ValueError("source_sha256 must be a lowercase SHA-256 hex digest")
+        if isinstance(self.start, bool) or isinstance(self.end, bool):
+            raise TypeError("span offsets must be integers, not booleans")
+        if not isinstance(self.start, int) or not isinstance(self.end, int):
+            raise TypeError("span offsets must be integers")
+        if self.start < 0 or self.end <= self.start:
+            raise ValueError("SourceSpan requires 0 <= start < end")
+        if self.quote_id is not None:
+            _require_nonempty(self.quote_id, "quote_id")
+        if self.cell_id is not None:
+            _require_nonempty(self.cell_id, "cell_id")
+
+    def validate_against(self, source_text: str) -> None:
+        if self.end > len(source_text):
+            raise ValueError("SourceSpan exceeds decoded source length")
+
+
+@dataclass(frozen=True, slots=True)
+class FieldRef:
+    card_id: str
+    stage: str
+    field_path: str
+    allowed_quote_ids: tuple[str, ...]
+    authority_version: str
+
+    def __post_init__(self) -> None:
+        for name in ("card_id", "stage", "field_path", "authority_version"):
+            _require_nonempty(getattr(self, name), name)
+        if not isinstance(self.allowed_quote_ids, tuple):
+            raise TypeError("allowed_quote_ids must be a tuple")
+        if any(not isinstance(item, str) or not item.strip() for item in self.allowed_quote_ids):
+            raise ValueError("allowed_quote_ids must contain non-empty strings")
+        if len(self.allowed_quote_ids) != len(set(self.allowed_quote_ids)):
+            raise ValueError("allowed_quote_ids must not contain duplicates")
+
+
+@dataclass(frozen=True, slots=True)
+class Term:
+    kind: str
+    status: TermStatus
+    raw: str
+    canonical_id: str | None = None
+    spans: tuple[SourceSpan, ...] = ()
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.kind, "kind")
+        if not isinstance(self.status, TermStatus):
+            raise TypeError("status must be TermStatus")
+        if not isinstance(self.raw, str):
+            raise TypeError("raw must be a string")
+        _validate_spans(self.spans)
+        if self.status is TermStatus.KNOWN:
+            _require_nonempty(self.canonical_id or "", "canonical_id")
+        elif self.canonical_id is not None:
+            raise ValueError("only KNOWN terms may carry canonical_id")
+
+
+@dataclass(frozen=True, slots=True)
+class Period:
+    calendar: str
+    fiscal_year_start: str | None
+    start: str | None
+    end_exclusive: str | None
+    granularity: str
+    role: str
+    spans: tuple[SourceSpan, ...] = ()
+
+    def __post_init__(self) -> None:
+        for name in ("calendar", "granularity", "role"):
+            _require_nonempty(getattr(self, name), name)
+        _validate_spans(self.spans)
+        if (self.start is None) != (self.end_exclusive is None):
+            raise ValueError("start and end_exclusive must both be present or both be absent")
+        if self.start is not None:
+            start = date.fromisoformat(self.start)
+            end = date.fromisoformat(self.end_exclusive or "")
+            if start >= end:
+                raise ValueError("period end_exclusive must be later than start")
+        if self.fiscal_year_start is not None:
+            if not re.fullmatch(r"(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])", self.fiscal_year_start):
+                raise ValueError("fiscal_year_start must use MM-DD")
+            date.fromisoformat("2000-" + self.fiscal_year_start)
+
+
+@dataclass(frozen=True, slots=True)
+class Quantity:
+    decimal_string: str
+    unit: str | None
+    currency: str | None
+    scale: str | None
+    dimension: str | None
+    spans: tuple[SourceSpan, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.decimal_string, str) or not _DECIMAL_RE.fullmatch(self.decimal_string):
+            raise ValueError("decimal_string must be an exact non-exponent decimal string")
+        try:
+            value = Decimal(self.decimal_string)
+        except InvalidOperation as exc:
+            raise ValueError("decimal_string is not a valid Decimal") from exc
+        if not value.is_finite():
+            raise ValueError("quantity must be finite")
+        _validate_spans(self.spans)
+        for name in ("unit", "currency", "scale", "dimension"):
+            value = getattr(self, name)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise ValueError(f"{name} must be None or a non-empty string")
+
+
+@dataclass(frozen=True, slots=True)
+class Expression:
+    kind: ExpressionKind
+    children: tuple[Expression | Quantity, ...] = ()
+    operand_order: tuple[int, ...] = ()
+    comparator: str | None = None
+    bounds: tuple[str | None, str | None] | None = None
+    inclusive: bool | None = None
+    uncertainty: str | None = None
+    frequency: str | None = None
+    basis: str | None = None
+    spans: tuple[SourceSpan, ...] = ()
+    unresolved: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.kind, ExpressionKind):
+            raise TypeError("kind must be ExpressionKind")
+        if not isinstance(self.children, tuple) or any(
+            not isinstance(child, (Expression, Quantity)) for child in self.children
+        ):
+            raise TypeError("children must be a tuple of Expression or Quantity")
+        if not isinstance(self.operand_order, tuple):
+            raise TypeError("operand_order must be a tuple")
+        if self.operand_order and sorted(self.operand_order) != list(range(len(self.children))):
+            raise ValueError("operand_order must be a permutation of child indices")
+        if self.bounds is not None and (not isinstance(self.bounds, tuple) or len(self.bounds) != 2):
+            raise ValueError("bounds must be a two-item tuple")
+        _validate_spans(self.spans)
+        if not isinstance(self.unresolved, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.unresolved):
+            raise ValueError("unresolved must contain non-empty strings")
+        if self.kind is ExpressionKind.UNPARSED and not self.unresolved:
+            raise ValueError("UNPARSED expressions must preserve an unresolved reason or token")
+        if self.kind in {
+            ExpressionKind.ADD, ExpressionKind.SUBTRACT, ExpressionKind.MULTIPLY,
+            ExpressionKind.DIVIDE, ExpressionKind.RANGE,
+        } and len(self.children) != 2:
+            raise ValueError(f"{self.kind.value} requires exactly two ordered operands")
+        for name in ("comparator", "uncertainty", "frequency", "basis"):
+            value = getattr(self, name)
+            if value is not None and (not isinstance(value, str) or not value.strip()):
+                raise ValueError(f"{name} must be None or a non-empty string")
+
+
+@dataclass(frozen=True, slots=True)
+class Transition:
+    before: Quantity | Expression
+    after: Quantity | Expression
+    delta: Quantity | Expression | None
+    direction: str
+    spans: tuple[SourceSpan, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.before, (Quantity, Expression)) or not isinstance(self.after, (Quantity, Expression)):
+            raise TypeError("transition endpoints must be Quantity or Expression")
+        if self.delta is not None and not isinstance(self.delta, (Quantity, Expression)):
+            raise TypeError("delta must be Quantity, Expression, or None")
+        if self.direction not in {"increase", "decrease", "unchanged", "unknown"}:
+            raise ValueError("invalid transition direction")
+        _validate_spans(self.spans)
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    event_id: str
+    actor: Term | None
+    action: Term
+    state: str
+    completion: str
+    polarity: str
+    periods: tuple[Period, ...] = ()
+    transition: Transition | None = None
+    spans: tuple[SourceSpan, ...] = ()
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.event_id, "event_id")
+        if self.actor is not None and not isinstance(self.actor, Term):
+            raise TypeError("actor must be Term or None")
+        if not isinstance(self.action, Term):
+            raise TypeError("action must be Term")
+        if self.state not in {"proposed", "planned", "approved", "contracted", "executing", "completed", "cancelled", "unknown"}:
+            raise ValueError("invalid event state")
+        if self.completion not in {"complete", "partial", "pending", "unknown"}:
+            raise ValueError("invalid event completion")
+        if self.polarity not in {"affirmative", "negative", "unknown"}:
+            raise ValueError("invalid event polarity")
+        if not isinstance(self.periods, tuple) or any(not isinstance(x, Period) for x in self.periods):
+            raise TypeError("periods must be a tuple of Period")
+        if self.transition is not None and not isinstance(self.transition, Transition):
+            raise TypeError("transition must be Transition or None")
+        _validate_spans(self.spans)
+
+
+@dataclass(frozen=True, slots=True)
+class Relation:
+    relation_type: RelationType
+    actor: Term | None
+    target_event_id: str | None
+    scope: str
+    polarity: str
+    status: TermStatus
+    spans: tuple[SourceSpan, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.relation_type, RelationType):
+            raise TypeError("relation_type must be RelationType")
+        if self.actor is not None and not isinstance(self.actor, Term):
+            raise TypeError("actor must be Term or None")
+        if self.target_event_id is not None:
+            _require_nonempty(self.target_event_id, "target_event_id")
+        if not isinstance(self.scope, str):
+            raise TypeError("scope must be a string")
+        if self.polarity not in {"affirmative", "negative", "unknown"}:
+            raise ValueError("invalid relation polarity")
+        if not isinstance(self.status, TermStatus):
+            raise TypeError("status must be TermStatus")
+        _validate_spans(self.spans)
+
+
+@dataclass(frozen=True, slots=True)
+class Fact:
+    fact_id: str
+    entity: Term | None
+    metric: Term | None
+    period: Period | None
+    expression: Expression | None
+    event_id: str | None
+    relations: tuple[Relation, ...]
+    spans: tuple[SourceSpan, ...]
+    unresolved: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        _require_nonempty(self.fact_id, "fact_id")
+        if self.entity is not None and not isinstance(self.entity, Term):
+            raise TypeError("entity must be Term or None")
+        if self.metric is not None and not isinstance(self.metric, Term):
+            raise TypeError("metric must be Term or None")
+        if self.period is not None and not isinstance(self.period, Period):
+            raise TypeError("period must be Period or None")
+        if self.expression is not None and not isinstance(self.expression, Expression):
+            raise TypeError("expression must be Expression or None")
+        if self.event_id is not None:
+            _require_nonempty(self.event_id, "event_id")
+        if not (self.entity or self.metric or self.expression or self.event_id):
+            raise ValueError("Fact must contain at least one semantic anchor")
+        if not isinstance(self.relations, tuple) or any(not isinstance(x, Relation) for x in self.relations):
+            raise TypeError("relations must be a tuple of Relation")
+        _validate_spans(self.spans)
+        if not isinstance(self.unresolved, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.unresolved):
+            raise ValueError("unresolved must contain non-empty strings")
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    claim_id: str
+    field_path: str
+    decision: Decision
+    reason_code: str
+    claim_spans: tuple[SourceSpan, ...]
+    evidence_spans: tuple[SourceSpan, ...]
+    missing: tuple[str, ...]
+    rule_version: str
+
+    def __post_init__(self) -> None:
+        for name in ("claim_id", "field_path", "reason_code", "rule_version"):
+            _require_nonempty(getattr(self, name), name)
+        if not isinstance(self.decision, Decision):
+            raise TypeError("decision must be Decision")
+        _validate_spans(self.claim_spans, "claim_spans")
+        _validate_spans(self.evidence_spans, "evidence_spans")
+        if not isinstance(self.missing, tuple) or any(not isinstance(x, str) or not x.strip() for x in self.missing):
+            raise ValueError("missing must contain non-empty strings")
+        if self.decision is Decision.SUPPORTED and not self.evidence_spans:
+            raise ValueError("SUPPORTED findings require at least one evidence span")
+
+
+def to_primitive(value: Any) -> Any:
+    """Convert immutable IR values into JSON-compatible primitives."""
+    if isinstance(value, Enum):
+        return value.value
+    if is_dataclass(value):
+        return {item.name: to_primitive(getattr(value, item.name)) for item in fields(value)}
+    if isinstance(value, tuple):
+        return [to_primitive(item) for item in value]
+    if isinstance(value, list):
+        return [to_primitive(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): to_primitive(item) for key, item in value.items()}
+    return value

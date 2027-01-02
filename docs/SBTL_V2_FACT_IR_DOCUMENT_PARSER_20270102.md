@@ -1,0 +1,62 @@
+# SBTL V2 — Fact IR and lossless document parser implementation
+
+Date: 2027-01-02  
+Implementation stage: V2-01 / V2-02  
+Base: main at 7bc64a0c7c338c2496d9f82451a9cf8414a80396  
+Status: isolated implementation branch; no production integration or promotion
+
+## Scope
+
+This increment implements the typed, immutable Fact IR and the first lossless document-structure parser. It does not replace the active 0.6 validator, change PR #408, modify card data, or authorize a merge or deployment.
+
+The implementation is intentionally additive under validation_scripts/semantic_v2/. Existing validators and their entrypoints remain untouched.
+
+## Implemented modules
+
+- validation_scripts/semantic_v2/models.py
+  - Immutable IRVersion, SourceSpan, FieldRef, Term, Period, Quantity, Expression, Transition, Event, Relation, Fact, and Finding records.
+  - Explicit status and decision enums.
+  - Exact decimal strings; exponent notation and floating-point quantities are rejected.
+  - Entity and metric are separate typed terms.
+  - Expression operands and operand order are explicit.
+  - Planned, approved, executing, completed, and cancelled event states are distinct.
+  - A SUPPORTED finding requires evidence spans.
+  - to_primitive() emits JSON-compatible values without mutating the IR.
+
+- validation_scripts/semantic_v2/document_parser.py
+  - Parses UTF-8 or another explicitly declared encoding from exact source bytes.
+  - Computes SHA-256 over the original bytes before decoding or classification.
+  - Uses half-open Unicode-code-point offsets into the decoded source.
+  - Preserves physical line endings and source text exactly.
+  - Classifies paragraphs, headings, list items, blockquotes, fenced code, tables, blank lines, and thematic breaks.
+  - Records line marker, content, table-cell, and block spans.
+  - Keeps ambiguous numeric list prefixes and numeric blockquote/comparator prefixes unresolved rather than guessing.
+  - Verifies that ordered block spans partition the entire decoded source without gaps or overlaps.
+
+## Important authority boundary
+
+SourceSpan.quote_id is optional during parsing. A parser can locate text but cannot grant evidence authority. An upstream evidence-authority step must bind a span to an authorized quote ID, and FieldRef.allowed_quote_ids remains the field-level permission boundary.
+
+A locally generated block ID or cell ID is only a structural locator. It is not a source ID, quote ID, approval, or evidence permission.
+
+## Deliberate non-goals
+
+- No number, unit, currency, sign, range, uncertainty, arithmetic, or Korean compound-amount interpretation is performed in this stage.
+- No table-header inheritance or cross-cell fact inference is performed.
+- No event, actor, metric, period, condition, approval, or caveat is inferred.
+- No translation is used to fill missing terms.
+- No full CommonMark or HTML DOM implementation is claimed. Unrecognized or ambiguous source structures remain verbatim and must not be treated as semantically resolved.
+- The parser is not yet connected to content_enrichment_core.py, claim_fact_binding.py, Full validation, or Local validation.
+
+## Regression coverage
+
+The new tests are discovered by the existing run_active_workflow_tests.py because it imports all validation_scripts/tests/test_*.py modules.
+
+- Fact IR immutability, exact decimals, ordered expressions, fiscal-period validation, event transitions, field authority, finding evidence requirements, and JSON serialization.
+- Source-byte SHA-256, CRLF and no-final-newline handling, Unicode code-point offsets, exact block reconstruction, list-versus-negative distinctions, ambiguous prefixes, blockquotes, tables, escaped/code-span pipes, fenced code, and unterminated fences.
+
+The new tests are additive. The 5,084-case legacy operator matrix and the PR #408 probe remain separate regression assets and are not represented as having passed by this implementation note.
+
+## Acceptance boundary for this increment
+
+V2-01 / V2-02 can be considered technically complete only after the branch CI has compiled the new modules and run the new tests, and the lossless reconstruction checks pass. This does not complete V2-03 through V2-08, does not establish semantic decision accuracy, and does not authorize production use.

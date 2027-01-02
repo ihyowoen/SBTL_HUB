@@ -172,6 +172,8 @@ def _expression_inside(value: Expression | Quantity, sentence_span: SourceSpan, 
         return
     if not value.spans or any(not _inside(span, sentence_span) for span in value.spans):
         unresolved.append(f"{name}_source_span_invalid")
+    if value.kind.value == "UNPARSED" or value.unresolved:
+        unresolved.append(f"{name}_semantic_state_unresolved")
     if value.operator is not None and (
         not value.operator_spans
         or any(not _inside(span, sentence_span) for span in value.operator_spans)

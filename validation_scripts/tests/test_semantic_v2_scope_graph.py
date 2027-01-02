@@ -278,12 +278,19 @@ class FactComparisonTests(unittest.TestCase):
         )
 
     def compare(self, claim=None, evidence=None, claim_scope=None, evidence_scope=None, **kwargs):
+        selected_evidence_scope = evidence_scope or self.evidence_graph
+        field_ref = self.field_ref
+        if selected_evidence_scope.source_span.quote_id in field_ref.allowed_quote_ids:
+            field_ref = replace(
+                field_ref,
+                allowed_quote_spans=(selected_evidence_scope.source_span,),
+            )
         return compare_facts(
             claim or self.claim,
             evidence or self.evidence,
             claim_scope=claim_scope or self.claim_graph,
-            evidence_scope=evidence_scope or self.evidence_graph,
-            field_ref=self.field_ref,
+            evidence_scope=selected_evidence_scope,
+            field_ref=field_ref,
             **kwargs,
         )
 

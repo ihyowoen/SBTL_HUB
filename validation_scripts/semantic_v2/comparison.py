@@ -438,6 +438,12 @@ def compare_facts(
             "V2.AUTHORITY.PROVENANCE_MISSING_OR_UNAUTHORIZED",
             (evidence_provenance_issue,), rule_version,
         )
+    claim_scope_issue = _scope_provenance_issue(claim, claim_scope)
+    if claim_scope_issue is not None:
+        return _finding(
+            claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
+            "V2.SCOPE.FACT_PROVENANCE_MISMATCH", (claim_scope_issue,), rule_version,
+        )
     claim_provenance_issue = _fact_provenance_issue(
         claim, claim_scope, claim_events, allowed_quote_ids=None,
     )
@@ -542,13 +548,12 @@ def compare_facts(
             "V2.RELATION.MISMATCH", ("relation_scope",), rule_version,
         )
 
-    claim_scope_issue = _scope_provenance_issue(claim, claim_scope)
     evidence_scope_issue = _scope_provenance_issue(evidence, evidence_scope)
-    if claim_scope_issue is not None or evidence_scope_issue is not None:
+    if evidence_scope_issue is not None:
         return _finding(
             claim, field_ref, evidence, Decision.REVIEW_REQUIRED,
             "V2.SCOPE.FACT_PROVENANCE_MISMATCH",
-            (claim_scope_issue or evidence_scope_issue,), rule_version,
+            (evidence_scope_issue,), rule_version,
         )
     try:
         claim_scope_key = scope_signature(claim_scope, claim.fact_id)
